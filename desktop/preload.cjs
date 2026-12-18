@@ -1,0 +1,9 @@
+// Schmale Brücke zwischen Oberfläche und Hauptprogramm. Kein Node-Zugriff für die Oberfläche.
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("thinkkira", {
+  holeJson: (url) => ipcRenderer.invoke("tk-json", url),
+  holeDatei: (url) => ipcRenderer.invoke("tk-datei", url),
+  beiGeraeteliste: (fn) => ipcRenderer.on("tk-liste", (_e, daten) => fn(daten)),
+  waehle: (id) => ipcRenderer.send("tk-wahl", id),
+});

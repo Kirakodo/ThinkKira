@@ -1,0 +1,100 @@
+# ThinkKira Android-App (APK) bauen und als Download bereitstellen.
+# Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk
+#
+# Läuft von selbst bei Änderungen an app/ oder android/, oder per Hand: Actions -> Android-App -> Run workflow.
+# Veröffentlicht wird nur von main.
+#
+# Signatur: Damit sich neue Versionen über die alte installieren lassen, braucht es immer denselben Schlüssel.
+# Secret THINKKIRA_KEYSTORE_B64 (Settings -> Secrets and variables -> Actions) = Schlüsseldatei als Base64,
+# Secret THINKKIRA_KEYSTORE_PASS = Passwort (Alias "thinkkira").
+# Fehlt das Secret, wird ein Wegwerf-Schlüssel benutzt (dann muss man vor dem nächsten Update deinstallieren).
+name: Android-App
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "android/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-app.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Versionsnummer
+        run: echo "THINKKIRA_VERSION=$(.github/scripts/version.sh)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Schlüssel vorbereiten
+        env:
+          KS_B64: ${{ secrets.THINKKIRA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/thinkkira.jks"
+            echo "Fester Schlüssel aus dem Secret."
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/thinkkira.jks" -storepass thinkkira-app -keypass thinkkira-app \
+              -alias thinkkira -keyalg RSA -keysize 3072 -validity 36500 -dname "CN=ThinkKira" -noprompt
+            echo "::warning::Secret THINKKIRA_KEYSTORE_B64 fehlt. Wegwerf-Schlüssel benutzt: vor dem nächsten Update muss die App deinstalliert werden."
+          fi
+          echo "THINKKIRA_KEYSTORE=$RUNNER_TEMP/thinkkira.jks" >> "$GITHUB_ENV"
+
+      - name: Oberfläche bauen und ins Android-Projekt kopieren
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: APK bauen
+        working-directory: android
+        env:
+          THINKKIRA_KEYSTORE_PASS: ${{ secrets.THINKKIRA_KEYSTORE_PASS }}
+        run: |
+          [ -n "$THINKKIRA_KEYSTORE_PASS" ] || unset THINKKIRA_KEYSTORE_PASS
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/thinkkira.apk"
+          ls -la "$RUNNER_TEMP/thinkkira.apk"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: thinkkira-apk
+          path: ${{ runner.temp }}/thinkkira.apk
+
+      - name: Als Download bereitstellen (Release "android-app")
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTE="ThinkKira-App ${THINKKIRA_VERSION} ($(date -u +%Y-%m-%d)). thinkkira.apk am Handy öffnen und installieren."
+          if gh release view android-app >/dev/null 2>&1; then
+            gh release upload android-app "$RUNNER_TEMP/thinkkira.apk" --clobber
+            gh release edit android-app --notes "$NOTE" --prerelease
+          else
+            gh release create android-app "$RUNNER_TEMP/thinkkira.apk" --title "ThinkKira Android-App" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
+          fi

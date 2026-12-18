@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-desktop/
+*.keystore
+*.jks
+config.php
+.env

@@ -1,0 +1,72 @@
+# ThinkKira PC-Programm für Windows bauen und als Download bereitstellen.
+# Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe
+#           (und thinkkira-portable.exe, läuft ohne Installation)
+#
+# Läuft von selbst bei Änderungen an app/ oder desktop/, oder per Hand: Actions -> PC-Programm -> Run workflow.
+# Veröffentlicht wird nur von main.
+name: PC-Programm
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "desktop/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pc-programm.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "desktop/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pc-programm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Versionsnummer
+        shell: bash
+        run: echo "THINKKIRA_VERSION=$(.github/scripts/version.sh)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Bauen
+        shell: bash
+        run: |
+          npm ci
+          npm version "$THINKKIRA_VERSION" --no-git-tag-version --allow-same-version
+          npm run pc:bauen
+          mkdir -p ausgabe
+          cp dist-desktop/ThinkKira-Setup.exe ausgabe/thinkkira-setup.exe
+          cp dist-desktop/ThinkKira-Portable.exe ausgabe/thinkkira-portable.exe
+          ls -la ausgabe
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: thinkkira-pc
+          path: ausgabe/*.exe
+
+      - name: Als Download bereitstellen (Release "pc-programm")
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTE="ThinkKira für Windows ${THINKKIRA_VERSION} ($(date -u +%Y-%m-%d)). thinkkira-setup.exe herunterladen und starten. thinkkira-portable.exe läuft ohne Installation."
+          if gh release view pc-programm >/dev/null 2>&1; then
+            gh release upload pc-programm ausgabe/thinkkira-setup.exe ausgabe/thinkkira-portable.exe --clobber
+            gh release edit pc-programm --notes "$NOTE" --prerelease
+          else
+            gh release create pc-programm ausgabe/thinkkira-setup.exe ausgabe/thinkkira-portable.exe --title "ThinkKira PC-Programm" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
+          fi

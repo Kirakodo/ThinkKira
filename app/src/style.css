@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; --tk-akzent: #2f80ed; font-family: system-ui, sans-serif; }
+body { margin: 0; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
+h1 { margin: 0; font-size: 1.4rem; }
+.tk-klein { opacity: .7; font-size: .9rem; margin: .2rem 0; }
+#tk-geraete { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 1rem; }
+.tk-karte { border: 1px solid #8884; border-radius: 12px; padding: 1rem; }
+.tk-karte h2 { margin: 0; font-size: 1.15rem; }
+.tk-knoepfe { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tk-knoepfe button { white-space: nowrap; padding: .45rem .8rem; border-radius: 8px; border: 0; background: var(--tk-akzent); color: #fff; cursor: pointer; }
+#tk-meldung { margin-top: 1rem; min-height: 1.2em; }
+.tk-waehler { border-radius: 12px; border: 1px solid #8886; min-width: 280px; }
+.tk-waehler button { display: block; width: 100%; margin: .3rem 0; padding: .5rem; }

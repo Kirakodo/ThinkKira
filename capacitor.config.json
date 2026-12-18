@@ -1,0 +1,8 @@
+{
+  "appId": "de.devsven.thinkkira",
+  "appName": "ThinkKira",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}
