@@ -10,7 +10,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 (Phase 6 von 8 fertig).** Werkzeuge, einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 (alle 8 Phasen fertig).** Werkzeuge, einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## Inhalt
 
@@ -64,7 +64,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware aufspielen" width="48%"> <img src="docs/bilder/pc-designer.png" alt="Designer" width="48%"></p>
 
-<p align="center"><img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="ThinkKira am Handy: Konfigurator" width="30%"></p>
+<p align="center"><img src="docs/bilder/handy-android.png" alt="ThinkKira als Android-App (echtes Bild aus dem Android-Emulator)" width="30%"> <img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="ThinkKira am Handy: Konfigurator" width="30%"></p>
 
 <p align="center"><img src="docs/bilder/pc-verbinden.png" alt="Gerät einmal verbinden und merken" width="62%"> <img src="docs/bilder/handy-verbinden.png" alt="Gerät verbinden am Handy" width="26%"></p>
 
@@ -101,6 +101,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Einmal verbinden: Gerät unter Start verbinden, Geräte werden gemerkt, Neu-Verbinden im Hintergrund, Anzeige oben rechts. Konfigurator, Designer, Karte und Update nutzen diese Verbindung (ab Firmware M5 0.9.5, SX 0.8.3, GAT 0.9.7).
 - Alle Texte des Programms auf Deutsch und Englisch (auch Bluetooth-Kopplung und GAT-Update).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
+- Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
 
@@ -119,5 +120,9 @@ npm run dev           # Oberfläche im Browser
 npm run pc            # PC-Programm starten
 npm run android:sync  # Oberfläche ins Android-Projekt kopieren
 ```
+
+**Geprüft nach jedem Bau** (Workflow `pruefen.yml`): die veröffentlichte APK läuft im Android-Emulator (Pixel 6, Android 14), der Installer installiert still unter Windows und das Programm startet. Die Bilder landen im Vorab-Release `pruefung`.
+
+<p align="center"><img src="docs/bilder/pc-windows.png" alt="Automatische Prüfung: ThinkKira unter Windows nach der Installation" width="62%"> <img src="docs/bilder/handy-android.png" alt="Automatische Prüfung: ThinkKira im Android-Emulator" width="22%"></p>
 
 Regeln für KI-Agenten: [CLAUDE.md](CLAUDE.md). Lizenz: GPL-3.0-only.

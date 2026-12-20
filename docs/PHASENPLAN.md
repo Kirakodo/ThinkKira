@@ -1,6 +1,6 @@
 # ThinkKira – Phasenplan
 
-Stand: 20.12.2026. Status: **Phase 6 fertig (Programm auf main; Werkzeuge in M5/SX/GAT auf main, Firmware-Release wartet auf „0.X.Y raus“).**
+Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test am echten Gerät (Bluetooth, GAT-Update, USB-Flashen).
 
 | Phase | Titel | Inhalt | Status |
 |---|---|---|---|
@@ -9,9 +9,9 @@ Stand: 20.12.2026. Status: **Phase 6 fertig (Programm auf main; Werkzeuge in M5/
 | 3 | Verbinden | WLAN (Standard, Suche per mDNS), Bluetooth (PC + Android), USB (PC) zentral im Programm | fertig (Test am echten Gerät offen) |
 | 4 | Update ohne Kabel | M5/SX per Befehl `upd|go` über WLAN/Bluetooth, GAT per Bluetooth-DFU | fertig (Test am echten Gerät offen) |
 | 5 | Firmware anpassen | Update über WLAN ohne Internet am Gerät (`upd|lan|…`) | fertig (M5 0.9.4, SX 0.8.2) |
-| 6 | Verbinden zentral + Sprache | Einmal verbinden, Geräte merken, Neu-Verbinden im Hintergrund, Werkzeuge nutzen die Verbindung; alle Texte DE/EN | fertig (Firmware-Release offen) |
-| 7 | Prüfen | Actions: EXE installieren/starten, APK im Emulator, Push nach Svens Ja | offen |
-| 8 | README | Logo, echte Screenshots PC + Handy, Sprunglinks | offen (Grundlage steht) |
+| 6 | Verbinden zentral + Sprache | Einmal verbinden, Geräte merken, Neu-Verbinden im Hintergrund, Werkzeuge nutzen die Verbindung; alle Texte DE/EN | fertig (M5 0.9.5, SX 0.8.3, GAT 0.9.7) |
+| 7 | Prüfen | Workflow „Prüfen“: APK im Android-Emulator starten, Installer unter Windows still installieren und starten, Bilder ins Vorab-Release `pruefung` | fertig |
+| 8 | README | Logo, echte Bilder PC + Handy (auch aus Emulator/Windows-Prüfung), Sprunglinks, Changelog | fertig |
 
 ## Notizen
 
@@ -57,3 +57,11 @@ Stand: 20.12.2026. Status: **Phase 6 fertig (Programm auf main; Werkzeuge in M5/
 - Firmware-Repos (main): `devicebar.js` zeigt im Programm nur Zustand + „Verbinden“, verbindet automatisch mit Art `host`; Konfigurator/Designer/Karte in M5, SX (Konfigurator, Designer), GAT. Im Browser unverändert.
 - Firmware-Seite: USB wird für den Loader freigegeben.
 - Getestet: PC-Programm mit nachgebautem Gerät: verbinden, merken, Neustart → verbindet von selbst, Konfigurator + Designer (lokal gebaut aus M5, SX, GAT) sofort verbunden, Trennen/Neu-Verbinden folgen.
+
+### Phase 7
+- `.github/workflows/pruefen.yml` läuft nach jedem Bau auf main (und per Hand): APK aus `android-app` im Emulator (Pixel 6, API 34) installieren, starten, Absturz im Log suchen; `thinkkira-setup.exe` aus `pc-programm` still installieren, starten, Bild machen.
+- Gefunden und behoben: PC-Bau hing im Prüfschritt (PowerShell `Start-Process -Wait` wartete auch auf das Programm, das der Installer nach dem stillen Update startet). Jetzt `WaitForExit()` + Zeitlimit 40 Min.
+- Ergebnis 20.12.: Android v0.1.8 und Windows v0.1.11 starten ohne Absturz.
+
+### Phase 8
+- README: echte Bilder aus Emulator und Windows-Prüfung, Bilder „Gerät verbinden“ PC + Handy, Changelog.
