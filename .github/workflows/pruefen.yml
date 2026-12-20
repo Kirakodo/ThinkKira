@@ -31,8 +31,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: APK aus dem Release laden
-        run: curl -fsSL -o thinkkira.apk https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk
+      - name: APK aus dem Release laden (privates Repo, mit Token)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download android-app -p thinkkira.apk -R "$GITHUB_REPOSITORY"
 
       - name: Im Emulator installieren und starten
         uses: reactivecircus/android-emulator-runner@v2
@@ -65,10 +67,15 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - name: Installer aus dem Release laden, still installieren, starten
+      - name: Installer aus dem Release laden (privates Repo, mit Token)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download pc-programm -p thinkkira-setup.exe -O setup.exe -R "$GITHUB_REPOSITORY"
+
+      - name: Still installieren und starten
         shell: pwsh
         run: |
-          Invoke-WebRequest https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe -OutFile setup.exe
           Start-Process .\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs","$env:ProgramFiles" -Recurse -Filter ThinkKira.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Error "ThinkKira.exe nach der Installation nicht gefunden"; exit 1 }
