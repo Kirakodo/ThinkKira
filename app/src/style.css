@@ -789,3 +789,101 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
   margin-bottom: 0.5rem;
   color: var(--tk-teal);
 }
+
+/* Konfigurator im App-Stil (devicebar.js appSeiten in den Firmware-Repos) */
+.tk-a-kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 0.6rem;
+}
+.tk-a-kachel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 92px;
+  padding: 0.7rem 0.4rem;
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-panel);
+  color: var(--tk-text);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.tk-a-kachel i {
+  font-size: 1.35rem;
+  color: var(--tk-blau);
+}
+.tk-a-kachel:active,
+.tk-a-eintrag:hover {
+  border-color: var(--tk-blau);
+}
+.tk-a-kachel .badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.tk-a-kopf {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0;
+  background: var(--tk-grund);
+  border-bottom: 1px solid var(--tk-rand);
+}
+.tk-a-zurueck {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-panel);
+  color: var(--tk-teal);
+  padding: 0.35rem 0.7rem;
+  white-space: nowrap;
+}
+.tk-a-pc {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.tk-a-liste {
+  position: sticky;
+  top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-panel);
+}
+.tk-a-eintrag {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--tk-text);
+  text-align: left;
+  white-space: nowrap;
+}
+.tk-a-eintrag i {
+  width: 1.2rem;
+  text-align: center;
+  color: var(--tk-leise);
+}
+.tk-a-eintrag span:not(.badge) {
+  flex: 1;
+}
+.tk-a-eintrag.aktiv {
+  border-left-color: var(--tk-blau);
+  background: rgba(59, 130, 246, 0.12);
+}
+.tk-a-eintrag.aktiv i {
+  color: var(--tk-blau);
+}
