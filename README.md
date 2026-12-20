@@ -10,7 +10,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 in Arbeit (Phase 3 von 8).** Werkzeuge und Verbinden (WLAN, Bluetooth, USB) sind drin. Update ohne Kabel folgt. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 (Phase 3 von 8 fertig).** Werkzeuge und Verbinden (WLAN, Bluetooth, USB) sind drin. Update ohne Kabel folgt. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## Inhalt
 
@@ -60,6 +60,8 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 ## Bedienung
 
 <p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware aufspielen" width="48%"> <img src="docs/bilder/pc-designer.png" alt="Designer" width="48%"></p>
+
+<p align="center"><img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="ThinkKira am Handy: Konfigurator" width="30%"></p>
 
 1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
 2. **WLAN (Standard):** rechts unter „Verbindung“ **Im Netz suchen** und das Gerät antippen, oder die Adresse eintragen.
