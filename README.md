@@ -10,7 +10,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 (Phase 3 von 8 fertig).** Werkzeuge und Verbinden (WLAN, Bluetooth, USB) sind drin. Update ohne Kabel folgt. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 (Phase 4 von 8 fertig).** Werkzeuge, Verbinden (WLAN, Bluetooth, USB) und Update ohne Kabel sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## Inhalt
 
@@ -27,6 +27,7 @@
 <p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
 
 - **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
+- **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
 - **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
@@ -38,6 +39,7 @@ Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.
 | | PC (Windows) | Android |
 |---|---|---|
 | Firmware aufspielen (USB) | ja | nein |
+| Update ohne Kabel | M5/SX (WLAN, Bluetooth) | M5/SX (WLAN, Bluetooth), GAT (Bluetooth) |
 | Konfigurator, Designer, Karte | ja | ja |
 | Verbindung | WLAN, Bluetooth, USB | WLAN, Bluetooth |
 
@@ -68,6 +70,10 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 3. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**.
 4. Im Werkzeug oben **WLAN**, **Bluetooth** oder **USB** wählen und verbinden.
 
+**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → verbinden → **Nach Update suchen** → **Update installieren**.
+
+<p align="center"><img src="docs/bilder/pc-update.png" alt="Update ohne Kabel" width="80%"></p>
+
 Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
 ## Geräte
@@ -85,6 +91,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Firmware, Konfigurator, Designer und Karte aus den Firmware-Releases eingebunden (M5, SX, GAT).
 - Deutsch und Englisch.
 - Verbinden: WLAN als Standard mit Gerätesuche im Netz, Bluetooth auch in der Android-App, USB am PC.
+- Update ohne Kabel: M5/SX per WLAN/Bluetooth/USB, GAT per Bluetooth (Android). Bluetooth-Kopplung mit PIN am PC.
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler

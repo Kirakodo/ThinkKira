@@ -21,6 +21,10 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@fortawesome/fontawesome-free": "^7.3.1",
+    "@meshtastic/core": "^2.6.7",
+    "@meshtastic/protobufs": "^2.8.3",
+    "@meshtastic/transport-http": "^0.2.5",
+    "@meshtastic/transport-web-bluetooth": "^0.1.5",
     "bootstrap": "^5.3.9",
     "multicast-dns": "^7.2.5"
   },

@@ -18,6 +18,11 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
    - **Bluetooth:** Gerät aus der Liste wählen. Am Handy einmal Bluetooth erlauben.
    - **USB** (nur PC): Gerät per USB-C anschließen, Anschluss wählen (meist „USB Serial“, „CP210x“ oder „nRF“).
 
+## Update ohne Kabel
+
+- **M5 / SX:** Seite **Firmware** → oben „Update ohne Kabel“ → **WLAN** (oder Bluetooth/USB) → **Nach Update suchen** → **Update installieren**. Das Gerät lädt die Firmware selbst und startet neu. Es muss in einem WLAN mit Internet sein.
+- **GAT:** in der Android-App Seite **Firmware** → **Per Bluetooth updaten** → Gerät wählen → beim ersten Mal PIN eingeben (steht am Gerät). Am PC per USB im Werkzeug darunter.
+
 Sprache: oben rechts **DE / EN**.
 
 ## Was wo geht

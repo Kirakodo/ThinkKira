@@ -8,6 +8,7 @@ import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, alleSchliessen } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost, wlanHostSetzen } from "./netz.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
+import { updateBereich } from "./update.js";
 import { t, sprache, spracheSetzen } from "./sprache.js";
 
 const $ = (s) => document.querySelector(s);
@@ -178,9 +179,11 @@ function oeffne(art) {
   start.hidden = true;
   bereich.hidden = false;
   bereich.querySelector(".tk-fehlt")?.remove();
+  bereich.querySelector(".tk-update")?.remove();
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
   kopf.replaceChildren(el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(art === "loader" ? "firmware" : art)));
-  if (art === "loader" && gewaehlt.flashen && !kann().usb) bereich.insertBefore(el("div", { class: "alert alert-info tk-fehlt" }, t("flashenNurPC")), kopf.nextSibling);
+  if (art === "loader") kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
+  if (art === "loader" && gewaehlt.flashen && !kann().usb) bereich.querySelector(".tk-update").after(el("div", { class: "alert alert-info tk-fehlt" }, t("flashenNurPC")));
   if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
 }

@@ -32,6 +32,11 @@ function fenster() {
     event.preventDefault();
     waehle(win, "bluetooth", geraete.map((d) => ({ id: d.deviceId, name: d.deviceName || d.deviceId })), callback);
   });
+  // Bluetooth-Kopplung mit PIN (Meshtastic-Geräte verlangen sie): Abfrage in der Oberfläche
+  ses.setBluetoothPairingHandler?.((details, callback) => {
+    kopplung = callback;
+    win.webContents.send("tk-kopplung", { art: details.pairingKind, pin: details.pin || "" });
+  });
   ses.setPermissionCheckHandler((_wc, recht) => ["serial", "bluetooth"].includes(recht));
   ses.setDevicePermissionHandler((d) => ["serial", "bluetooth"].includes(d.deviceType));
 
@@ -69,6 +74,13 @@ function githubAdresse(url) {
     return null;
   }
 }
+
+let kopplung = null;
+ipcMain.on("tk-kopplung-antwort", (_e, { ok, pin }) => {
+  if (!kopplung) return;
+  kopplung(ok ? { confirmed: true, ...(pin ? { pin: String(pin) } : {}) } : { confirmed: false });
+  kopplung = null;
+});
 
 let offen = null;
 function waehle(win, art, liste, callback) {

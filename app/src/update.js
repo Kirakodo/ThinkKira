@@ -1,0 +1,180 @@
+// „Update ohne Kabel“ auf der Seite Firmware.
+// M5/SX: Programm verbindet sich (WLAN, Bluetooth oder USB) und sendet „upd|check“ / „upd|go“ auf Port 287.
+//        Das Gerät lädt die neue Firmware dann selbst per WLAN aus dem GitHub-Release (braucht Internet im WLAN).
+// GAT:   Bluetooth-Update (Nordic-DFU) mit thinkkira-gat-ota.zip, nur in der Android-App. Am PC per USB im Werkzeug.
+import { t } from "./sprache.js";
+import { kann, istAndroid } from "./plattform.js";
+import { wlanHost } from "./netz.js";
+import { holeBytes } from "./quelle.js";
+
+function el(tag, attr = {}, ...kinder) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kinder.flat().filter((k) => k != null && k !== false));
+  return e;
+}
+const icon = (n) => el("i", { class: `${/fa-(bluetooth|usb)/.test(n) ? "fa-brands" : "fa-solid"} ${n}`, "aria-hidden": "true" });
+const setze = (box, ...k) => box.replaceChildren(...k.filter(Boolean));
+const vNorm = (v) => (v ? "v" + String(v).replace(/^v/, "") : "");
+
+const bereiche = new Map(); // Gerät -> Element (bleibt beim Seitenwechsel erhalten)
+
+export function updateBereich(g, neueste) {
+  if (!bereiche.has(g.id)) bereiche.set(g.id, g.id === "gat" ? gatBereich(g) : espBereich(g));
+  const b = bereiche.get(g.id);
+  b.neueste?.(neueste);
+  return b;
+}
+
+// ---------- M5 / SX ----------
+function espBereich(g) {
+  let link = null;
+  let geraetVersion = "";
+  let letzte = "";
+  const status = el("div", { class: "tk-u-status" }, t("uNichtVerbunden"));
+  const info = el("div", { class: "tk-u-info" });
+  const aktionen = el("div", { class: "tk-u-knoepfe" });
+  const k = kann();
+  const zeig = (text, art = "") => {
+    status.className = `tk-u-status ${art}`;
+    status.textContent = text;
+  };
+  const infoZeigen = () =>
+    info.replaceChildren(
+      el("span", {}, `${t("uAufGeraet")}: `, el("b", {}, geraetVersion || "–")),
+      el("span", {}, `${t("neueste")}: `, el("b", {}, letzte || "–")),
+    );
+
+  const knopf = (txt, ic, fn, cls = "btn-primary") => el("button", { type: "button", class: `btn btn-sm ${cls}`, onclick: fn }, icon(ic), ` ${txt}`);
+  const verbindenKnoepfe = () =>
+    setze(aktionen,
+      g.verbindung.includes("wlan") ? knopf(t("wlan"), "fa-wifi", () => verbinden("wlan")) : null,
+      k.bluetooth ? knopf(t("bluetooth"), "fa-bluetooth-b", () => verbinden("ble"), "btn-outline-primary") : null,
+      k.usb ? knopf(t("usb"), "fa-usb", () => verbinden("serial"), "btn-outline-primary") : null,
+    );
+  const updateKnoepfe = (verfuegbar) =>
+    setze(aktionen,
+      knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-outline-primary"),
+      verfuegbar ? knopf(t("uInstallieren"), "fa-download", () => senden("upd|go")) : null,
+      knopf(t("uTrennen"), "fa-plug-circle-xmark", trennen, "btn-outline-secondary"),
+    );
+
+  function antwort(text) {
+    if (!text.startsWith("u|")) return;
+    const [, zustand, version, neu, fehler] = text.split("|");
+    geraetVersion = vNorm(version);
+    if (neu) letzte = vNorm(neu);
+    infoZeigen();
+    const texte = {
+      idle: [t("uBereit"), ""],
+      checking: [t("uSucht"), "laeuft"],
+      none: [t("uAktuell"), "gut"],
+      available: [t("uVerfuegbar"), "hinweis"],
+      start: [t("uStartet"), "laeuft"],
+      error: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
+      err: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
+    }[zustand] || [text, ""];
+    zeig(...texte);
+    if (zustand === "start") aktionen.replaceChildren();
+    else if (zustand !== "checking") updateKnoepfe(zustand === "available" || (zustand === "idle" && letzte && letzte !== geraetVersion));
+  }
+
+  async function verbinden(art) {
+    if (art === "wlan" && !wlanHost()) return zeig(t("uKeineAdresse"), "schlecht");
+    aktionen.replaceChildren();
+    zeig(t("uVerbinde"), "laeuft");
+    try {
+      const { KiraLink } = await import("./geraet/live.js");
+      link = new KiraLink(antwort, (txt, verbunden) => {
+        if (verbunden) {
+          zeig(t("uVerbunden"), "gut");
+          link.send("upd");
+        } else if (!/verbinde/.test(txt)) {
+          if (!status.textContent.startsWith(t("uStartet"))) zeig(t("uNichtVerbunden"));
+          verbindenKnoepfe();
+        }
+      });
+      await link.connect(art, wlanHost());
+    } catch (e) {
+      zeig(`${t("uFehler")} ${e?.message || e}`, "schlecht");
+      verbindenKnoepfe();
+    }
+  }
+  function senden(cmd) {
+    if (!link?.connected) return verbindenKnoepfe();
+    if (cmd === "upd|go" && !confirm(t("uSicher"))) return;
+    link.send(cmd);
+  }
+  async function trennen() {
+    await link?.disconnect();
+    link = null;
+    zeig(t("uNichtVerbunden"));
+    verbindenKnoepfe();
+  }
+
+  verbindenKnoepfe();
+  infoZeigen();
+  const box = el(
+    "div",
+    { class: "tk-panel tk-update" },
+    el("div", { class: "tk-label" }, t("uTitel").toUpperCase()),
+    el("p", { class: "tk-hinweis" }, t("uEspText")),
+    info,
+    status,
+    aktionen,
+  );
+  box.neueste = (v) => {
+    if (v && /^v\d/.test(v)) letzte = letzte || v;
+    infoZeigen();
+  };
+  return box;
+}
+
+// ---------- GAT ----------
+function gatBereich(g) {
+  const status = el("div", { class: "tk-u-status" });
+  const balken = el("div", { class: "progress tk-u-balken", hidden: true }, el("div", { class: "progress-bar", style: "width:0%" }));
+  const aktionen = el("div", { class: "tk-u-knoepfe" });
+  const zeig = (text, art = "") => {
+    status.className = `tk-u-status ${art}`;
+    status.textContent = text;
+  };
+  const SCHRITT = { verbinden: "uVerbinde", koppeln: "uKoppeln", neustart: "uNeustart", bootloader: "uBootloader", start: "uLoeschen", senden: "uSenden", pruefen: "uPruefen", fertig: "uFertig" };
+
+  async function los() {
+    aktionen.replaceChildren();
+    try {
+      const { gatWaehlen, gatUpdate } = await import("./geraet/ble-dfu.js");
+      const geraet = await gatWaehlen();
+      if (!confirm(t("uSicher"))) return knoepfe();
+      zeig(t("uLaedt"), "laeuft");
+      const zip = await holeBytes(`https://github.com/${g.repo}/releases/latest/download/${g.dateien.update}`);
+      balken.hidden = false;
+      await gatUpdate(geraet, zip, (schritt, anteil) => {
+        zeig(t(SCHRITT[schritt] || schritt) + (schritt === "senden" ? ` ${Math.round(anteil * 100)} %` : ""), schritt === "fertig" ? "gut" : "laeuft");
+        balken.firstChild.style.width = `${Math.round(anteil * 100)}%`;
+      });
+    } catch (e) {
+      zeig(`${t("uFehler")} ${e?.message || e}`, "schlecht");
+    }
+    knoepfe();
+  }
+  const knoepfe = () =>
+    setze(aktionen,
+      istAndroid() ? el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: los }, icon("fa-bluetooth-b"), ` ${t("uGatStart")}`) : null,
+    );
+  knoepfe();
+  return el(
+    "div",
+    { class: "tk-panel tk-update" },
+    el("div", { class: "tk-label" }, t("uTitel").toUpperCase()),
+    el("p", { class: "tk-hinweis" }, t(istAndroid() ? "uGatText" : "uGatPC")),
+    status,
+    balken,
+    aktionen,
+  );
+}

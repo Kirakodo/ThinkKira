@@ -383,3 +383,48 @@ button,
     font-size: 1.5rem;
   }
 }
+
+/* Update ohne Kabel */
+.tk-update {
+  margin-bottom: 1rem;
+}
+.tk-update p {
+  margin: 0;
+}
+.tk-u-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+}
+.tk-u-status:empty {
+  display: none;
+}
+.tk-u-status.laeuft {
+  color: var(--tk-blau);
+}
+.tk-u-status.gut {
+  color: var(--tk-teal);
+}
+.tk-u-status.hinweis {
+  color: #fbbf24;
+}
+.tk-u-status.schlecht {
+  color: #f87171;
+}
+.tk-u-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.tk-u-knoepfe .btn {
+  white-space: nowrap;
+}
+.tk-u-balken {
+  height: 0.5rem;
+  background: var(--tk-grund);
+}
+.tk-u-balken .progress-bar {
+  background: var(--tk-blau);
+}
