@@ -955,3 +955,53 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
     top: 0.5rem;
   }
 }
+
+/* Karte im App-Stil (map-main.js, Klasse tk-a-karte): große Karte, Suche darüber, Listen als Blatt */
+.tk-a-karte .tk-mapbox {
+  position: relative;
+}
+.tk-a-karte .tk-mapbox > .input-group {
+  position: absolute;
+  top: 10px;
+  left: 56px;
+  right: 10px;
+  z-index: 600;
+  width: auto;
+  margin: 0 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.tk-a-karte .tk-mapbox > .input-group .form-control,
+.tk-a-karte .tk-mapbox > .input-group .btn {
+  background: var(--tk-panel);
+  border-color: var(--tk-rand);
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+.tk-a-karte .tk-mapbox > div:first-child {
+  height: calc(100vh - var(--tk-menue-h) - 230px) !important;
+  min-height: 340px !important;
+}
+.tk-a-karte .col-lg-8 > .form-text {
+  display: none;
+}
+@media (max-width: 991.98px) {
+  .tk-a-karte .tk-side {
+    position: relative;
+    margin-top: 0.6rem;
+    z-index: 650;
+    padding: 0.6rem 0.9rem 0.9rem;
+    background: var(--tk-panel);
+    border: 1px solid var(--tk-rand);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.4);
+  }
+  .tk-a-karte .tk-side::before {
+    content: "";
+    display: block;
+    width: 42px;
+    height: 4px;
+    margin: 0 auto 0.6rem;
+    border-radius: 2px;
+    background: var(--tk-rand);
+  }
+}
