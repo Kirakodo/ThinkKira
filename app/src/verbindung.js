@@ -334,7 +334,10 @@ async function neuVerbinden() {
 // ---------- Schnittstelle für die Werkzeuge ----------
 export function hostEinrichten(zeigeVerbinden) {
   window.ThinkKiraHost = {
-    version: 1,
+    // Auf der Seite Firmware 0: Loader (Firmware ≤ M5 0.9.5 / SX 0.8.3 / GAT 0.9.7) soll selbst per USB verbinden
+    get version() {
+      return document.body.dataset.seite === "loader" ? 0 : 1;
+    },
     get verbunden() {
       return zustand.verbunden && !!physisch;
     },

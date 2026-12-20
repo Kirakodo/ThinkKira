@@ -251,6 +251,7 @@ function waehle(g) {
 
 function oeffne(art) {
   seite = art;
+  document.body.dataset.seite = art;
   menue();
   const start = $("#tk-start"),
     bereich = $("#tk-werkzeugbereich");
