@@ -48,7 +48,7 @@ button,
 .tk-kopf {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 2900;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -100,7 +100,7 @@ button,
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 30;
+  z-index: 3000; /* über Leaflet (Steuerung 1000) */
   display: flex;
   justify-content: center;
   gap: 0.25rem;
@@ -344,6 +344,7 @@ button,
   color: var(--tk-blau);
 }
 .tk-werkzeug {
+  isolation: isolate; /* z-index der Werkzeuge (z. B. Leaflet-Karte) bleibt im Kasten */
   background: rgba(14, 17, 22, 0.94);
 }
 .tk-laden {

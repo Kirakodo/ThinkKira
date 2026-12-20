@@ -92,6 +92,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Deutsch und Englisch.
 - Verbinden: WLAN als Standard mit Gerätesuche im Netz, Bluetooth auch in der Android-App, USB am PC.
 - Update ohne Kabel: M5/SX per WLAN/Bluetooth/USB, GAT per Bluetooth (Android). Bluetooth-Kopplung mit PIN am PC.
+- Fix: Menüleiste unten wird von der Karte nicht mehr verdeckt (Android).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler
