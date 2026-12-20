@@ -74,7 +74,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 | 2 | Menü (6 Punkte) + Firmware-Seite im App-Stil | fertig |
 | 3 | Gerät (Konfigurator) im App-Stil (Firmware-Repos) | fertig |
 | 4 | Designer + Karte im App-Stil (Firmware-Repos) | fertig |
-| 5 | Prüfen, README, Push, Firmware-Release nach Svens „raus“ | wartet auf „raus“ |
+| 5 | Prüfen, README, Push, Firmware-Release nach Svens „raus“ | fertig (M5 0.9.6, SX 0.8.4, GAT 0.9.8) |
 
 ### Phase 1
 - `app/src/ortung.js`: Leaflet-Karte (OpenStreetMap), Gerät + eigener Standort (Geolocation), Entfernung, Richtung, Pfeil. Position aus `pos` (M5/GAT), sonst Meshtastic-Position des eigenen Knotens (SX). Letzte Position je Gerät in `tk-ort-<id>`.
@@ -88,3 +88,17 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Firmware-Repos (main): `devicebar.js` hat `appSeiten()` (Konfigurator: Kacheln/Liste) und `appTeile()` (Designer: Chips, feste Vorschau); Loader klappt Anleitung ein; Karte bekommt Klasse `tk-a-karte`. Alles nur, wenn `window.ThinkKiraHost` da ist (devsven.de unverändert). Aussehen kommt aus `app/src/style.css`.
 - Wirkt im Programm erst nach Firmware-Release (M5 0.9.6, SX 0.8.4, GAT 0.9.8).
 - Getestet mit nachgebautem Gerät und lokal gebauten Werkzeugen (Handy 412 px, PC 1280 px).
+
+## Mehrere Geräte gleichzeitig (Sven 20.12.: „Wie 1 + Für alle übernehmen“)
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Mehrere Verbindungen gleichzeitig + Liste unter Start, Anzahl oben | fertig |
+| 2 | Umschalter oben in den Werkzeugen, Typwechsel M5/SX/GAT | fertig |
+| 3 | Ortung mit allen Geräten (Karte, Liste, Piepen je Gerät) | fertig |
+| 4 | „Für alle übernehmen“ in Konfigurator + Designer (Firmware-Repos, `fueralle.js`) | fertig |
+| 5 | Prüfen, README, Push, Firmware-Release M5 0.9.7 / SX 0.8.5 / GAT 0.9.9 | fertig |
+
+- `app/src/verbindung.js`: je Gerät eine Verbindung (`Verbindung`), ein aktives Gerät (`tk-aktiv`), Neu-Verbinden aller gemerkten Geräte im Hintergrund. `ThinkKiraHost.alle()`, `transport(id)` (bleibt beim Umschalten bestehen), `aktivSetzen(id)`.
+- Firmware-Repos: `fueralle.js` (gleich in M5 `web/config/src`, SX `web/config/m5`, GAT `web/config/src`): Knopf + Dialog, eigene kurze Verbindung je Gerät. Ohne Programm oder mit nur einem Gerät unsichtbar.
+- Getestet mit drei nachgebauten Geräten (M5, SX, GAT) und lokal gebauten Werkzeugen: Funk an 3 Geräte, Design nur an gleichen Typ.

@@ -21,11 +21,20 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0.8.3 und GAT 0.9.7. Bei älteren Werkzeugen wird im Werkzeug selbst verbunden. Zum Aufspielen per USB gibt das Programm den USB-Anschluss auf der Seite Firmware frei.
 
+## Mehrere Geräte gleichzeitig
+
+1. Unter **Start → Gerät verbinden** einfach weitere Geräte verbinden. Alle bleiben verbunden, oben rechts steht die Anzahl.
+2. Welches Gerät du bearbeitest: unter Start **Bearbeiten** tippen, oder oben im Werkzeug auf den Chip des Geräts. Ist es ein anderer Typ (M5/SX/GAT), öffnet sich das passende Werkzeug.
+3. **Für alle übernehmen** (neben **Speichern** im Konfigurator, im Designer neben „Aufs Gerät übertragen“): Geräte ankreuzen → **An N Geräte senden**. Jedes Gerät bekommt einen Haken oder „Fehler“.
+4. WLAN und Sicherheit (Schlüssel) gehen nicht an andere Geräte. Ein Design geht nur an Geräte desselben Typs.
+
+Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Release).
+
 ## Gerät orten
 
 1. Gerät verbinden (Start → Gerät verbinden).
 2. Unten im Menü **Ortung** tippen.
-3. Die Karte zeigt das Gerät (blau) und dich (türkis). Unten stehen Entfernung und Richtung.
+3. Die Karte zeigt alle Geräte (blau, gewähltes mit türkisem Ring) und dich (türkis). Unten stehen Entfernung und Richtung zum gewählten Gerät, darunter die Liste aller Geräte. Gerät antippen = wählen. Gemerkte, nicht verbundene Geräte stehen grau mit ihrer letzten Position.
 4. **Piepen**: Gerät piept und blinkt 30 Sekunden. Taste am Gerät drücken = aus.
 5. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 

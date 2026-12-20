@@ -346,8 +346,13 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       geraet: v.geraet,
     });
     const aktuell = verbindungen.get(aktivId);
+    const bevorzugt = localStorage.getItem(KEY_AKTIV); // zuletzt gewähltes Gerät
     if (aktiv && !hintergrund && aktivId !== id && aktuell?.bereit) aktivSetzen(id);
-    else if (!aktuell?.bereit || aktivId === id) aktivSpeichern(id);
+    else if (hintergrund && id === bevorzugt && aktivId !== id && aktuell?.bereit) aktivSetzen(id); // kommt später dazu: wieder aktiv
+    else if (!aktuell?.bereit || aktivId === id) {
+      if (hintergrund && bevorzugt && id !== bevorzugt) aktivId = id; // nur vorläufig, Wahl bleibt gemerkt
+      else aktivSpeichern(id);
+    }
   } catch (e) {
     if (v.id && verbindungen.get(v.id) === v) verbindungen.delete(v.id);
     try {

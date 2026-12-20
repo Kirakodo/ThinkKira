@@ -26,7 +26,8 @@
 
 <p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
 
-- **Ortung:** Wo ist mein Gerät? Karte mit Gerät und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
+- **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
+- **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
 - **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
@@ -75,7 +76,13 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 3. Das Gerät steht dann unter **Gemerkte Geräte**. Beim nächsten Start verbindet sich das Programm von selbst.
 4. Unten im Menü wählen: **Ortung**, **Karte**, **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden.
 
-**Ortung:** Menü → **Ortung**. Oben die Karte, unten Entfernung und Richtung. **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
+**Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
+
+<p align="center"><img src="docs/bilder/pc-mehrere-geraete.png" alt="Mehrere Geräte gleichzeitig verbunden" width="62%"> <img src="docs/bilder/handy-umschalter.png" alt="Umschalter oben im Werkzeug" width="26%"></p>
+
+<p align="center"><img src="docs/bilder/handy-fuer-alle.png" alt="Für alle übernehmen" width="30%"> <img src="docs/bilder/handy-ortung-alle.png" alt="Ortung mit allen Geräten" width="30%"></p>
+
+**Ortung:** Menü → **Ortung**. Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
 **Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
 
@@ -114,6 +121,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Neue Seite **Ortung**: Gerät auf der Karte, Entfernung und Richtung vom Handy, Piepen + Blinken (Firmware-Befehl `find`, ab M5 0.9.6, SX 0.8.4, GAT 0.9.8), Hinführen, Teilen. Menü jetzt: Start, Ortung, Karte, Gerät, Designer, Firmware.
 - App-Stil: Firmware-Seite mit Versions-Kacheln, ein Hauptknopf, Erklärung hinter „i“, „Mit Kabel“ als Liste (Anleitung im Werkzeug eingeklappt). Gerät als Kacheln (Handy) bzw. Liste links (PC), Designer mit fester Vorschau und Chips, Karte mit Suche über der Karte. Die Werkzeug-Teile wirken ab Firmware M5 0.9.6, SX 0.8.4, GAT 0.9.8.
 - Werkzeuge ohne eigenen Geräte-Kasten: Verbinden nur noch zentral, ohne Verbindung ein schmaler Hinweis mit „Verbinden“. Fix: „nur am PC“ auf der Firmware-Seite wird nicht mehr abgeschnitten.
+- Mehrere Geräte gleichzeitig verbunden: Liste unter Start (Aktiv/Bearbeiten/Trennen), Anzahl oben rechts, Umschalter oben in den Werkzeugen (wechselt auch zwischen M5, SX und GAT). Ortung zeigt alle Geräte mit Entfernung und Piepen je Gerät, gemerkte Geräte mit letzter Position. **Für alle übernehmen** in Konfigurator und Designer (ab Firmware M5 0.9.7, SX 0.8.5, GAT 0.9.9).
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler

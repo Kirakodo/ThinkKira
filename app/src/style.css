@@ -1181,3 +1181,97 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
   border: 1px solid var(--tk-rand);
   color: #e2e8f0;
 }
+
+/* „Für alle übernehmen“ (Firmware-Werkzeuge, fueralle.js) */
+.tk-fa-huelle {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(3, 7, 18, 0.65);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.tk-fa-blatt {
+  width: min(100%, 460px);
+  max-height: 85vh;
+  overflow: auto;
+  background: var(--tk-panel);
+  border: 1px solid var(--tk-rand);
+  border-top: 2px solid var(--tk-blau);
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+@media (min-width: 900px) {
+  .tk-fa-huelle {
+    align-items: center;
+  }
+}
+.tk-fa-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  color: var(--tk-teal);
+}
+.tk-fa-kopf b {
+  color: inherit;
+}
+.tk-fa-was {
+  font-weight: 600;
+}
+.tk-fa-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.tk-fa-zeile {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-grund);
+  cursor: pointer;
+  margin: 0;
+}
+.tk-fa-zeile.aus {
+  opacity: 0.55;
+  cursor: default;
+}
+.tk-fa-zeile .form-check-input {
+  margin: 0;
+  flex: none;
+}
+.tk-fa-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.tk-fa-text small {
+  color: var(--tk-leise);
+}
+.tk-fa-ende {
+  flex: none;
+  white-space: nowrap;
+}
+.tk-fa-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+.tk-fa-fuss > div {
+  flex: 1 1 100%;
+}
+.tk-fa-fuss .btn {
+  white-space: nowrap;
+}
+.tk-fa-knopf {
+  white-space: nowrap;
+}
