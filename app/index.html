@@ -1,20 +1,32 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-bs-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- blob: = Werkzeuge aus den Firmware-Releases; https: Bilder/Verbindungen = Karten-Kacheln, Overpass, Nominatim; http: = Geräte im WLAN -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: data: https: http:; worker-src 'self' blob:"
+    />
     <title>ThinkKira</title>
+    <link rel="icon" href="./logo.svg" />
   </head>
   <body>
-    <header>
-      <h1>ThinkKira</h1>
-      <span class="tk-klein" id="tk-plattform"></span>
+    <header class="tk-kopf">
+      <img src="./logo.svg" alt="" class="tk-logo" width="40" height="40" />
+      <span class="tk-name">ThinkKira</span>
+      <span class="tk-version" id="tk-version"></span>
+      <span class="tk-luecke"></span>
+      <div class="tk-sprache" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de">DE</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
     </header>
-    <main>
-      <section id="tk-geraete"></section>
-      <p id="tk-meldung" class="tk-klein"></p>
+    <main id="tk-inhalt">
+      <section id="tk-start" class="tk-seite"></section>
+      <section id="tk-werkzeugbereich" class="tk-seite" hidden></section>
     </main>
+    <nav class="tk-menue" id="tk-menue" aria-label="Menü"></nav>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

@@ -5,3 +5,7 @@ dist-desktop/
 *.jks
 config.php
 .env
+
+# Bilder für den Installer (werden im Bau erzeugt)
+desktop/installer/build/
+ausgabe/

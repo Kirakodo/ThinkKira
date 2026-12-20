@@ -8,11 +8,12 @@ export function plattformName() {
   return "Browser";
 }
 
-// Was auf dieser Plattform geht. Android-WebView kann kein Web Serial → USB-Flashen nur am PC.
+// Was auf dieser Plattform geht. Android-WebView kann kein Web Serial → USB nur am PC.
 export function kann() {
+  const pc = istPC();
   return {
-    usb: istPC() || (!istAndroid() && "serial" in navigator),
-    bluetooth: istPC() || istAndroid() || "bluetooth" in navigator,
-    flashen: istPC() || (!istAndroid() && "serial" in navigator),
+    usb: pc || (!istAndroid() && "serial" in navigator),
+    bluetooth: pc || istAndroid() || "bluetooth" in navigator,
+    wlan: true,
   };
 }

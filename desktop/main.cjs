@@ -10,6 +10,9 @@ function fenster() {
     width: 1200,
     height: 800,
     title: "ThinkKira",
+    icon: path.join(__dirname, "..", "assets", "icon.png"),
+    backgroundColor: "#0E1116",
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -38,7 +41,33 @@ function fenster() {
     return { action: "deny" };
   });
 
+  // Download-Links der Werkzeuge (…/firmware.php?asset=…&download=1) zeigen auf die Proxy-Adresse der Oberfläche:
+  // im normalen Browser direkt von GitHub öffnen, das Programm selbst bleibt auf seiner Seite.
+  win.webContents.on("will-navigate", (event, url) => {
+    if (url.startsWith("file:")) return;
+    event.preventDefault();
+    const gh = githubAdresse(url);
+    if (gh) shell.openExternal(gh);
+    else if (url.startsWith("https://")) shell.openExternal(url);
+  });
+
   win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+}
+
+// https://tkfw.invalid/<gerät>/firmware.php?asset=X[&tag=vA.B.C] -> GitHub-Release-Datei (nur für Download-Links)
+const REPOS = { m5: "Kirakodo/ThinkKiraM5", sx: "Kirakodo/ThinkKiraSX", gat: "Kirakodo/ThinkKiraGAT" };
+function githubAdresse(url) {
+  try {
+    const u = new URL(url);
+    const repo = u.hostname === "tkfw.invalid" && REPOS[u.pathname.split("/")[1]];
+    const asset = u.searchParams.get("asset") || "";
+    if (!repo || !/^[a-z0-9._-]{1,80}$/i.test(asset)) return null;
+    const tag = u.searchParams.get("tag");
+    const rel = tag && /^v\d+\.\d+\.\d+$/.test(tag) ? `download/${tag}` : "latest/download";
+    return `https://github.com/${repo}/releases/${rel}/${asset}`;
+  } catch {
+    return null;
+  }
 }
 
 let offen = null;

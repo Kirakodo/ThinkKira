@@ -2,12 +2,14 @@
 # Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk
 #
 # Läuft von selbst bei Änderungen an app/ oder android/, oder per Hand: Actions -> Android-App -> Run workflow.
-# Veröffentlicht wird nur von main.
+# Veröffentlicht wird nur von main (festes Release "android-app", das liest devsven.de/Key/ThinkKira über download.php).
 #
-# Signatur: Damit sich neue Versionen über die alte installieren lassen, braucht es immer denselben Schlüssel.
-# Secret THINKKIRA_KEYSTORE_B64 (Settings -> Secrets and variables -> Actions) = Schlüsseldatei als Base64,
-# Secret THINKKIRA_KEYSTORE_PASS = Passwort (Alias "thinkkira").
-# Fehlt das Secret, wird ein Wegwerf-Schlüssel benutzt (dann muss man vor dem nächsten Update deinstallieren).
+# Signatur wie WeatherNow und Regalblick (Settings -> Secrets and variables -> Actions):
+#   THINKKIRA_KEYSTORE_B64       – Schlüsseldatei (.jks) als Base64
+#   THINKKIRA_KEYSTORE_PASSWORD  – Passwort der Schlüsseldatei
+#   THINKKIRA_KEY_ALIAS          – Alias des Schlüssels (z. B. thinkkira)
+#   THINKKIRA_KEY_PASSWORD       – Passwort des Schlüssels
+# Fehlen sie, wird nur eine Test-APK gebaut (Debug-Schlüssel) und NICHT veröffentlicht.
 name: Android-App
 
 on:
@@ -18,11 +20,14 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
+      - "vite.config.js"
+      - "version-basis.txt"
       - ".github/workflows/android-app.yml"
   pull_request:
     paths:
       - "app/**"
       - "android/**"
+      - ".github/workflows/android-app.yml"
   workflow_dispatch:
 
 permissions:
@@ -38,9 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
-      - name: Versionsnummer
-        run: echo "THINKKIRA_VERSION=$(.github/scripts/version.sh)" >> "$GITHUB_ENV"
+          fetch-depth: 0 # für die Versionsnummer (.github/scripts/version.sh)
+
+      - name: Versionsnummer (X.Y aus version-basis.txt, versionCode = Commits + 1000)
+        run: |
+          echo "THINKKIRA_VERSION=$(.github/scripts/version.sh)" >> "$GITHUB_ENV"
+          echo "THINKKIRA_VERSION_CODE=$(( $(git rev-list --count HEAD) + 1000 ))" >> "$GITHUB_ENV"
+
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -48,21 +57,23 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "21" # Capacitor 9 braucht Java 21
 
-      - name: Schlüssel vorbereiten
+      - name: Signier-Schlüssel bereitstellen (nur im Runner, nie im Repo)
         env:
-          KS_B64: ${{ secrets.THINKKIRA_KEYSTORE_B64 }}
+          KEYSTORE_B64: ${{ secrets.THINKKIRA_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.THINKKIRA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.THINKKIRA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.THINKKIRA_KEY_PASSWORD }}
         run: |
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/thinkkira.jks"
-            echo "Fester Schlüssel aus dem Secret."
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "THINKKIRA_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Fester Schlüssel aus den Secrets."
           else
-            keytool -genkeypair -keystore "$RUNNER_TEMP/thinkkira.jks" -storepass thinkkira-app -keypass thinkkira-app \
-              -alias thinkkira -keyalg RSA -keysize 3072 -validity 36500 -dname "CN=ThinkKira" -noprompt
-            echo "::warning::Secret THINKKIRA_KEYSTORE_B64 fehlt. Wegwerf-Schlüssel benutzt: vor dem nächsten Update muss die App deinstalliert werden."
+            echo "NUR_TEST=1" >> "$GITHUB_ENV"
+            echo "::warning::Secrets für den App-Schlüssel fehlen (THINKKIRA_KEYSTORE_B64, THINKKIRA_KEYSTORE_PASSWORD, THINKKIRA_KEY_ALIAS, THINKKIRA_KEY_PASSWORD): nur Test-APK, kein Release."
           fi
-          echo "THINKKIRA_KEYSTORE=$RUNNER_TEMP/thinkkira.jks" >> "$GITHUB_ENV"
 
       - name: Oberfläche bauen und ins Android-Projekt kopieren
         run: |
@@ -73,13 +84,17 @@ jobs:
       - name: APK bauen
         working-directory: android
         env:
-          THINKKIRA_KEYSTORE_PASS: ${{ secrets.THINKKIRA_KEYSTORE_PASS }}
+          THINKKIRA_KEYSTORE_PASSWORD: ${{ secrets.THINKKIRA_KEYSTORE_PASSWORD }}
+          THINKKIRA_KEY_ALIAS: ${{ secrets.THINKKIRA_KEY_ALIAS }}
+          THINKKIRA_KEY_PASSWORD: ${{ secrets.THINKKIRA_KEY_PASSWORD }}
         run: |
-          [ -n "$THINKKIRA_KEYSTORE_PASS" ] || unset THINKKIRA_KEYSTORE_PASS
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/thinkkira.apk"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/thinkkira.apk" | grep -E 'SHA-256|DN' || true
           ls -la "$RUNNER_TEMP/thinkkira.apk"
+          echo "versionName $THINKKIRA_VERSION, versionCode $THINKKIRA_VERSION_CODE"
 
       - uses: actions/upload-artifact@v6
         with:
@@ -87,7 +102,7 @@ jobs:
           path: ${{ runner.temp }}/thinkkira.apk
 
       - name: Als Download bereitstellen (Release "android-app")
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.NUR_TEST != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

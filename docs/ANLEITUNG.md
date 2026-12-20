@@ -8,10 +8,16 @@
 
 Oder alles über **https://devsven.de/Key/ThinkKira**.
 
-## Gerät verbinden
+## Bedienen
 
-- **PC, USB:** Gerät per USB-C anschließen, beim Gerät eine Aktion wählen, im Fenster den Anschluss wählen (meist „USB Serial“ oder „CP210x“).
-- **PC und Handy, Bluetooth:** Bluetooth einschalten, Aktion wählen, Gerät aus der Liste wählen. Am Handy einmal Bluetooth erlauben.
+1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
+2. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer**, **Karte**.
+3. Im Werkzeug oben verbinden:
+   - **WLAN** (M5, SX): Adresse des Geräts eingeben (steht am Gerät unter Menü → WLAN & Web). Gerät und PC/Handy im selben Netz.
+   - **Bluetooth:** Gerät aus der Liste wählen. Am Handy einmal Bluetooth erlauben.
+   - **USB** (nur PC): Gerät per USB-C anschließen, Anschluss wählen (meist „USB Serial“, „CP210x“ oder „nRF“).
+
+Sprache: oben rechts **DE / EN**.
 
 ## Was wo geht
 

@@ -1,13 +1,314 @@
-:root { color-scheme: light dark; --tk-akzent: #2f80ed; font-family: system-ui, sans-serif; }
-body { margin: 0; padding: 1rem; }
-header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; }
-h1 { margin: 0; font-size: 1.4rem; }
-.tk-klein { opacity: .7; font-size: .9rem; margin: .2rem 0; }
-#tk-geraete { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 1rem; }
-.tk-karte { border: 1px solid #8884; border-radius: 12px; padding: 1rem; }
-.tk-karte h2 { margin: 0; font-size: 1.15rem; }
-.tk-knoepfe { display: flex; flex-wrap: wrap; gap: .4rem; }
-.tk-knoepfe button { white-space: nowrap; padding: .45rem .8rem; border-radius: 8px; border: 0; background: var(--tk-akzent); color: #fff; cursor: pointer; }
-#tk-meldung { margin-top: 1rem; min-height: 1.2em; }
-.tk-waehler { border-radius: 12px; border: 1px solid #8886; min-width: 280px; }
-.tk-waehler button { display: block; width: 100%; margin: .3rem 0; padding: .5rem; }
+/* ThinkKira – Design C „Platine“: Grafit, Elektro-Blau, Teal, Space Grotesk / Inter / JetBrains Mono (Systemschrift als Ersatz).
+   Bootstrap 5 (dunkel) ist da, weil die Werkzeuge aus den Firmware-Repos nur Bootstrap-Klassen erzeugen. Eigene Klassen: tk-. */
+:root,
+[data-bs-theme="dark"] {
+  --tk-grund: #0e1116;
+  --tk-panel: #131a24;
+  --tk-tief: #0a0d12;
+  --tk-rand: #2b3646;
+  --tk-linie: #1e3a5f;
+  --tk-blau: #3b82f6;
+  --tk-teal: #2dd4bf;
+  --tk-text: #e6edf6;
+  --tk-leise: #a9b6c6;
+  --tk-menue-h: 64px;
+  --bs-body-bg: var(--tk-grund);
+  --bs-body-color: var(--tk-text);
+  --bs-primary: var(--tk-blau);
+  --bs-primary-rgb: 59, 130, 246;
+  --bs-border-color: var(--tk-rand);
+  --bs-secondary-bg: var(--tk-panel);
+  --bs-tertiary-bg: var(--tk-panel);
+  --bs-link-color: #60a5fa;
+  --bs-link-hover-color: #bfdbfe;
+  --bs-font-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--tk-grund);
+  background-image:
+    linear-gradient(rgba(30, 58, 95, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 58, 95, 0.18) 1px, transparent 1px);
+  background-size: 40px 40px;
+  padding-bottom: calc(var(--tk-menue-h) + env(safe-area-inset-bottom));
+}
+.btn-primary {
+  --bs-btn-bg: var(--tk-blau);
+  --bs-btn-border-color: var(--tk-blau);
+  --bs-btn-hover-bg: #2563eb;
+  --bs-btn-hover-border-color: #2563eb;
+}
+button,
+.btn {
+  white-space: nowrap;
+}
+
+/* Kopf */
+.tk-kopf {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: calc(0.7rem + env(safe-area-inset-top)) 1.2rem 0.7rem;
+  background: rgba(14, 17, 22, 0.92);
+  border-bottom: 1px solid #222a36;
+  backdrop-filter: blur(6px);
+}
+.tk-logo {
+  width: 40px;
+  height: 40px;
+}
+.tk-name {
+  font-family: "Space Grotesk", var(--bs-font-sans-serif);
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+.tk-version,
+.tk-chip,
+.tk-label {
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: 0.8rem;
+  color: #93a4b8;
+}
+.tk-luecke {
+  flex: 1;
+}
+.tk-sprache {
+  display: flex;
+  gap: 4px;
+}
+.tk-sprache button {
+  min-width: 44px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--tk-leise);
+  border: 1px solid var(--tk-rand);
+}
+.tk-sprache button.aktiv {
+  background: #1c2633;
+  color: #fff;
+  border-color: var(--tk-blau);
+}
+
+/* Menü unten (wie WeatherNow: Symbol + Wort), auf PC und Handy gleich */
+.tk-menue {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+  background: rgba(10, 13, 18, 0.96);
+  border-top: 1px solid var(--tk-linie);
+}
+.tk-menue button {
+  flex: 0 1 140px;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: var(--tk-leise);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tk-menue button i {
+  font-size: 1.15rem;
+}
+.tk-menue button.aktiv {
+  color: #0e1116;
+  background: var(--tk-blau);
+  font-weight: 600;
+}
+.tk-menue button:focus-visible {
+  outline: 2px solid var(--tk-teal);
+}
+
+/* Startseite */
+.tk-seite {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.6rem 1.2rem;
+}
+.tk-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+}
+.tk-haupt {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.tk-haupt h1 {
+  font-family: "Space Grotesk", var(--bs-font-sans-serif);
+  font-weight: 700;
+  font-size: 1.9rem;
+  margin: 0;
+}
+.tk-haupt h2 {
+  font-size: 1.1rem;
+  color: var(--tk-leise);
+  margin: 0.6rem 0 0;
+}
+.tk-geraete,
+.tk-kacheln {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.tk-kacheln {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.tk-geraet,
+.tk-kachel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  text-align: left;
+  white-space: normal;
+  padding: 1.1rem 1.2rem;
+  background: var(--tk-panel);
+  border: 1px solid var(--tk-rand);
+  color: var(--tk-text);
+  border-radius: 4px;
+}
+.tk-geraet:hover,
+.tk-kachel:hover {
+  border-color: var(--tk-blau);
+}
+.tk-geraet.aktiv {
+  border: 2px solid var(--tk-blau);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+}
+.tk-geraet .tk-chip {
+  color: var(--tk-blau);
+}
+.tk-kurz {
+  font-family: "Space Grotesk", var(--bs-font-sans-serif);
+  font-weight: 700;
+  font-size: 1.6rem;
+}
+.tk-board,
+.tk-fw,
+.tk-k-text {
+  font-size: 0.85rem;
+  color: var(--tk-leise);
+}
+.tk-kachel i {
+  font-size: 1.3rem;
+  color: var(--tk-blau);
+  margin-bottom: 0.3rem;
+}
+.tk-k-titel {
+  font-family: "Space Grotesk", var(--bs-font-sans-serif);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.tk-status {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.tk-panel {
+  padding: 1.1rem 1.2rem;
+  background: var(--tk-panel);
+  border: 1px solid var(--tk-rand);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.tk-verb {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.tk-verb i {
+  width: 1.3em;
+  color: var(--tk-teal);
+}
+.tk-verb li.aus {
+  color: #6b7a8d;
+}
+.tk-verb li.aus i {
+  color: #6b7a8d;
+}
+.tk-hinweis {
+  color: var(--tk-leise);
+}
+
+/* Werkzeug-Bereich */
+.tk-wkopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-family: "Space Grotesk", var(--bs-font-sans-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.tk-wkopf .tk-chip {
+  font-weight: 400;
+  color: var(--tk-blau);
+}
+.tk-werkzeug {
+  background: rgba(14, 17, 22, 0.94);
+}
+.tk-laden {
+  color: var(--tk-leise);
+}
+.tk-laden::before {
+  content: "> ";
+  color: var(--tk-blau);
+}
+
+/* Geräteauswahl im PC-Programm (USB-Port / Bluetooth-Gerät) */
+.tk-waehler {
+  border-radius: 8px;
+  border: 1px solid var(--tk-blau);
+  background: var(--tk-panel);
+  color: var(--tk-text);
+  min-width: 300px;
+}
+.tk-waehler::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.tk-waehler button {
+  display: block;
+  width: 100%;
+  margin: 0.3rem 0;
+  padding: 0.6rem;
+  background: #1c2633;
+  color: var(--tk-text);
+  border: 1px solid var(--tk-rand);
+}
+
+@media (max-width: 560px) {
+  .tk-menue button span {
+    font-size: 0.68rem;
+  }
+  .tk-haupt h1 {
+    font-size: 1.5rem;
+  }
+}

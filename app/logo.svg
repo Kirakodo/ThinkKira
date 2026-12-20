@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="512" height="512" role="img" aria-label="ThinkKira Logo">
+  <circle cx="120" cy="120" r="104" fill="none" stroke="#3B82F6" stroke-width="3" stroke-dasharray="2 5" opacity=".7"/>
+  <circle cx="120" cy="120" r="88" fill="none" stroke="#3B82F6" stroke-width="12" stroke-dasharray="78 14"/>
+  <circle cx="120" cy="120" r="70" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-dasharray="3 6"/>
+  <polygon points="120,62 170,91 170,149 120,178 70,149 70,91" fill="#0A1220" stroke="#3B82F6" stroke-width="5"/>
+  <path d="M104 92V148M136 92L106 119L138 148" stroke="#E6F0FF" stroke-width="11" fill="none" stroke-linejoin="miter"/>
+  <path d="M8 120H32M208 120H232" stroke="#3B82F6" stroke-width="4"/>
+</svg>

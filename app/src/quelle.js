@@ -1,0 +1,139 @@
+// Firmware- und Werkzeug-Quelle: GitHub-Releases der Firmware-Repos.
+//
+// Die Web-Werkzeuge (Loader, Konfigurator, Designer, Karte) holen ihre Dateien auf devsven.de über firmware.php
+// (z. B. firmware.php?asset=manifest.json). Hier gibt es keinen Server: Wir geben den Werkzeugen die Adresse
+// https://tkfw.invalid/<gerät>/firmware.php und beantworten diese Abrufe selbst, genau wie firmware.php es tut
+// (web/flash/firmware.php in den Firmware-Repos). Geladen wird direkt von GitHub:
+//   PC: über das Hauptprogramm (kein CORS), Android: CapacitorHttp (nativ), Browser (Entwicklung): Vite-Proxy /ghdl.
+// Erfolgreiche Abrufe von Werkzeugen und manifest.json landen im Zwischenspeicher, damit das Programm auch offline startet.
+import { GERAETE } from "./geraete.js";
+
+export const PROXY = "https://tkfw.invalid/";
+export const firmwareAdresse = (g) => `${PROXY}${g.id}/firmware.php`;
+
+const GH = "https://github.com/";
+const CACHE = "tk-werkzeuge-1";
+const echtesFetch = window.fetch.bind(window);
+
+// ---------- Rohe Downloads (je Plattform) ----------
+function base64ZuBytes(b64) {
+  const s = atob(b64);
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u.buffer;
+}
+
+export async function holeBytes(url) {
+  if (window.thinkkira?.holeDatei) return window.thinkkira.holeDatei(url); // PC: Hauptprogramm
+  const http = window.Capacitor?.Plugins?.CapacitorHttp;
+  if (http && window.Capacitor.getPlatform() !== "web") {
+    const r = await http.request({ url, method: "GET", responseType: "arraybuffer", headers: { "User-Agent": "ThinkKira-App" } });
+    if (r.status !== 200) throw new Error(`Download fehlgeschlagen (${r.status})`);
+    return typeof r.data === "string" ? base64ZuBytes(r.data) : r.data;
+  }
+  // Browser (nur Entwicklung mit „npm run dev“): Vite leitet /ghdl/ an github.com weiter
+  const r = await echtesFetch(url.startsWith(GH) ? "/ghdl/" + url.slice(GH.length) : url);
+  if (!r.ok) throw new Error(`Download fehlgeschlagen (${r.status})`);
+  return r.arrayBuffer();
+}
+
+const text = (buf) => new TextDecoder().decode(buf);
+
+// ---------- firmware.php nachgebaut ----------
+const TAG = /^v\d+\.\d+\.\d+$/;
+const MIME = { ".json": "application/json; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
+const mimeVon = (name) => MIME[Object.keys(MIME).find((e) => name.endsWith(e))] || "application/octet-stream";
+
+// Versionsliste wie firmware.php ?releases=1 (Atom-Feed, kein API-Limit; ohne „karten“, „meshtastic“ usw.)
+function versionsliste(atom) {
+  const doc = new DOMParser().parseFromString(atom, "application/xml");
+  return [...doc.querySelectorAll("entry")]
+    .map((e) => {
+      const m = (e.querySelector("link")?.getAttribute("href") || "").match(/\/releases\/tag\/(v\d+\.\d+\.\d+)$/);
+      return m && { tag: m[1], date: (e.querySelector("updated")?.textContent || "").slice(0, 10) };
+    })
+    .filter(Boolean);
+}
+
+// Aus einer firmware.php-Anfrage die GitHub-Adresse machen. Liefert { url, mime, umbau?, merken? } oder { fehler }.
+export function ziel(repo, q) {
+  const rel = (pfad, name) => `${GH}${repo}/releases/${pfad}/${encodeURIComponent(name)}`;
+  const asset = q.get("asset") || "";
+  if (q.has("releases")) return { url: `${GH}${repo}/releases.atom`, mime: MIME[".json"], umbau: (b) => JSON.stringify(versionsliste(text(b))) };
+  if (q.has("mt")) {
+    const f = { info: "meshtastic.json", m5: "meshtastic-m5.factory.bin", "m5-inkhud": "meshtastic-m5-inkhud.factory.bin" }[q.get("mt")];
+    return f ? { url: rel("download/meshtastic", f), mime: mimeVon(f) } : { fehler: "unbekannte Datei" };
+  }
+  if (q.has("maps")) return { url: rel("download/karten", "karten.json"), mime: MIME[".json"] };
+  if (q.has("map")) {
+    const m = q.get("map");
+    if (!/^[a-z0-9-]{1,40}$/.test(m)) return { fehler: "unbekannte Karte" };
+    return { url: rel(m.startsWith("voll-") ? "download/karten-voll" : "download/karten", m + ".tkm"), mime: "application/octet-stream" };
+  }
+  if (q.has("weather")) return { fehler: "Wetter vom WeatherNow-Server geht im Programm noch nicht." };
+  if (!/^[a-z0-9._-]{1,80}$/i.test(asset)) return { fehler: "unbekannte Datei" };
+  if (q.has("tag")) {
+    if (!TAG.test(q.get("tag"))) return { fehler: "unbekannte Version" };
+    return { url: rel("download/" + q.get("tag"), asset), mime: mimeVon(asset) };
+  }
+  return { url: rel("latest/download", asset), mime: mimeVon(asset), merken: /\.(js|css|json)$/.test(asset) };
+}
+
+async function ausCache(url) {
+  try {
+    return await (await caches.open(CACHE)).match(url);
+  } catch {
+    return undefined;
+  }
+}
+async function inCache(url, antwort) {
+  try {
+    await (await caches.open(CACHE)).put(url, antwort);
+  } catch {
+    /* kein Zwischenspeicher verfügbar */
+  }
+}
+
+// Beantwortet eine Anfrage an https://tkfw.invalid/<gerät>/firmware.php?… wie firmware.php
+export async function proxyAntwort(adresse) {
+  const u = new URL(adresse);
+  const g = GERAETE.find((x) => x.id === u.pathname.split("/")[1]);
+  if (!g) return new Response("unbekanntes Gerät", { status: 404 });
+  const z = ziel(g.repo, u.searchParams);
+  if (z.fehler) return new Response(z.fehler, { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  try {
+    let daten = await holeBytes(z.url);
+    if (z.umbau) daten = new TextEncoder().encode(z.umbau(daten));
+    const antwort = new Response(daten, { status: 200, headers: { "Content-Type": z.mime } });
+    if (z.merken) await inCache(z.url, antwort.clone());
+    return antwort;
+  } catch (e) {
+    const alt = z.merken && (await ausCache(z.url));
+    if (alt) return alt; // offline: letzter bekannter Stand
+    return new Response("GitHub-Release nicht erreichbar: " + e.message, { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+}
+
+// Alle fetch()-Aufrufe der Werkzeuge an die Proxy-Adresse abfangen
+export function proxyEinrichten() {
+  window.fetch = (eingabe, init) => {
+    const url = typeof eingabe === "string" ? eingabe : eingabe instanceof URL ? eingabe.href : eingabe?.url;
+    if (url && url.startsWith(PROXY)) return proxyAntwort(url);
+    return echtesFetch(eingabe, init);
+  };
+}
+
+// Neueste Version eines Geräts (aus manifest.json des neuesten Releases)
+export async function neuesteVersion(g) {
+  const r = await proxyAntwort(firmwareAdresse(g) + "?asset=manifest.json");
+  if (!r.ok) throw new Error(await r.text());
+  const m = await r.json();
+  return m.version ? "v" + String(m.version).replace(/^v/, "") : "?";
+}
+
+// Werkzeug-Datei (JS/CSS) als Text, über denselben Weg wie die Werkzeuge selbst
+export async function werkzeugText(g, name) {
+  const r = await proxyAntwort(`${firmwareAdresse(g)}?asset=${encodeURIComponent(name)}`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.text();
+}

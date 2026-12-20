@@ -1,65 +1,102 @@
+<p align="center"><img src="docs/bilder/banner.png" alt="ThinkKira" width="100%"></p>
+
 # ThinkKira
 
-**Ein Programm für alle ThinkKira-Geräte, am PC und am Handy.**
-
-ThinkKira installiert, aktualisiert und konfiguriert die ThinkKira-Firmwares. Designer, Karten, Wegpunkte und Routen sind auch drin. Am PC über USB und Bluetooth, am Android-Handy über Bluetooth.
+**Ein Programm für alle ThinkKira-Geräte (M5, SX, GAT), am PC und am Handy.**
 
 <p align="center">
-  <a href="https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe"><img src="https://img.shields.io/badge/Windows-herunterladen-2F6BFF?style=for-the-badge&logo=windows&logoColor=white" alt="Für Windows herunterladen"></a>
-  <a href="https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk"><img src="https://img.shields.io/badge/Android-APK%20laden-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Android-App herunterladen"></a>
-  <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-4FD1FF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
+  <a href="https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe"><img src="https://img.shields.io/badge/Windows-herunterladen-3B82F6?style=for-the-badge&logo=windows&logoColor=white" alt="Für Windows herunterladen"></a>
+  <a href="https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk"><img src="https://img.shields.io/badge/Android-APK%20laden-2DD4BF?style=for-the-badge&logo=android&logoColor=white" alt="Android-App herunterladen"></a>
+  <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: Phase 1 (Grundgerüst).** Zeigt die Geräte und die neueste Firmware. Die Werkzeuge kommen ab Phase 2. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 in Arbeit (Phase 2 von 8).** Werkzeuge sind eingebunden. Zentrales Verbinden, Update ohne Kabel und Android-Bluetooth folgen. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+
+## Inhalt
+
+- [Funktionen](#funktionen)
+- [Download](#download)
+- [Installation](#installation)
+- [Bedienung](#bedienung)
+- [Geräte](#geräte)
+- [Changelog](#changelog)
+- [Für Entwickler](#für-entwickler)
+
+## Funktionen
+
+<p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
+
+- **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
+- **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
+- **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
+- **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
+- **Deutsch und Englisch** (oben rechts umschalten).
+
+Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.de. Neues Firmware-Release = Programm automatisch aktuell.
+
+| | PC (Windows) | Android |
+|---|---|---|
+| Firmware aufspielen (USB) | ja | nein |
+| Konfigurator, Designer, Karte | ja | ja |
+| Verbindung | WLAN, Bluetooth, USB | WLAN (Bluetooth folgt) |
+
+## Download
+
+| Datei | Für |
+|---|---|
+| [thinkkira-setup.exe](https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe) | Windows 10/11, mit Installation |
+| [thinkkira-portable.exe](https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-portable.exe) | Windows, ohne Installation |
+| [thinkkira.apk](https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk) | Android 8 oder neuer |
+
+Oder alles über **https://devsven.de/Key/ThinkKira**.
+
+## Installation
+
+1. **Windows:** `thinkkira-setup.exe` herunterladen und starten. Keine Administratorrechte nötig. Das Programm landet im Startmenü.
+2. **Android:** `thinkkira.apk` am Handy öffnen und installieren. Android fragt einmal, ob Installationen aus dieser Quelle erlaubt sind.
+3. Updates: einfach die neue Datei über die alte installieren. Einstellungen bleiben erhalten.
+
+## Bedienung
+
+<p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware aufspielen" width="48%"> <img src="docs/bilder/pc-designer.png" alt="Designer" width="48%"></p>
+
+1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
+2. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**.
+3. Im Werkzeug oben **USB**, **Bluetooth** oder **WLAN** wählen und das Gerät verbinden.
+
+Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
 ## Geräte
 
-| Gerät | Board | Firmware |
-| --- | --- | --- |
-| ThinkKira M5 | Elecrow ThinkNode M5 (ESP32-S3) | [ThinkKiraM5](https://github.com/Kirakodo/ThinkKiraM5) |
-| ThinkKira SX | LoRa V4 Kit (SX1262 + ESP32-S3) | [ThinkKiraSX](https://github.com/Kirakodo/ThinkKiraSX) |
-| ThinkKira GAT | GAT562 30S T9 (nRF52840) | [ThinkKiraGAT](https://github.com/Kirakodo/ThinkKiraGAT) |
+| Gerät | Board | Verbindung | Firmware |
+|---|---|---|---|
+| ThinkKira M5 | Elecrow ThinkNode M5 (ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraM5](https://github.com/Kirakodo/ThinkKiraM5) |
+| ThinkKira SX | LoRa V4 Kit (SX1262 + ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraSX](https://github.com/Kirakodo/ThinkKiraSX) |
+| ThinkKira GAT | GAT562 30S T9 (nRF52840) | Bluetooth, USB | [ThinkKiraGAT](https://github.com/Kirakodo/ThinkKiraGAT) |
 
-## Was ThinkKira kann
+## Changelog
 
-| Wo | Was |
-| --- | --- |
-| PC (Windows) | Firmware installieren und updaten, Konfigurator, Designer, Karten, Einstellungen sichern. USB und Bluetooth |
-| Handy (Android) | Konfigurator, Designer, Karten, Wegpunkte. Bluetooth |
-
-- **Installieren / Update:** holt die neueste Firmware direkt aus dem GitHub-Release des Geräts. Gerät komplett löschen nur auf Wunsch.
-- **Konfigurieren:** Funk, Rollen, WLAN, Energie, SOS und alle anderen Einstellungen.
-- **Designer:** Seiten, Startseite und Statuszeile gestalten.
-- **Karten:** Offline-Karten, Wegpunkte und Routen planen und aufs Gerät laden.
-- **Sichern:** Einstellungen speichern und auf ein anderes Gerät übertragen.
-
-## Einrichtung
-
-1. **Windows:** [thinkkira-setup.exe](https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe) herunterladen und starten (ohne Installation: [thinkkira-portable.exe](https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-portable.exe)).
-2. **Android:** [thinkkira.apk](https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk) am Handy öffnen und installieren.
-3. ThinkKira öffnen, Gerät per USB oder Bluetooth verbinden, Aktion wählen.
-
-Details: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
-
-## Updates
-
-Jeder Stand auf `main` baut automatisch ein neues PC-Programm und eine neue App unter denselben Links. Die Versionsnummer (`X.Y.N`) steht oben im Programm.
+### 0.1 (in Arbeit)
+- Neues Design „Platine“ (dunkel, Elektro-Blau), Logo, Menü unten wie in den anderen Apps.
+- Firmware, Konfigurator, Designer und Karte aus den Firmware-Releases eingebunden (M5, SX, GAT).
+- Deutsch und Englisch.
+- Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler
 
 | Ordner | Inhalt |
-| --- | --- |
-| `app/` | gemeinsame Oberfläche (Vite, JavaScript), Geräteliste in `app/src/geraete.js` |
-| `desktop/` | PC-Programm (Electron) |
+|---|---|
+| `app/` | gemeinsame Oberfläche (Vite, JavaScript). Geräte und Werkzeuge: `app/src/geraete.js` |
+| `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
+| `desktop/` | PC-Programm (Electron), Installer in `desktop/installer/` |
 | `android/` | Android-App (Capacitor) |
-| `keylink/ThinkKira/` | Karten für devsven.de/Key/ThinkKira |
-| `web/download.php` | Download-Proxy für den KeyLink |
-| `.github/workflows/` | `pc-programm.yml`, `android-app.yml`, `version-tag.yml` |
+| `assets/` | Logo und Symbole |
+| `keylink/ThinkKira/`, `web/download.php` | Karten und Download-Proxy für devsven.de |
 
 ```bash
 npm install           # Node 24
+npm run dev           # Oberfläche im Browser
 npm run pc            # PC-Programm starten
-npm run pc:bauen      # Windows-Installer in dist-desktop/
 npm run android:sync  # Oberfläche ins Android-Projekt kopieren
 ```
 

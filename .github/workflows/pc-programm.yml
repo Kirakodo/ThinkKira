@@ -1,9 +1,9 @@
-# ThinkKira PC-Programm für Windows bauen und als Download bereitstellen.
-# Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe
-#           (und thinkkira-portable.exe, läuft ohne Installation)
+# ThinkKira PC-Programm für Windows bauen, prüfen und als Download bereitstellen (Aufbau wie Jarvis pc-installer.yml).
+# Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe   (Installer, Inno Setup)
+#           https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-portable.exe (läuft ohne Installation)
 #
-# Läuft von selbst bei Änderungen an app/ oder desktop/, oder per Hand: Actions -> PC-Programm -> Run workflow.
-# Veröffentlicht wird nur von main.
+# Ablauf: Oberfläche + Electron bauen (electron-builder: Ordner + Portable) -> Installer mit Inno Setup im ThinkKira-Look
+# -> Installer unsichtbar installieren, Programm starten, wieder entfernen -> Release "pc-programm" (nur von main).
 name: PC-Programm
 
 on:
@@ -11,13 +11,17 @@ on:
     paths:
       - "app/**"
       - "desktop/**"
+      - "assets/**"
       - "package.json"
       - "package-lock.json"
+      - "vite.config.js"
+      - "version-basis.txt"
       - ".github/workflows/pc-programm.yml"
   pull_request:
     paths:
       - "app/**"
       - "desktop/**"
+      - ".github/workflows/pc-programm.yml"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # für die Versionsnummer (.github/scripts/version.sh)
       - name: Versionsnummer
         shell: bash
         run: echo "THINKKIRA_VERSION=$(.github/scripts/version.sh)" >> "$GITHUB_ENV"
@@ -41,16 +45,54 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Bauen
+
+      - name: Programm bauen (Ordner + Portable)
         shell: bash
         run: |
           npm ci
           npm version "$THINKKIRA_VERSION" --no-git-tag-version --allow-same-version
           npm run pc:bauen
           mkdir -p ausgabe
-          cp dist-desktop/ThinkKira-Setup.exe ausgabe/thinkkira-setup.exe
           cp dist-desktop/ThinkKira-Portable.exe ausgabe/thinkkira-portable.exe
-          ls -la ausgabe
+          test -f dist-desktop/win-unpacked/ThinkKira.exe
+
+      - name: Installationsdatei bauen (Inno Setup, ThinkKira-Look)
+        shell: powershell
+        run: |
+          python -m pip install -q pillow
+          python desktop\installer\make_images.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          choco upgrade innosetup --no-progress -y | Out-Null
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+            Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
+          if (-not $iscc) { Write-Host 'Inno Setup fehlt'; exit 1 }
+          Write-Host "Inno Setup: $($iscc.FullName) $($iscc.VersionInfo.ProductVersion)"
+          & $iscc.FullName "/DAppVersion=$env:THINKKIRA_VERSION" desktop\installer\thinkkira-setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $vi = (Get-Item ausgabe\thinkkira-setup.exe).VersionInfo
+          Get-ChildItem ausgabe | Format-Table Name, Length
+          if ("$($vi.CompanyName)".Trim([char[]]@([char]0, ' ')) -ne 'devsven.de') { Write-Host 'Herstellerangaben fehlen'; exit 1 }
+
+      - name: Installer unsichtbar installieren, Programm starten, wieder entfernen
+        shell: powershell
+        run: |
+          $p = Start-Process ausgabe\thinkkira-setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Host "Installation fehlgeschlagen ($($p.ExitCode))"; exit 1 }
+          $d = "$env:LOCALAPPDATA\Programs\ThinkKira"
+          foreach ($f in 'ThinkKira.exe', 'unins000.exe', 'resources\app.asar') { if (-not (Test-Path "$d\$f")) { Write-Host "$f fehlt"; exit 1 } }
+          $sm = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ThinkKira.lnk"
+          if (-not (Test-Path $sm)) { Write-Host 'Startmenü-Eintrag fehlt'; exit 1 }
+          # Programm startet und läuft 15 s ohne abzustürzen
+          $app = Start-Process "$d\ThinkKira.exe" -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { Write-Host "ThinkKira.exe hat sich beendet ($($app.ExitCode))"; exit 1 }
+          Get-Process ThinkKira -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $u = Start-Process "$d\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { Write-Host "Entfernen fehlgeschlagen ($($u.ExitCode))"; exit 1 }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$d\ThinkKira.exe") { Write-Host 'Programm nach dem Entfernen noch da'; exit 1 }
+          Write-Host 'Installieren, Starten und Entfernen ok'
 
       - uses: actions/upload-artifact@v6
         with:

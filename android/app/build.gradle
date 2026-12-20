@@ -7,9 +7,11 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-// versionCode = Laufnummer des GitHub-Baus (steigt immer), versionName = ThinkKira-Version X.Y.N (THINKKIRA_VERSION, siehe .github/scripts/version.sh)
-def run = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int
-def tkver = System.getenv("THINKKIRA_VERSION") ?: "0.0.${run}"
+// Wie Regalblick/WeatherNow: versionCode = Anzahl Commits + 1000 (THINKKIRA_VERSION_CODE, gleich in Bau und Release),
+// versionName = ThinkKira-Version X.Y.N (THINKKIRA_VERSION, siehe .github/scripts/version.sh)
+def vcode = (System.getenv("THINKKIRA_VERSION_CODE") ?: "1") as int
+def tkver = System.getenv("THINKKIRA_VERSION") ?: "0.0.0-dev"
+// Signatur wie Regalblick/WeatherNow: Pfad zur Schlüsseldatei + Passwörter aus der Umgebung (Secrets im Workflow)
 def ks = System.getenv("THINKKIRA_KEYSTORE")
 
 android {
@@ -18,7 +20,7 @@ android {
     defaultConfig {
         applicationId "de.devsven.thinkkira"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode run
+        versionCode vcode
         versionName tkver
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -28,19 +30,20 @@ android {
         }
     }
     signingConfigs {
-        release {
-            if (ks) {
+        if (ks && file(ks).exists()) {
+            release {
                 storeFile file(ks)
-                storePassword System.getenv("THINKKIRA_KEYSTORE_PASS") ?: "thinkkira-app"
-                keyAlias "thinkkira"
-                keyPassword System.getenv("THINKKIRA_KEYSTORE_PASS") ?: "thinkkira-app"
+                storePassword System.getenv("THINKKIRA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("THINKKIRA_KEY_ALIAS")
+                keyPassword System.getenv("THINKKIRA_KEY_PASSWORD")
             }
         }
     }
     buildTypes {
         release {
             minifyEnabled false
-            if (ks) signingConfig signingConfigs.release
+            // ohne Schlüssel (z. B. Pull-Request): Debug-Schlüssel, nur zum Testen
+            signingConfig signingConfigs.findByName("release") ?: signingConfigs.debug
         }
     }
 }

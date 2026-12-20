@@ -19,21 +19,22 @@
 - `app/`: gemeinsame Oberfläche (Vite, reines JavaScript). Gerät hinzufügen = Eintrag in `app/src/geraete.js`.
 - `desktop/`: PC-Programm (Electron). Oberfläche bekommt keinen Node-Zugriff; alles läuft über `desktop/preload.cjs`. Downloads nur von GitHub-Adressen (Liste in `desktop/main.cjs`).
 - `android/`: Android-App (Capacitor). Nach Änderungen in `app/` reicht `npm run android:sync`. Capacitor-CLI braucht Node 24.
-- Werkzeuge (Loader, Konfigurator, Designer, Karte) kommen aus den Firmware-Repos (`web/config`). Übernehmen, nicht neu schreiben. Änderungen am Werkzeug zuerst im Firmware-Repo.
+- Werkzeuge (Loader, Konfigurator, Designer, Karte) kommen zur Laufzeit als Release-Assets aus den Firmware-Repos (`web/config`), eingebaut wie auf devsven.de (`app/src/werkzeuge.js`); `app/src/quelle.js` ersetzt `firmware.php`. Übernehmen, nicht neu schreiben. Änderungen am Werkzeug zuerst im Firmware-Repo.
+- Design C „Platine“ (Grafit, Elektro-Blau #3B82F6, Teal #2DD4BF), Menü unten wie WeatherNow, auf PC und Android gleich. Logo: `assets/logo.svg` (HUD-Ring).
 - Firmware kommt immer aus den GitHub-Releases der Firmware-Repos (`releases/latest`), nie aus diesem Repo.
 - Fortschritt und offene Punkte: `docs/PHASENPLAN.md` nach jeder Phase aktualisieren. Bedienung: `docs/ANLEITUNG.md`.
 - Oberflächen-Texte Deutsch, einfache Wörter. Knöpfe nie umbrechen (`white-space: nowrap`), Leisten mit `flex-wrap`.
 
 # Bauen und Veröffentlichen
 
-- `.github/workflows/pc-programm.yml` → Release `pc-programm` (`thinkkira-setup.exe`, `thinkkira-portable.exe`).
-- `.github/workflows/android-app.yml` → Release `android-app` (`thinkkira.apk`). Signatur über Secrets `THINKKIRA_KEYSTORE_B64` + `THINKKIRA_KEYSTORE_PASS`, sonst Wegwerf-Schlüssel (Warnung im Lauf).
+- `.github/workflows/pc-programm.yml` → Release `pc-programm` (`thinkkira-setup.exe` mit Inno Setup wie Jarvis, `desktop/installer/`; `thinkkira-portable.exe` von electron-builder).
+- `.github/workflows/android-app.yml` → Release `android-app` (`thinkkira.apk`). Signatur wie WeatherNow/Regalblick über Secrets `THINKKIRA_KEYSTORE_B64`, `THINKKIRA_KEYSTORE_PASSWORD`, `THINKKIRA_KEY_ALIAS`, `THINKKIRA_KEY_PASSWORD`; fehlen sie: nur Test-APK, kein Release.
 - Veröffentlicht wird nur von `main`. Nach jedem Push die Läufe prüfen (`gh api repos/Kirakodo/ThinkKira/actions/runs`).
 
 # Versionsnummern
 
 - Version `X.Y.N`: `X.Y` steht in `version-basis.txt`, `N` zählt jeden Commit auf `main` seit der letzten Änderung daran (`.github/scripts/version.sh`, braucht `fetch-depth: 0`).
-- `version-tag.yml` setzt bei jedem Push auf `main` das Tag `vX.Y.N`. PC-Programm und App bekommen die Nummer beim Bau (`THINKKIRA_VERSION`; Android: versionName, versionCode = Laufnummer).
+- `version-tag.yml` setzt bei jedem Push auf `main` das Tag `vX.Y.N`. PC-Programm und App bekommen die Nummer beim Bau (`THINKKIRA_VERSION`; Android: versionName, versionCode = Commits + 1000 wie Regalblick).
 - `version-basis.txt` nur bei großen Schritten erhöhen (z. B. `0.1` → `0.2`, `1.0` beim ersten fertigen Stand), dann beginnt `N` wieder bei 0.
 
 # KeyLink devsven.de
