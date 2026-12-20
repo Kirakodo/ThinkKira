@@ -143,7 +143,7 @@ export class KiraLink {
     try {
       // "host": zentrale Verbindung des ThinkKira-Programms (window.ThinkKiraHost) mitbenutzen
       const transport =
-        kind === "host" ? await window.ThinkKiraHost.transport() : kind === "serial" ? await TransportWebSerial.create(115200) : kind === "wlan" ? await openWlan(host) : await TransportWebBluetooth.create();
+        kind === "host" ? await window.ThinkKiraHost.transport(host) : kind === "serial" ? await TransportWebSerial.create(115200) : kind === "wlan" ? await openWlan(host) : await TransportWebBluetooth.create();
       const device = new MeshDevice(transport);
       this.device = device;
       this.transport = transport;

@@ -224,7 +224,7 @@ function kopfStatus() {
   b.replaceChildren(
     icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"),
     el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")),
-    n > 1 ? el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n)) : null,
+    ...(n > 1 ? [el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n))] : []),
   );
 }
 
@@ -251,9 +251,9 @@ function umschalter() {
 function werkzeugKopf() {
   const kopf = document.querySelector("#tk-werkzeugbereich .tk-wkopf");
   if (!kopf) return;
-  kopf.replaceChildren(el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(seite === "loader" ? "firmware" : seite)));
+  kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(seite === "loader" ? "firmware" : seite))].filter(Boolean));
   kopf.parentNode.querySelector(".tk-umschalter")?.remove();
-  const u = seite !== "loader" ? umschalter() : null;
+  const u = !["loader", "ortung"].includes(seite) ? umschalter() : null;
   if (u) kopf.after(u);
 }
 
@@ -319,7 +319,7 @@ function oeffne(art) {
   werkzeugKopf();
   if (art === "ortung") {
     alleVerstecken();
-    const o = ortungSeite(gewaehlt);
+    const o = ortungSeite();
     if (o.parentNode !== bereich) bereich.append(o);
     o.hidden = false;
     window.scrollTo(0, 0);

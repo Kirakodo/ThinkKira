@@ -1110,3 +1110,74 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
   width: 0.5rem;
   height: 0.5rem;
 }
+
+/* Ortung: mehrere Geräte */
+.tk-o-titel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.tk-o-titel b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tk-o-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.8rem;
+}
+.tk-o-liste:empty {
+  display: none;
+}
+.tk-o-zeile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem 0.3rem 0;
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-grund);
+}
+.tk-o-zeile.aktiv {
+  border-color: var(--tk-blau);
+  box-shadow: inset 3px 0 0 var(--tk-blau);
+}
+.tk-o-zeile.aus {
+  opacity: 0.65;
+}
+.tk-o-zeile .btn {
+  flex: none;
+}
+.tk-o-wahl {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.tk-o-mgeraet {
+  position: relative;
+}
+.tk-o-mgeraet.gewaehlt {
+  box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.45);
+}
+.tk-o-mname {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, 6px);
+  white-space: nowrap;
+  padding: 0 0.35rem;
+  font-size: 0.72rem;
+  font-family: "Space Grotesk", sans-serif;
+  background: var(--tk-panel);
+  border: 1px solid var(--tk-rand);
+  color: #e2e8f0;
+}

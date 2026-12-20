@@ -465,7 +465,7 @@ export function hostEinrichten(zeigeVerbinden) {
     async transport(id) {
       const v = id ? verbindungen.get(id) : aktiv();
       if (!v?.physisch) throw new Error(t("gBitteVerbinden"));
-      return v.virtuell(true);
+      return v.virtuell(!id); // mit id: bleibt beim Umschalten bestehen (Ortung, „Für alle“)
     },
     beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
     verbindenZeigen: () => zeigeVerbinden?.(),
