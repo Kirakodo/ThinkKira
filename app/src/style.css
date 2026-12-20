@@ -553,3 +553,106 @@ button,
 .tk-kopfstatus.laeuft i {
   color: var(--tk-blau);
 }
+
+/* ---------- Ortung ---------- */
+.tk-ortung {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.tk-o-rahmen {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--tk-rand);
+  overflow: hidden;
+}
+.tk-o-karte {
+  height: min(46vh, 560px);
+  min-height: 260px;
+  background: var(--tk-tief);
+}
+.tk-o-schwebe {
+  position: absolute;
+  right: 10px;
+  bottom: 28px;
+  z-index: 1000;
+}
+.tk-o-rund {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-panel);
+  color: var(--tk-teal);
+  font-size: 1.1rem;
+}
+.tk-o-mgeraet {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--tk-blau);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3);
+}
+.tk-o-mgeraet.alt {
+  background: #64748b;
+  box-shadow: none;
+}
+.tk-o-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.tk-o-pfeil {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--tk-linie);
+  color: var(--tk-teal);
+  font-size: 1.4rem;
+}
+.tk-o-pfeil i {
+  transition: transform 0.3s;
+}
+.tk-o-gross {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-family: ui-monospace, monospace;
+}
+.tk-o-unter {
+  color: var(--tk-leise);
+}
+.tk-o-quelle {
+  font-size: 0.85rem;
+  color: var(--tk-leise);
+}
+.tk-o-knoepfe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+.tk-o-knoepfe .btn {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+@media (min-width: 900px) {
+  .tk-ortung {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .tk-o-karte {
+    height: max(320px, calc(100vh - var(--tk-menue-h) - 190px));
+  }
+}

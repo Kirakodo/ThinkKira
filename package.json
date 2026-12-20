@@ -26,6 +26,7 @@
     "@meshtastic/transport-http": "^0.2.5",
     "@meshtastic/transport-web-bluetooth": "^0.1.5",
     "bootstrap": "^5.3.9",
+    "leaflet": "^1.9.4",
     "multicast-dns": "^7.2.5"
   },
   "devDependencies": {

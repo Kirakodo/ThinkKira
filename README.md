@@ -26,6 +26,7 @@
 
 <p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
 
+- **Ortung:** Wo ist mein Gerät? Karte mit Gerät und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
 - **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
@@ -42,6 +43,7 @@ Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.
 | Firmware aufspielen (USB) | ja | nein |
 | Update ohne Kabel | M5/SX (WLAN, Bluetooth) | M5/SX (WLAN, Bluetooth), GAT (Bluetooth) |
 | Konfigurator, Designer, Karte | ja | ja |
+| Ortung | ja (eigener Standort je nach PC) | ja (mit Handy-GPS) |
 | Verbindung | WLAN, Bluetooth, USB | WLAN, Bluetooth |
 
 ## Download
@@ -71,7 +73,9 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
 2. Rechts unter **Gerät verbinden** einmal verbinden: **Im Netz suchen** und Gerät antippen (WLAN, Standard), oder **Bluetooth** / **USB**.
 3. Das Gerät steht dann unter **Gemerkte Geräte**. Beim nächsten Start verbindet sich das Programm von selbst.
-4. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**. Die Werkzeuge sind sofort verbunden.
+4. Unten im Menü wählen: **Ortung**, **Karte**, **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden.
+
+**Ortung:** Menü → **Ortung**. Oben die Karte, unten Entfernung und Richtung. **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
 **Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
 
@@ -101,6 +105,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Einmal verbinden: Gerät unter Start verbinden, Geräte werden gemerkt, Neu-Verbinden im Hintergrund, Anzeige oben rechts. Konfigurator, Designer, Karte und Update nutzen diese Verbindung (ab Firmware M5 0.9.5, SX 0.8.3, GAT 0.9.7).
 - Alle Texte des Programms auf Deutsch und Englisch (auch Bluetooth-Kopplung und GAT-Update).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
+- Neue Seite **Ortung**: Gerät auf der Karte, Entfernung und Richtung vom Handy, Piepen + Blinken (Firmware-Befehl `find`, ab M5 0.9.6, SX 0.8.4, GAT 0.9.8), Hinführen, Teilen. Menü jetzt: Start, Ortung, Karte, Gerät, Designer, Firmware.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler

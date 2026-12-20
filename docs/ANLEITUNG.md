@@ -21,6 +21,16 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0.8.3 und GAT 0.9.7. Bei älteren Werkzeugen wird im Werkzeug selbst verbunden. Zum Aufspielen per USB gibt das Programm den USB-Anschluss auf der Seite Firmware frei.
 
+## Gerät orten
+
+1. Gerät verbinden (Start → Gerät verbinden).
+2. Unten im Menü **Ortung** tippen.
+3. Die Karte zeigt das Gerät (blau) und dich (türkis). Unten stehen Entfernung und Richtung.
+4. **Piepen**: Gerät piept und blinkt 30 Sekunden. Taste am Gerät drücken = aus.
+5. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
+
+Hat das Gerät keinen GPS-Fix, zeigt die Seite die letzte bekannte Position (grau). Piepen braucht M5 0.9.6, SX 0.8.4 oder GAT 0.9.8.
+
 ## Update ohne Kabel
 
 - **M5 / SX:** Seite **Firmware** → oben „Update ohne Kabel“ (nutzt die Verbindung von Start) → **Nach Update suchen** → **Update installieren**. Das Gerät lädt die Firmware selbst und startet neu. Es muss in einem WLAN mit Internet sein.

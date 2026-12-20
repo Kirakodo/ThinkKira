@@ -10,16 +10,18 @@ import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
+import { ortungSeite, ortungVerstecken } from "./ortung.js";
 import { appUpdateEinrichten } from "./appupdate.js";
 import { t, sprache, spracheSetzen } from "./sprache.js";
 
 const $ = (s) => document.querySelector(s);
 const MENUE = [
   { art: "start", icon: "fa-house" },
-  { art: "loader", icon: "fa-microchip", text: "firmware" },
-  { art: "config", icon: "fa-sliders" },
-  { art: "designer", icon: "fa-pen-ruler" },
+  { art: "ortung", icon: "fa-location-crosshairs" },
   { art: "karte", icon: "fa-map-location-dot" },
+  { art: "config", icon: "fa-sliders", text: "menueGeraet" },
+  { art: "designer", icon: "fa-pen-ruler" },
+  { art: "loader", icon: "fa-microchip", text: "firmware" },
 ];
 const versionen = {};
 let gewaehlt = geraet(localStorage.getItem("tk-geraet")) || GERAETE[0];
@@ -227,10 +229,11 @@ function startSeite() {
         el(
           "div",
           { class: "tk-kacheln" },
-          kachel("loader", "fa-microchip", "wFirmware"),
+          kachel("ortung", "fa-location-crosshairs", "wOrtung"),
+          kachel("karte", "fa-map-location-dot", "wKarte"),
           kachel("config", "fa-sliders", "wConfig"),
           kachel("designer", "fa-pen-ruler", "wDesigner"),
-          kachel("karte", "fa-map-location-dot", "wKarte"),
+          kachel("loader", "fa-microchip", "wFirmware"),
         ),
       ),
       el(
@@ -253,6 +256,8 @@ function oeffne(art) {
   seite = art;
   document.body.dataset.seite = art;
   menue();
+  ortungVerstecken();
+  document.querySelectorAll(".tk-ortung").forEach((o) => (o.hidden = true));
   const start = $("#tk-start"),
     bereich = $("#tk-werkzeugbereich");
   if (art === "start") {
@@ -268,6 +273,14 @@ function oeffne(art) {
   bereich.querySelector(".tk-update")?.remove();
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
   kopf.replaceChildren(el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(art === "loader" ? "firmware" : art)));
+  if (art === "ortung") {
+    alleVerstecken();
+    const o = ortungSeite(gewaehlt);
+    if (o.parentNode !== bereich) bereich.append(o);
+    o.hidden = false;
+    window.scrollTo(0, 0);
+    return;
+  }
   if (art === "loader") {
     kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
     // Flashen braucht den USB-Anschluss selbst: zentrale USB-Verbindung freigeben

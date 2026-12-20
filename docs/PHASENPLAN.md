@@ -65,3 +65,20 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 
 ### Phase 8
 - README: echte Bilder aus Emulator und Windows-Prüfung, Bilder „Gerät verbinden“ PC + Handy, Changelog.
+
+## App-Stil + Ortung (Sven 20.12.: Entwurf A „App-Stil“)
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Ortung: Seite + Firmware-Befehl `find` (Piepen/Blinken) | fertig |
+| 2 | Menü (6 Punkte) + Firmware-Seite im App-Stil | offen |
+| 3 | Gerät (Konfigurator) im App-Stil (Firmware-Repos) | offen |
+| 4 | Designer + Karte im App-Stil (Firmware-Repos) | offen |
+| 5 | Prüfen, README, Push, Firmware-Release nach Svens „raus“ | offen |
+
+### Phase 1
+- `app/src/ortung.js`: Leaflet-Karte (OpenStreetMap), Gerät + eigener Standort (Geolocation), Entfernung, Richtung, Pfeil. Position aus `pos` (M5/GAT), sonst Meshtastic-Position des eigenen Knotens (SX). Letzte Position je Gerät in `tk-ort-<id>`.
+- Knöpfe: Piepen (`find|30`, aus = `find|0`, Antwort `F|sek`), Hinführen (Android `geo:`, PC Google Maps zu Fuß), Teilen (Teilen-Menü oder Zwischenablage).
+- Firmware (main, noch kein Release): M5 piept + blinkt + Hinweis, SX Hinweis + LED (kein Summer), GAT lauter Ton + LED + „Gesucht!“. Taste am Gerät beendet.
+- Android: Standort-Berechtigung für alle Versionen.
+- Getestet mit nachgebautem Gerät: M5-Art (pos + find) und SX-Art (nur Meshtastic-Position, alte Firmware ohne find → Hinweis).
