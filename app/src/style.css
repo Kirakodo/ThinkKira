@@ -465,3 +465,91 @@ button,
   width: 0;
   background: var(--tk-blau);
 }
+
+/* Zentrale Verbindung (Start → Gerät verbinden) */
+.tk-verbindung {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.tk-verbunden,
+.tk-g-zeile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--tk-grund);
+  border: 1px solid var(--tk-rand);
+}
+.tk-verbunden.gut {
+  border-color: var(--tk-teal);
+}
+.tk-g-zeile.aktiv {
+  border-color: var(--tk-blau);
+}
+.tk-g-zeile > i:first-child {
+  color: var(--tk-blau);
+  width: 1.1rem;
+  text-align: center;
+}
+.tk-g-zeile .fa-check {
+  color: var(--tk-teal);
+}
+.tk-v-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.tk-v-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tk-v-text small {
+  color: var(--tk-leise);
+  font-size: 0.78rem;
+}
+.tk-gemerkt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.tk-punkt {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--tk-teal);
+  box-shadow: 0 0 8px var(--tk-teal);
+  flex: none;
+}
+.tk-punkt.aus {
+  background: #4b5563;
+  box-shadow: none;
+}
+.tk-kopfstatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 14rem;
+  padding: 0.25rem 0.6rem;
+  background: var(--tk-tief);
+  border: 1px solid var(--tk-rand);
+  border-radius: 999px;
+  color: var(--tk-leise);
+  font-size: 0.8rem;
+}
+.tk-kopfstatus span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tk-kopfstatus.gut {
+  border-color: var(--tk-teal);
+  color: var(--tk-text);
+}
+.tk-kopfstatus.gut i {
+  color: var(--tk-teal);
+}
+.tk-kopfstatus.laeuft i {
+  color: var(--tk-blau);
+}

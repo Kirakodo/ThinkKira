@@ -56,18 +56,18 @@ function espBereich(g) {
     );
 
   const knopf = (txt, ic, fn, cls = "btn-primary") => el("button", { type: "button", class: `btn btn-sm ${cls}`, onclick: fn }, icon(ic), ` ${txt}`);
-  const verbindenKnoepfe = () =>
-    setze(aktionen,
-      g.verbindung.includes("wlan") ? knopf(t("wlan"), "fa-wifi", () => verbinden("wlan")) : null,
-      k.bluetooth ? knopf(t("bluetooth"), "fa-bluetooth-b", () => verbinden("ble"), "btn-outline-primary") : null,
-      k.usb ? knopf(t("usb"), "fa-usb", () => verbinden("serial"), "btn-outline-primary") : null,
-    );
+  // Verbindung kommt vom Programm (Start → Gerät verbinden); hier nur mitbenutzen
+  const host = () => window.ThinkKiraHost;
+  const verbindenKnoepfe = () => {
+    if (host()?.verbunden) return void verbinden("host");
+    zeig(t("uNichtVerbunden"));
+    setze(aktionen, knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen()));
+  };
   const updateKnoepfe = (verfuegbar) =>
     setze(aktionen,
       knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-outline-primary"),
       verfuegbar ? knopf(t("uInstallieren"), "fa-download", () => senden("upd|go")) : null,
       kannBereitstellen() ? knopf(t("uOhneInternet"), "fa-house-signal", ohneInternet, "btn-outline-info") : null,
-      knopf(t("uTrennen"), "fa-plug-circle-xmark", trennen, "btn-outline-secondary"),
     );
 
   let lanLaeuft = false;
@@ -126,7 +126,8 @@ function espBereich(g) {
   }
 
   async function verbinden(art) {
-    if (art === "wlan" && !wlanHost()) return zeig(t("uKeineAdresse"), "schlecht");
+    if (link?.connected || verbindet) return;
+    verbindet = true;
     aktionen.replaceChildren();
     zeig(t("uVerbinde"), "laeuft");
     try {
@@ -143,7 +144,9 @@ function espBereich(g) {
       await link.connect(art, wlanHost());
     } catch (e) {
       zeig(`${t("uFehler")} ${e?.message || e}`, "schlecht");
-      verbindenKnoepfe();
+      setze(aktionen, knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen()));
+    } finally {
+      verbindet = false;
     }
   }
   function senden(cmd) {
@@ -151,12 +154,15 @@ function espBereich(g) {
     if (cmd === "upd|go" && !confirm(t("uSicher"))) return;
     link.send(cmd);
   }
-  async function trennen() {
-    await link?.disconnect();
-    link = null;
-    zeig(t("uNichtVerbunden"));
-    verbindenKnoepfe();
-  }
+  let verbindet = false;
+  // Programm verbindet/trennt: hier automatisch folgen
+  host()?.beiAenderung?.((s) => {
+    if (s.verbunden && !link?.connected) verbinden("host");
+    else if (!s.verbunden && link) {
+      link.disconnect().catch(() => {});
+      link = null;
+    }
+  });
 
   verbindenKnoepfe();
   infoZeigen();

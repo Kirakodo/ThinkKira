@@ -5,8 +5,9 @@ import { GERAETE, geraet } from "./geraete.js";
 import { proxyEinrichten, neuesteVersion } from "./quelle.js";
 import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
-import { zeigen, alleVerstecken, alleSchliessen } from "./werkzeuge.js";
-import { geraeteSuchen, sucheMoeglich, wlanHost, wlanHostSetzen } from "./netz.js";
+import { zeigen, alleVerstecken } from "./werkzeuge.js";
+import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
 import { appUpdateEinrichten } from "./appupdate.js";
@@ -63,11 +64,19 @@ function geraetKarte(g) {
 
 // WLAN-Suche: null = noch nicht gesucht, "sucht", Array = Ergebnis, Error = Fehler
 let suche = null;
+let verbFehler = "";
 
-function hostUebernehmen(host, g) {
-  if (wlanHostSetzen(host)) alleSchliessen();
-  if (g && g !== gewaehlt) waehle(g);
-  else startSeite();
+async function verbindeMit(art, ziel, geraetId) {
+  verbFehler = "";
+  try {
+    await verbinden(art, ziel, geraetId);
+    const g = geraet(status().geraet);
+    if (g && g !== gewaehlt) waehle(g);
+  } catch (e) {
+    
+    if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(String(e?.message || e) + e?.name)) verbFehler = e?.message || String(e);
+  }
+  if (seite === "start") startSeite();
 }
 
 async function suchen() {
@@ -81,50 +90,125 @@ async function suchen() {
   if (seite === "start") startSeite();
 }
 
+const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb" };
+const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb" };
+
+// Panel „Gerät verbinden“: einmal verbinden, Gerät wird gemerkt und im Hintergrund neu verbunden
 function verbindungPanel() {
   const k = kann();
+  const st = status();
   const wlanGeht = gewaehlt.verbindung.includes("wlan");
-  const verb = (art) => {
-    const geht = gewaehlt.verbindung.includes(art) && k[art];
-    const hinweis = !gewaehlt.verbindung.includes(art) ? t("nichtBeim") : !k[art] ? t("nurPC") : art === "wlan" ? t("standard") : "";
-    return el("li", { class: geht ? "" : "aus" }, icon(art === "wlan" ? "fa-wifi" : art === "bluetooth" ? "fa-bluetooth-b" : "fa-usb"), ` ${t(art)} `, hinweis && el("small", { class: art === "wlan" && geht ? "tk-standard" : "" }, hinweis));
-  };
+
+  // Aktuelle Verbindung
+  let kopf;
+  if (st.verbunden)
+    kopf = el(
+      "div",
+      { class: "tk-verbunden gut" },
+      el("span", { class: "tk-punkt" }),
+      el("div", { class: "tk-v-text" }, el("b", {}, st.name || t("gVerbunden")), el("small", {}, [t(ART_TEXT[st.art]), geraet(st.geraet)?.name, st.version && "v" + st.version.replace(/^v/, "")].filter(Boolean).join(" · "))),
+      el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", onclick: async () => (await trennen(), startSeite()) }, icon("fa-plug-circle-xmark"), ` ${t("uTrennen")}`),
+    );
+  else
+    kopf = el(
+      "div",
+      { class: `tk-verbunden${st.verbindet ? " laeuft" : ""}` },
+      st.verbindet ? el("span", { class: "spinner-border spinner-border-sm" }) : el("span", { class: "tk-punkt aus" }),
+      el("div", { class: "tk-v-text" }, el("b", {}, t(st.verbindet ? "gVerbindet" : "gNicht")), el("small", {}, gemerkt().length && !st.verbindet ? t("gSuchtHintergrund") : "")),
+    );
+
+  // Neu verbinden: WLAN / Bluetooth / USB
   const feld = el("input", { class: "form-control form-control-sm", type: "text", inputmode: "url", placeholder: "192.168.1.50", value: wlanHost(), "aria-label": t("adresse") });
-  const nehmen = () => hostUebernehmen(feld.value);
-  feld.addEventListener("keydown", (e) => e.key === "Enter" && nehmen());
+  const perWlan = () => feld.value.trim() && verbindeMit("wlan", { host: feld.value.trim() }, gewaehlt.id);
+  feld.addEventListener("keydown", (e) => e.key === "Enter" && perWlan());
+  const aus = st.verbindet;
+  const knoepfe = el(
+    "div",
+    { class: "tk-u-knoepfe" },
+    k.bluetooth ? el("button", { type: "button", class: "btn btn-sm btn-outline-primary", disabled: aus, onclick: () => verbindeMit("ble", {}, gewaehlt.id) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
+    k.usb && gewaehlt.verbindung.includes("usb") ? el("button", { type: "button", class: "btn btn-sm btn-outline-primary", disabled: aus, onclick: () => verbindeMit("serial", {}, gewaehlt.id) }, icon("fa-usb"), ` ${t("usb")}`) : null,
+  );
   const treffer = (d) => {
     const g = GERAETE.find((x) => x.id === d.model);
-    const aktiv = d.host === wlanHost();
     return el(
       "button",
-      { type: "button", class: `tk-treffer${aktiv ? " aktiv" : ""}`, onclick: () => hostUebernehmen(d.host, g) },
+      { type: "button", class: "tk-treffer", disabled: aus, onclick: () => verbindeMit("wlan", { host: d.host }, g?.id) },
       el("span", { class: "tk-chip" }, g ? g.name.replace(/^ThinkKira\s*/i, "") || g.name : "?"),
       el("span", { class: "tk-t-name" }, d.kurzname || d.name),
       el("span", { class: "tk-t-info" }, [d.host, d.version].filter(Boolean).join(" · ")),
-      aktiv ? icon("fa-check") : null,
+      icon("fa-link"),
     );
   };
   let ergebnis = null;
   if (suche === "sucht") ergebnis = el("div", { class: "tk-hinweis" }, el("span", { class: "spinner-border spinner-border-sm me-2" }), t("sucht"));
   else if (suche instanceof Error) ergebnis = el("div", { class: "tk-hinweis text-danger" }, `${t("sucheFehler")} ${suche.message}`);
   else if (Array.isArray(suche)) ergebnis = suche.length ? el("div", { class: "tk-treffer-liste" }, suche.map(treffer)) : el("div", { class: "tk-hinweis" }, t("nichtsGefunden"));
+
+  // Gemerkte Geräte
+  const liste = gemerkt();
+  const gemerktListe = liste.length
+    ? el(
+        "div",
+        { class: "tk-gemerkt" },
+        el("div", { class: "tk-label" }, t("gGemerkt").toUpperCase()),
+        liste.map((e) => {
+          const aktiv = st.verbunden && status().art === e.art && (st.name === e.name || e.host === wlanHost());
+          return el(
+            "div",
+            { class: `tk-g-zeile${aktiv ? " aktiv" : ""}` },
+            icon(ART_ICON[e.art] || "fa-microchip"),
+            el("div", { class: "tk-v-text" }, el("b", {}, e.name || e.host || e.id), el("small", {}, [geraet(e.geraet)?.name, e.host || e.ip].filter(Boolean).join(" · "))),
+            aktiv
+              ? icon("fa-check")
+              : el("button", { type: "button", class: "btn btn-sm btn-primary", disabled: aus, title: t("gVerbinden"), onclick: () => verbindeMitGemerkt(e) }, icon("fa-link")),
+            el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(e.id), startSeite()) }, icon("fa-trash-can")),
+          );
+        }),
+      )
+    : null;
+
   return el(
     "div",
-    { class: "tk-panel" },
-    el("div", { class: "tk-label" }, t("verbindungen").toUpperCase()),
-    el("ul", { class: "tk-verb" }, ["wlan", "bluetooth", "usb"].map(verb)),
+    { class: "tk-panel tk-verbindung", id: "tk-verbindung" },
+    el("div", { class: "tk-label" }, t("gTitel").toUpperCase()),
+    kopf,
+    verbFehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("uFehler")} ${verbFehler}`) : null,
+    gemerktListe,
+    el("div", { class: "tk-label" }, t("gNeu").toUpperCase()),
     wlanGeht
       ? el(
           "div",
           { class: "tk-wlan" },
-          el("label", { class: "tk-label" }, t("adresse")),
-          el("div", { class: "tk-wlan-zeile" }, feld, el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: nehmen }, t("uebernehmen"))),
+          el("label", { class: "tk-label" }, icon("fa-wifi"), ` ${t("wlan")} `, el("small", { class: "tk-standard" }, t("standard"))),
+          el("div", { class: "tk-wlan-zeile" }, feld, el("button", { type: "button", class: "btn btn-sm btn-primary", disabled: aus, onclick: perWlan }, t("gVerbinden"))),
           sucheMoeglich() ? el("button", { type: "button", class: "btn btn-sm btn-outline-info tk-suchen", disabled: suche === "sucht", onclick: suchen }, icon("fa-magnifying-glass"), ` ${t("suchen")}`) : null,
           ergebnis,
         )
       : null,
-    el("small", { class: "tk-hinweis" }, t(wlanGeht ? "verbindenHinweis" : "verbindenHinweisGat")),
+    knoepfe,
+    el("small", { class: "tk-hinweis" }, t(wlanGeht ? "gHinweis" : "verbindenHinweisGat")),
   );
+}
+
+// Gemerktes Gerät: WLAN direkt; Bluetooth/USB über das Auswahlfenster (Browser verlangt einen Klick)
+function verbindeMitGemerkt(e) {
+  if (e.art === "wlan") return verbindeMit("wlan", { host: e.host }, e.geraet);
+  if (e.art === "ble" && navigator.bluetooth?.tkGeraet && e.bleId) return verbindeMit("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet);
+  return verbindeMit(e.art, {}, e.geraet);
+}
+
+function verbindenZeigen() {
+  oeffne("start");
+  requestAnimationFrame(() => document.getElementById("tk-verbindung")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
+// Anzeige oben im Kopf: verbunden mit …
+function kopfStatus() {
+  const st = status();
+  const b = $("#tk-kopfstatus");
+  if (!b) return;
+  b.className = `tk-kopfstatus${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
+  b.replaceChildren(icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"), el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")));
 }
 
 function startSeite() {
@@ -183,7 +267,11 @@ function oeffne(art) {
   bereich.querySelector(".tk-update")?.remove();
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
   kopf.replaceChildren(el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(art === "loader" ? "firmware" : art)));
-  if (art === "loader") kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
+  if (art === "loader") {
+    kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
+    // Flashen braucht den USB-Anschluss selbst: zentrale USB-Verbindung freigeben
+    window.ThinkKiraHost?.freigeben();
+  }
   if (art === "loader" && gewaehlt.flashen && !kann().usb) bereich.querySelector(".tk-update").after(el("div", { class: "alert alert-info tk-fehlt" }, t("flashenNurPC")));
   if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
@@ -200,6 +288,13 @@ async function start() {
     b.addEventListener("click", () => b.dataset.lang !== sprache() && spracheSetzen(b.dataset.lang));
   });
   if (istPC()) document.body.classList.add("tk-pc");
+  hostEinrichten(verbindenZeigen);
+  $("#tk-kopfstatus").addEventListener("click", verbindenZeigen);
+  beiAenderung(() => {
+    kopfStatus();
+    if (seite === "start") startSeite();
+  });
+  kopfStatus();
   menue();
   startSeite();
   appUpdateEinrichten();

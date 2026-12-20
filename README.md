@@ -10,7 +10,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 (Phase 5 von 8 fertig).** Werkzeuge, Verbinden (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 (Phase 6 von 8 fertig).** Werkzeuge, einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## Inhalt
 
@@ -31,7 +31,7 @@
 - **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
 - **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
-- **Verbinden:** WLAN ist Standard, Geräte im eigenen Netz werden gefunden. Dazu Bluetooth (PC und Android) und USB (PC).
+- **Einmal verbinden:** Gerät unter Start verbinden, das Programm merkt es sich und verbindet im Hintergrund neu. Alle Werkzeuge nutzen diese eine Verbindung. WLAN ist Standard (Geräte im Netz werden gefunden), dazu Bluetooth (PC und Android) und USB (PC).
 - **Selbst-Update:** Das Programm meldet neue Versionen oben mit „Jetzt installieren“ (Android-App und installierte PC-Version, wie bei Jarvis).
 - **Deutsch und Englisch** (oben rechts umschalten).
 
@@ -66,12 +66,14 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="ThinkKira am Handy: Konfigurator" width="30%"></p>
 
-1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
-2. **WLAN (Standard):** rechts unter „Verbindung“ **Im Netz suchen** und das Gerät antippen, oder die Adresse eintragen.
-3. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**.
-4. Im Werkzeug oben **WLAN**, **Bluetooth** oder **USB** wählen und verbinden.
+<p align="center"><img src="docs/bilder/pc-verbinden.png" alt="Gerät einmal verbinden und merken" width="62%"> <img src="docs/bilder/handy-verbinden.png" alt="Gerät verbinden am Handy" width="26%"></p>
 
-**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → verbinden → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
+1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
+2. Rechts unter **Gerät verbinden** einmal verbinden: **Im Netz suchen** und Gerät antippen (WLAN, Standard), oder **Bluetooth** / **USB**.
+3. Das Gerät steht dann unter **Gemerkte Geräte**. Beim nächsten Start verbindet sich das Programm von selbst.
+4. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**. Die Werkzeuge sind sofort verbunden.
+
+**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
 
 <p align="center"><img src="docs/bilder/pc-update.png" alt="Update ohne Kabel" width="80%"></p>
 
@@ -96,6 +98,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix: Menüleiste unten wird von der Karte nicht mehr verdeckt (Android).
 - Update ohne Internet am Gerät: Programm lädt die Firmware und gibt sie im WLAN weiter (M5 ab 0.9.4, SX ab 0.8.2).
 - Selbst-Update: „Update verfügbar“ oben, ein Tipp installiert (Android: Paket-Installer, PC: still, startet neu).
+- Einmal verbinden: Gerät unter Start verbinden, Geräte werden gemerkt, Neu-Verbinden im Hintergrund, Anzeige oben rechts. Konfigurator, Designer, Karte und Update nutzen diese Verbindung (ab Firmware M5 0.9.5, SX 0.8.3, GAT 0.9.7).
+- Alle Texte des Programms auf Deutsch und Englisch (auch Bluetooth-Kopplung und GAT-Update).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler

@@ -159,5 +159,10 @@ export async function bleBrueckeEinrichten() {
     async getDevices() {
       return [...bekannt.values()];
     },
+    // Gemerktes Gerät ohne Auswahlfenster wieder ansprechen (Neu-Verbinden im Hintergrund)
+    tkGeraet(id, name) {
+      if (!bekannt.has(id)) bekannt.set(id, new Geraet({ deviceId: id, name }));
+      return bekannt.get(id);
+    },
   };
 }

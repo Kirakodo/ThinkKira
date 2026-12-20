@@ -1,3 +1,4 @@
+import { t } from "./sprache.js";
 // Geräteauswahl im PC-Programm (USB-Port oder Bluetooth-Gerät).
 // Electron hat keinen eigenen Auswahl-Dialog, daher zeigen wir die Liste hier.
 export function waehlerEinrichten() {
@@ -7,7 +8,7 @@ export function waehlerEinrichten() {
   document.body.append(dlg);
   window.thinkkira.beiGeraeteliste(({ art, liste }) => {
     dlg.innerHTML = `<h3>${art === "usb" ? "USB-Anschluss" : "Bluetooth-Gerät"} wählen</h3>`;
-    if (!liste.length) dlg.insertAdjacentHTML("beforeend", "<p>Suche läuft …</p>");
+    if (!liste.length) dlg.insertAdjacentHTML("beforeend", `<p>${t("wSucht")}</p>`);
     for (const g of liste) {
       const b = document.createElement("button");
       b.textContent = g.name;
@@ -15,7 +16,7 @@ export function waehlerEinrichten() {
       dlg.append(b);
     }
     const ab = document.createElement("button");
-    ab.textContent = "Abbrechen";
+    ab.textContent = t("abbrechen");
     ab.onclick = () => { window.thinkkira.waehle(""); dlg.close(); };
     dlg.append(ab);
     if (!dlg.open) dlg.showModal();
@@ -28,20 +29,20 @@ export function waehlerEinrichten() {
   window.thinkkira.beiKopplung?.(({ art, pin }) => {
     kdlg.replaceChildren();
     const h = document.createElement("h3");
-    h.textContent = "Bluetooth koppeln";
+    h.textContent = t("wKoppelnTitel");
     const p = document.createElement("p");
     const feld = document.createElement("input");
     feld.className = "form-control";
     feld.inputMode = "numeric";
     feld.maxLength = 6;
     feld.placeholder = "123456";
-    if (art === "providePin") p.textContent = "PIN eingeben. Sie steht auf dem Bildschirm des Geräts.";
-    else p.textContent = art === "confirmPin" ? `Zeigt das Gerät die PIN ${pin}? Dann bestätigen.` : "Gerät koppeln?";
+    if (art === "providePin") p.textContent = t("wPinEingeben");
+    else p.textContent = art === "confirmPin" ? t("wPinBestaetigen").replace("{pin}", pin) : t("wKoppelnFrage");
     const ok = document.createElement("button");
-    ok.textContent = "Koppeln";
+    ok.textContent = t("wKoppeln");
     ok.onclick = () => { window.thinkkira.koppeln(true, art === "providePin" ? feld.value.trim() : ""); kdlg.close(); };
     const ab = document.createElement("button");
-    ab.textContent = "Abbrechen";
+    ab.textContent = t("abbrechen");
     ab.onclick = () => { window.thinkkira.koppeln(false); kdlg.close(); };
     feld.addEventListener("keydown", (e) => e.key === "Enter" && ok.click());
     kdlg.append(h, p, ...(art === "providePin" ? [feld] : []), ok, ab);

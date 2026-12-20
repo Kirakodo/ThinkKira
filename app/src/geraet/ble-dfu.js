@@ -1,3 +1,4 @@
+import { t } from "../sprache.js";
 // ThinkKira GAT – Firmware per Bluetooth aufspielen (Nordic-Legacy-DFU, wie die App „nRF Device Firmware Update“).
 // Nur in der Android-App: Chrome/Electron sperren den DFU-Dienst für Web Bluetooth, am PC geht das Update per USB.
 // Ablauf: Gerät wählen → in der Firmware „Buttonless DFU“ (Adafruit BLEDfu) auslösen → Gerät startet im Bootloader
@@ -82,7 +83,7 @@ export async function gatWaehlen() {
 // fortschritt(schritt, anteil 0..1)
 export async function gatUpdate(geraet, zipBytes, fortschritt = () => {}) {
   const { bin, dat } = await readDfuZip(zipBytes);
-  if (!bin || !dat) throw new Error("Im Update-Paket fehlt die Firmware (.bin/.dat).");
+  if (!bin || !dat) throw new Error(t("dfuPaket"));
   let id = geraet.id;
 
   // 1) Normale Firmware: Bootloader per Bluetooth auslösen (braucht Kopplung mit PIN)
@@ -91,7 +92,7 @@ export async function gatUpdate(geraet, zipBytes, fortschritt = () => {}) {
   const dienste = await BleClient.getServices(id);
   if (!dienste.some((s) => s.uuid.toLowerCase() === DFU)) {
     await BleClient.disconnect(id).catch(() => {});
-    throw new Error("Das Gerät bietet kein Bluetooth-Update an. Bitte per USB am PC updaten.");
+    throw new Error(t("dfuKeinBt"));
   }
   if ((await dfuVersion(id)) === 1) {
     fortschritt("koppeln", 0);
@@ -124,7 +125,7 @@ export async function gatUpdate(geraet, zipBytes, fortschritt = () => {}) {
     }
     if (!k) await sleep(2500);
   }
-  if (!k) throw new Error("Das Gerät meldet sich nicht im Update-Modus. Bitte nochmal versuchen oder per USB updaten.");
+  if (!k) throw new Error(t("dfuKeinModus"));
 
   try {
     // 3) Start: Typ Anwendung + Größen (Softdevice, Bootloader, Anwendung)
@@ -142,7 +143,7 @@ export async function gatUpdate(geraet, zipBytes, fortschritt = () => {}) {
     await k.cp([0x03]);
     let n = 0;
     for (let i = 0; i < bin.length; i += STUECK) {
-      if (getrennt) throw new Error("Verbindung verloren.");
+      if (getrennt) throw new Error(t("dfuVerloren"));
       await k.paket(bin.subarray(i, i + STUECK));
       if (++n % PRN === 0) {
         await k.meldung((m) => m[0] === 0x11, 20000, "Empfangsbestätigung");

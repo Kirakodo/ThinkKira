@@ -1,6 +1,6 @@
 # ThinkKira – Phasenplan
 
-Stand: 20.12.2026. Status: **Phase 5 fertig (Programm auf main, Firmware auf main, Firmware-Release wartet auf „0.X.Y raus“).**
+Stand: 20.12.2026. Status: **Phase 6 fertig (Programm auf main; Werkzeuge in M5/SX/GAT auf main, Firmware-Release wartet auf „0.X.Y raus“).**
 
 | Phase | Titel | Inhalt | Status |
 |---|---|---|---|
@@ -8,8 +8,8 @@ Stand: 20.12.2026. Status: **Phase 5 fertig (Programm auf main, Firmware auf mai
 | 2 | Werkzeuge einbinden | Loader, Konfigurator, Designer, Karte aus den Releases von M5/SX/GAT; firmware.php im Programm nachgebaut | fertig |
 | 3 | Verbinden | WLAN (Standard, Suche per mDNS), Bluetooth (PC + Android), USB (PC) zentral im Programm | fertig (Test am echten Gerät offen) |
 | 4 | Update ohne Kabel | M5/SX per Befehl `upd|go` über WLAN/Bluetooth, GAT per Bluetooth-DFU | fertig (Test am echten Gerät offen) |
-| 5 | Firmware anpassen | Update über WLAN ohne Internet am Gerät (`upd|lan|…`) | fertig (Firmware-Release offen) |
-| 6 | Design + Sprache | Design C fertig, alle Texte DE/EN | offen (Grundlage steht) |
+| 5 | Firmware anpassen | Update über WLAN ohne Internet am Gerät (`upd|lan|…`) | fertig (M5 0.9.4, SX 0.8.2) |
+| 6 | Verbinden zentral + Sprache | Einmal verbinden, Geräte merken, Neu-Verbinden im Hintergrund, Werkzeuge nutzen die Verbindung; alle Texte DE/EN | fertig (Firmware-Release offen) |
 | 7 | Prüfen | Actions: EXE installieren/starten, APK im Emulator, Push nach Svens Ja | offen |
 | 8 | README | Logo, echte Screenshots PC + Handy, Sprunglinks | offen (Grundlage steht) |
 
@@ -49,3 +49,11 @@ Stand: 20.12.2026. Status: **Phase 5 fertig (Programm auf main, Firmware auf mai
 - Getestet: PC-Programm mit nachgebautem Gerät: echte thinkkira-m5.bin (2,2 MB) aus GitHub geladen, bereitgestellt und vom „Gerät“ abgeholt.
 - Nebenbei: Menüleiste unten wurde auf Android von der Karte verdeckt → behoben.
 
+
+### Phase 6
+- Programm: `app/src/verbindung.js` hält EINE Verbindung (WLAN/Bluetooth/USB), merkt Geräte (`tk-gemerkt`, max. 10) und verbindet im Hintergrund neu (WLAN-Adresse, mDNS-Suche nach Namen, WLAN-IP als Ersatz für BT/USB, freigegebene USB-Ports, Android-Bluetooth per ID).
+- Gerätetyp aus hwModel: M5 = 107 (THINKNODE_M5), SX = 110/132 (HELTEC_V4), GAT = 255 (PRIVATE_HW).
+- Werkzeuge: `window.ThinkKiraHost` (version 1: verbunden, art, name, geraet, transport(), beiAenderung(fn), verbindenZeigen(), freigeben()). Jedes Werkzeug bekommt einen eigenen virtuellen Meshtastic-Transport; die Pakete des Geräts gehen an alle.
+- Firmware-Repos (main): `devicebar.js` zeigt im Programm nur Zustand + „Verbinden“, verbindet automatisch mit Art `host`; Konfigurator/Designer/Karte in M5, SX (Konfigurator, Designer), GAT. Im Browser unverändert.
+- Firmware-Seite: USB wird für den Loader freigegeben.
+- Getestet: PC-Programm mit nachgebautem Gerät: verbinden, merken, Neustart → verbindet von selbst, Konfigurator + Designer (lokal gebaut aus M5, SX, GAT) sofort verbunden, Trennen/Neu-Verbinden folgen.
