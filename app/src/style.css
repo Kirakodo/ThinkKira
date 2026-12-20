@@ -392,12 +392,128 @@ button,
 .tk-update p {
   margin: 0;
 }
-.tk-u-info {
+.tk-update {
+  gap: 0.75rem;
+}
+.tk-u-kopf {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.tk-i {
+  border: 0;
+  background: none;
+  color: var(--tk-leise);
+  font-size: 1.1rem;
+  padding: 0.2rem 0.4rem;
+}
+.tk-i[aria-expanded="true"] {
+  color: var(--tk-teal);
+}
+.tk-u-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.tk-u-kachel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--tk-tief);
+  border: 1px solid var(--tk-rand);
+}
+.tk-u-kachel span {
+  font-size: 0.8rem;
+  color: var(--tk-leise);
+}
+.tk-u-kachel b {
   font-family: ui-monospace, monospace;
-  font-size: 0.9rem;
+  font-size: 1.35rem;
+}
+.tk-u-kachel.neu {
+  border-color: var(--tk-teal);
+}
+.tk-u-kachel.neu b {
+  color: var(--tk-teal);
+}
+.tk-u-status {
+  padding: 0.55rem 0.8rem;
+  border-left: 3px solid var(--tk-rand);
+  background: rgba(255, 255, 255, 0.03);
+}
+.tk-u-status.laeuft {
+  border-color: var(--tk-blau);
+}
+.tk-u-status.gut {
+  border-color: var(--tk-teal);
+}
+.tk-u-status.hinweis {
+  border-color: #fbbf24;
+}
+.tk-u-status.schlecht {
+  border-color: #f87171;
+}
+.tk-u-haupt {
+  flex: 1 1 100%;
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+}
+
+/* Firmware: „Mit Kabel“ als Liste, das Werkzeug klappt darunter auf */
+.tk-kabel {
+  margin-bottom: 1rem;
+}
+.tk-kabel .tk-label {
+  padding: 0 0.2rem 0.4rem;
+}
+.tk-liste {
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-panel);
+}
+.tk-zeile {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--tk-rand);
+  background: none;
+  color: var(--tk-text);
+  text-align: left;
+}
+.tk-zeile:last-child {
+  border-bottom: 0;
+}
+.tk-zeile > i:first-child {
+  width: 1.4rem;
+  color: var(--tk-blau);
+  text-align: center;
+}
+.tk-zeile .tk-z-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.tk-zeile .tk-z-text small {
+  color: var(--tk-leise);
+}
+.tk-zeile .tk-z-pfeil {
+  color: var(--tk-leise);
+  transition: transform 0.2s;
+}
+.tk-zeile[aria-expanded="true"] .tk-z-pfeil {
+  transform: rotate(90deg);
+}
+.tk-zeile:disabled {
+  opacity: 0.55;
+}
+.tk-zeile .badge {
+  white-space: nowrap;
+}
+body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
+  display: none;
 }
 .tk-u-status:empty {
   display: none;
@@ -655,4 +771,21 @@ button,
   .tk-o-karte {
     height: max(320px, calc(100vh - var(--tk-menue-h) - 190px));
   }
+}
+.tk-u-knoepfe .btn:not(.tk-u-haupt) {
+  flex: 1 1 0;
+}
+/* Werkzeuge im App-Stil: Anleitung eingeklappt (Firmware-Repos, nur im Programm) */
+.tk-hilfe {
+  border: 1px solid var(--tk-rand);
+  background: var(--tk-panel);
+  padding: 0.6rem 0.9rem;
+}
+.tk-hilfe summary {
+  cursor: pointer;
+  color: var(--tk-leise);
+}
+.tk-hilfe[open] summary {
+  margin-bottom: 0.5rem;
+  color: var(--tk-teal);
 }

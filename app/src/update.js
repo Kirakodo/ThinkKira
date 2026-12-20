@@ -27,6 +27,16 @@ const kannBereitstellen = () => !!window.thinkkira?.bereitstellen || (istAndroid
 const bereitstellen = (a) => (window.thinkkira?.bereitstellen ? window.thinkkira.bereitstellen(a) : netzPlugin().bereitstellen(a));
 const bereitstellung = () => (window.thinkkira?.bereitstellung ? window.thinkkira.bereitstellung() : netzPlugin().bereitstellung());
 
+// Kopf der Karte: Titel + „i“; der lange Erklärtext klappt erst auf Tipp auf (offen = gleich sichtbar)
+function kopf(text, offen = false) {
+  const hilfe = el("p", { class: "tk-hinweis tk-u-hilfe", hidden: !offen }, text);
+  const i = el("button", { type: "button", class: "tk-i", title: t("uHilfe"), "aria-expanded": String(offen), onclick: () => {
+    hilfe.hidden = !hilfe.hidden;
+    i.setAttribute("aria-expanded", String(!hilfe.hidden));
+  } }, icon("fa-circle-info"));
+  return [el("div", { class: "tk-u-kopf" }, el("div", { class: "tk-label" }, t("uTitel").toUpperCase()), i), hilfe];
+}
+
 const bereiche = new Map(); // Gerät -> Element (bleibt beim Seitenwechsel erhalten)
 
 export function updateBereich(g, neueste) {
@@ -51,23 +61,23 @@ function espBereich(g) {
   };
   const infoZeigen = () =>
     info.replaceChildren(
-      el("span", {}, `${t("uAufGeraet")}: `, el("b", {}, geraetVersion || "–")),
-      el("span", {}, `${t("neueste")}: `, el("b", {}, letzte || "–")),
+      el("div", { class: "tk-u-kachel" }, el("span", {}, t("uAufGeraet")), el("b", {}, geraetVersion || "–")),
+      el("div", { class: `tk-u-kachel${letzte && geraetVersion && letzte !== geraetVersion ? " neu" : ""}` }, el("span", {}, t("uNeueste")), el("b", {}, letzte || "–")),
     );
 
-  const knopf = (txt, ic, fn, cls = "btn-primary") => el("button", { type: "button", class: `btn btn-sm ${cls}`, onclick: fn }, icon(ic), ` ${txt}`);
+  const knopf = (txt, ic, fn, cls = "btn-primary") => el("button", { type: "button", class: `btn ${cls}`, onclick: fn }, icon(ic), ` ${txt}`);
   // Verbindung kommt vom Programm (Start → Gerät verbinden); hier nur mitbenutzen
   const host = () => window.ThinkKiraHost;
   const verbindenKnoepfe = () => {
     if (host()?.verbunden) return void verbinden("host");
     zeig(t("uNichtVerbunden"));
-    setze(aktionen, knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen()));
+    setze(aktionen, knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen(), "btn-primary tk-u-haupt"));
   };
   const updateKnoepfe = (verfuegbar) =>
     setze(aktionen,
-      knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-outline-primary"),
-      verfuegbar ? knopf(t("uInstallieren"), "fa-download", () => senden("upd|go")) : null,
-      kannBereitstellen() ? knopf(t("uOhneInternet"), "fa-house-signal", ohneInternet, "btn-outline-info") : null,
+      verfuegbar ? knopf(t("uJetzt"), "fa-download", () => senden("upd|go"), "btn-primary tk-u-haupt") : knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-primary tk-u-haupt"),
+      verfuegbar ? knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-outline-secondary") : null,
+      kannBereitstellen() ? knopf(t("uOhneInternet"), "fa-house-signal", ohneInternet, "btn-outline-secondary") : null,
     );
 
   let lanLaeuft = false;
@@ -169,8 +179,7 @@ function espBereich(g) {
   const box = el(
     "div",
     { class: "tk-panel tk-update" },
-    el("div", { class: "tk-label" }, t("uTitel").toUpperCase()),
-    el("p", { class: "tk-hinweis" }, t("uEspText")),
+    ...kopf(t("uEspText")),
     info,
     status,
     aktionen,
@@ -213,14 +222,13 @@ function gatBereich(g) {
   }
   const knoepfe = () =>
     setze(aktionen,
-      istAndroid() ? el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: los }, icon("fa-bluetooth-b"), ` ${t("uGatStart")}`) : null,
+      istAndroid() ? el("button", { type: "button", class: "btn btn-primary tk-u-haupt", onclick: los }, icon("fa-bluetooth-b"), ` ${t("uGatStart")}`) : null,
     );
   knoepfe();
   return el(
     "div",
     { class: "tk-panel tk-update" },
-    el("div", { class: "tk-label" }, t("uTitel").toUpperCase()),
-    el("p", { class: "tk-hinweis" }, t(istAndroid() ? "uGatText" : "uGatPC")),
+    ...kopf(t(istAndroid() ? "uGatText" : "uGatPC"), !istAndroid()),
     status,
     balken,
     aktionen,

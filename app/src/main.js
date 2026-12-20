@@ -286,7 +286,45 @@ function oeffne(art) {
     // Flashen braucht den USB-Anschluss selbst: zentrale USB-Verbindung freigeben
     window.ThinkKiraHost?.freigeben();
   }
-  if (art === "loader" && gewaehlt.flashen && !kann().usb) bereich.querySelector(".tk-update").after(el("div", { class: "alert alert-info tk-fehlt" }, t("flashenNurPC")));
+  bereich.querySelector(".tk-kabel")?.remove();
+  bereich.classList.remove("tk-kabel-zu");
+  if (art === "loader") {
+    const pc = kann().usb;
+    const offen = pc && localStorage.getItem("tk-kabel") === "1";
+    bereich.classList.toggle("tk-kabel-zu", !offen);
+    const zeile = (ic, titel, text) =>
+      el(
+        "button",
+        {
+          type: "button",
+          class: "tk-zeile",
+          disabled: !pc,
+          "aria-expanded": String(offen),
+          onclick: () => {
+            const auf = bereich.classList.toggle("tk-kabel-zu") === false;
+            localStorage.setItem("tk-kabel", auf ? "1" : "0");
+            bereich.querySelectorAll(".tk-zeile").forEach((z) => z.setAttribute("aria-expanded", String(auf)));
+            if (auf) bereich.querySelector(".tk-werkzeug:not([hidden])")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          },
+        },
+        icon(ic),
+        el("span", { class: "tk-z-text" }, el("b", {}, t(titel)), el("small", {}, t(text))),
+        pc ? icon("fa-chevron-right tk-z-pfeil") : el("span", { class: "badge text-bg-secondary" }, t("kabelNurPC")),
+      );
+    bereich.querySelector(".tk-update").after(
+      el(
+        "div",
+        { class: "tk-kabel" },
+        el("div", { class: "tk-label" }, t("kabelTitel").toUpperCase()),
+        el("div", { class: "tk-liste" }, zeile("fa-microchip", "kabelNeu", "kabelNeuText"), zeile("fa-clock-rotate-left", "kabelAlt", "kabelAltText"), zeile("fa-floppy-disk", "kabelSicher", "kabelSicherText")),
+      ),
+    );
+    if (!pc) {
+      alleVerstecken();
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
   if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
 }
