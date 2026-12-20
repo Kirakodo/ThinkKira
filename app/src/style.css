@@ -887,3 +887,71 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
 .tk-a-eintrag.aktiv i {
   color: var(--tk-blau);
 }
+
+/* Designer im App-Stil (devicebar.js appTeile): Vorschau bleibt sichtbar, Bereiche als Chips */
+.tk-a-designer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.tk-a-vorschau > .card {
+  margin-bottom: 0 !important;
+}
+.tk-a-chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.6rem;
+  scrollbar-width: thin;
+}
+.tk-a-chip {
+  flex: none;
+  white-space: nowrap;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--tk-rand);
+  border-radius: 999px;
+  background: var(--tk-panel);
+  color: var(--tk-text);
+  font-size: 0.85rem;
+}
+.tk-a-chip.aktiv {
+  border-color: var(--tk-blau);
+  background: var(--tk-blau);
+  color: #fff;
+}
+@media (max-width: 899.98px) {
+  .tk-a-vorschau {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    background: var(--tk-grund);
+    padding-bottom: 0.4rem;
+  }
+  .tk-a-vorschau .card-header,
+  .tk-a-vorschau .form-text {
+    display: none;
+  }
+  .tk-a-vorschau .card-body {
+    padding: 0.5rem;
+  }
+  .tk-a-vorschau canvas {
+    max-height: 26vh;
+    width: auto !important;
+  }
+  .tk-a-vorschau .btn-group {
+    margin-top: 0.3rem !important;
+  }
+}
+@media (min-width: 900px) {
+  .tk-a-designer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+  }
+  .tk-a-vorschau {
+    order: 2;
+    position: sticky;
+    top: 0.5rem;
+  }
+}
