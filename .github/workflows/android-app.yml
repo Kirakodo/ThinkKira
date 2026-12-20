@@ -107,9 +107,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTE="ThinkKira-App ${THINKKIRA_VERSION} ($(date -u +%Y-%m-%d)). thinkkira.apk am Handy öffnen und installieren."
+          # version.json: daran erkennt die App ein Update (App-Updater wie Jarvis/ChallengeMe)
+          printf '{"versionName":"%s","versionCode":%s,"url":"https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk"}\n' "$THINKKIRA_VERSION" "$THINKKIRA_VERSION_CODE" > "$RUNNER_TEMP/version.json"
           if gh release view android-app >/dev/null 2>&1; then
-            gh release upload android-app "$RUNNER_TEMP/thinkkira.apk" --clobber
+            gh release upload android-app "$RUNNER_TEMP/thinkkira.apk" "$RUNNER_TEMP/version.json" --clobber
             gh release edit android-app --notes "$NOTE" --prerelease
           else
-            gh release create android-app "$RUNNER_TEMP/thinkkira.apk" --title "ThinkKira Android-App" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
+            gh release create android-app "$RUNNER_TEMP/thinkkira.apk" "$RUNNER_TEMP/version.json" --title "ThinkKira Android-App" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
           fi

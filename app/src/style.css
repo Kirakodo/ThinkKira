@@ -429,3 +429,39 @@ button,
 .tk-u-balken .progress-bar {
   background: var(--tk-blau);
 }
+
+/* App-Update-Leiste */
+.tk-appupdate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.6rem 1.2rem;
+  background: #10213a;
+  border-bottom: 1px solid var(--tk-blau);
+}
+.tk-appupdate > i {
+  color: var(--tk-blau);
+  font-size: 1.2rem;
+}
+.tk-au-text {
+  flex: 1;
+  min-width: 12rem;
+}
+.tk-au-knoepfe {
+  display: flex;
+  gap: 0.4rem;
+}
+.tk-au-knoepfe .btn {
+  white-space: nowrap;
+}
+.tk-au-balken {
+  flex-basis: 100%;
+  height: 0.35rem;
+  background: var(--tk-grund);
+}
+.tk-au-balken > div {
+  height: 100%;
+  width: 0;
+  background: var(--tk-blau);
+}

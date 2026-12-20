@@ -32,6 +32,7 @@
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
 - **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
 - **Verbinden:** WLAN ist Standard, Geräte im eigenen Netz werden gefunden. Dazu Bluetooth (PC und Android) und USB (PC).
+- **Selbst-Update:** Das Programm meldet neue Versionen oben mit „Jetzt installieren“ (Android-App und installierte PC-Version, wie bei Jarvis).
 - **Deutsch und Englisch** (oben rechts umschalten).
 
 Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.de. Neues Firmware-Release = Programm automatisch aktuell.
@@ -93,7 +94,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Verbinden: WLAN als Standard mit Gerätesuche im Netz, Bluetooth auch in der Android-App, USB am PC.
 - Update ohne Kabel: M5/SX per WLAN/Bluetooth/USB, GAT per Bluetooth (Android). Bluetooth-Kopplung mit PIN am PC.
 - Fix: Menüleiste unten wird von der Karte nicht mehr verdeckt (Android).
-- Update ohne Internet am Gerät: Programm lädt die Firmware und gibt sie im WLAN weiter (braucht M5/SX-Firmware ab dem nächsten Release).
+- Update ohne Internet am Gerät: Programm lädt die Firmware und gibt sie im WLAN weiter (M5 ab 0.9.4, SX ab 0.8.2).
+- Selbst-Update: „Update verfügbar“ oben, ein Tipp installiert (Android: Paket-Installer, PC: still, startet neu).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler

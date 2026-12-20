@@ -188,6 +188,19 @@ ipcMain.handle("tk-bereitstellen-ende", () => {
   bereitstellung?.server.close();
   bereitstellung = null;
 });
+// Selbst-Update (nur installierte Windows-Version): thinkkira-setup.exe laden, still starten, Programm beenden.
+// Der Installer startet ThinkKira danach wieder (thinkkira-setup.iss, [Run] mit WizardSilent).
+const programmArt = () => (process.platform !== "win32" || !app.isPackaged ? "dev" : process.env.PORTABLE_EXECUTABLE_FILE ? "portable" : "installiert");
+ipcMain.handle("tk-programm", () => ({ art: programmArt(), version: app.getVersion() }));
+ipcMain.handle("tk-pc-update", async () => {
+  if (programmArt() !== "installiert") throw new Error("Nur die installierte Version kann sich selbst updaten.");
+  const ziel = path.join(app.getPath("temp"), "thinkkira-setup-update.exe");
+  const daten = Buffer.from(await (await hole("https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe")).arrayBuffer());
+  require("fs").writeFileSync(ziel, daten);
+  require("child_process").spawn(ziel, ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], { detached: true, stdio: "ignore" }).unref();
+  setTimeout(() => app.quit(), 800);
+  return true;
+});
 ipcMain.handle("tk-datei", async (_e, url) => (await hole(url)).arrayBuffer());
 
 app.whenReady().then(fenster);

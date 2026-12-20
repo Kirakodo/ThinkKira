@@ -77,3 +77,5 @@ Name: "{userdesktop}\ThinkKira"; Filename: "{app}\ThinkKira.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\ThinkKira.exe"; Description: "{cm:LaunchProgram,ThinkKira}"; Flags: nowait postinstall skipifsilent
+; Selbst-Update aus dem Programm (still): danach wieder starten
+Filename: "{app}\ThinkKira.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent

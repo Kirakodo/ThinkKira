@@ -9,6 +9,7 @@ import { zeigen, alleVerstecken, alleSchliessen } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost, wlanHostSetzen } from "./netz.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
+import { appUpdateEinrichten } from "./appupdate.js";
 import { t, sprache, spracheSetzen } from "./sprache.js";
 
 const $ = (s) => document.querySelector(s);
@@ -201,6 +202,7 @@ async function start() {
   if (istPC()) document.body.classList.add("tk-pc");
   menue();
   startSeite();
+  appUpdateEinrichten();
   for (const g of GERAETE)
     neuesteVersion(g)
       .then((v) => (versionen[g.id] = v))

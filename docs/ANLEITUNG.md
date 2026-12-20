@@ -24,6 +24,10 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 - **Ohne Internet am Gerät (M5/SX):** statt „Update installieren“ den Knopf **Ohne Internet** drücken. Das Programm lädt die Firmware und gibt sie dem Gerät im selben WLAN. Programm offen lassen. Am PC beim ersten Mal die Windows-Firewall-Frage mit „Zulassen“ beantworten.
 - **GAT:** in der Android-App Seite **Firmware** → **Per Bluetooth updaten** → Gerät wählen → beim ersten Mal PIN eingeben (steht am Gerät). Am PC per USB im Werkzeug darunter.
 
+## Programm aktuell halten
+
+Gibt es eine neue Version, erscheint oben **Update verfügbar**. **Jetzt installieren** tippen. Android fragt beim ersten Mal, ob ThinkKira Apps installieren darf: erlauben. Am PC installiert sich das Programm still und startet neu. Die Portable-Version lädt nur die neue Datei herunter.
+
 Sprache: oben rechts **DE / EN**.
 
 ## Was wo geht

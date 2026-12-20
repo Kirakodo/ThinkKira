@@ -105,10 +105,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # version.json: daran erkennt das Programm ein Update (Selbst-Update über thinkkira-setup.exe)
+          printf '{"version":"%s","url":"https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe"}\n' "$THINKKIRA_VERSION" > ausgabe/version.json
           NOTE="ThinkKira für Windows ${THINKKIRA_VERSION} ($(date -u +%Y-%m-%d)). thinkkira-setup.exe herunterladen und starten. thinkkira-portable.exe läuft ohne Installation."
           if gh release view pc-programm >/dev/null 2>&1; then
-            gh release upload pc-programm ausgabe/thinkkira-setup.exe ausgabe/thinkkira-portable.exe --clobber
+            gh release upload pc-programm ausgabe/thinkkira-setup.exe ausgabe/thinkkira-portable.exe ausgabe/version.json --clobber
             gh release edit pc-programm --notes "$NOTE" --prerelease
           else
-            gh release create pc-programm ausgabe/thinkkira-setup.exe ausgabe/thinkkira-portable.exe --title "ThinkKira PC-Programm" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
+            gh release create pc-programm ausgabe/thinkkira-setup.exe ausgabe/thinkkira-portable.exe ausgabe/version.json --title "ThinkKira PC-Programm" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
           fi

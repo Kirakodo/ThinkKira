@@ -14,5 +14,7 @@ contextBridge.exposeInMainWorld("thinkkira", {
   // Update ohne Internet: Firmware im Heimnetz bereitstellen
   bereitstellen: (a) => ipcRenderer.invoke("tk-bereitstellen", a),
   bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),
+  programm: () => ipcRenderer.invoke("tk-programm"),
+  pcUpdate: () => ipcRenderer.invoke("tk-pc-update"),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
 });
