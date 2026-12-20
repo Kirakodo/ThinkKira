@@ -1,0 +1,93 @@
+# Prüfen (Phase 7): die veröffentlichten Dateien wirklich starten.
+#   Android: thinkkira.apk aus dem Release "android-app" im Android-Emulator installieren und starten.
+#   Windows: thinkkira-setup.exe aus dem Release "pc-programm" still installieren und starten.
+# Ergebnis: Bildschirmfotos im Vorab-Release "pruefung" (android.png, windows.png) und Abbruch bei Absturz.
+# Läuft nach jedem fertigen Bau auf main, oder per Hand: Actions -> Prüfen -> Run workflow.
+name: Prüfen
+
+on:
+  workflow_run:
+    workflows: ["Android-App", "PC-Programm"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pruefen-${{ github.event.workflow_run.name || 'hand' }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.name == 'Android-App' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: KVM für den Emulator freischalten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: APK aus dem Release laden
+        run: curl -fsSL -o thinkkira.apk https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk
+
+      - name: Im Emulator installieren und starten
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r thinkkira.apk
+            adb logcat -c
+            adb shell monkey -p de.devsven.thinkkira -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb shell pidof de.devsven.thinkkira || (echo "::error::App läuft nicht (abgestürzt?)"; adb logcat -d | tail -200; exit 1)
+            adb exec-out screencap -p > android.png
+            adb logcat -d > logcat.txt
+            ! grep -q "FATAL EXCEPTION" logcat.txt || (echo "::error::Absturz im Log"; grep -A30 "FATAL EXCEPTION" logcat.txt; exit 1)
+            grep -i "chromium.*console\|Capacitor/Console" logcat.txt | tail -40 || true
+
+      - name: Bildschirmfoto bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view pruefung -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create pruefung -R "$GITHUB_REPOSITORY" --prerelease --title "Prüfung (automatisch)" --notes "Bildschirmfotos der automatischen Prüfung. Kein Download für Nutzer."
+          gh release upload pruefung android.png --clobber -R "$GITHUB_REPOSITORY"
+
+  windows:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.name == 'PC-Programm' && github.event.workflow_run.conclusion == 'success')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Installer aus dem Release laden, still installieren, starten
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe -OutFile setup.exe
+          Start-Process .\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs","$env:ProgramFiles" -Recurse -Filter ThinkKira.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Error "ThinkKira.exe nach der Installation nicht gefunden"; exit 1 }
+          Write-Host "Installiert: $($exe.FullName)"
+          Get-Process ThinkKira -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process $exe.FullName
+          Start-Sleep 20
+          if (-not (Get-Process ThinkKira -ErrorAction SilentlyContinue)) { Write-Error "ThinkKira läuft nicht (abgestürzt?)"; exit 1 }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("windows.png")
+          Get-Process ThinkKira | Stop-Process -Force
+
+      - name: Bildschirmfoto bereitstellen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view pruefung -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create pruefung -R "$GITHUB_REPOSITORY" --prerelease --title "Prüfung (automatisch)" --notes "Bildschirmfotos der automatischen Prüfung. Kein Download für Nutzer."
+          gh release upload pruefung windows.png --clobber -R "$GITHUB_REPOSITORY"
