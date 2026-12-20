@@ -7,7 +7,7 @@ import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
@@ -101,29 +101,38 @@ function verbindungPanel() {
   const st = status();
   const wlanGeht = gewaehlt.verbindung.includes("wlan");
 
-  // Aktuelle Verbindung
-  let kopf;
-  if (st.verbunden)
-    kopf = el(
+  // Alle verbundenen Geräte; eines ist aktiv (das bearbeiten die Werkzeuge)
+  const verb = st.liste.filter((x) => x.verbunden);
+  const zeile = (x) =>
+    el(
       "div",
-      { class: "tk-verbunden gut" },
+      { class: `tk-verbunden gut${x.aktiv && verb.length > 1 ? " aktiv" : ""}` },
       el("span", { class: "tk-punkt" }),
-      el("div", { class: "tk-v-text" }, el("b", {}, st.name || t("gVerbunden")), el("small", {}, [t(ART_TEXT[st.art]), geraet(st.geraet)?.name, st.version && "v" + st.version.replace(/^v/, "")].filter(Boolean).join(" · "))),
-      el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", onclick: async () => (await trennen(), startSeite()) }, icon("fa-plug-circle-xmark"), ` ${t("uTrennen")}`),
+      el("div", { class: "tk-v-text" }, el("b", {}, x.name || t("gVerbunden")), el("small", {}, [t(ART_TEXT[x.art]), geraet(x.geraet)?.name, x.version && "v" + x.version.replace(/^v/, "")].filter(Boolean).join(" · "))),
+      verb.length > 1
+        ? x.aktiv
+          ? el("span", { class: "badge text-bg-primary" }, t("gAktiv"))
+          : el("button", { type: "button", class: "btn btn-sm btn-outline-primary", onclick: () => aktivSetzen(x.id) }, t("gBearbeiten"))
+        : null,
+      el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", title: t("uTrennen"), "aria-label": t("uTrennen"), onclick: async () => (await trennen(x.id), startSeite()) }, icon("fa-plug-circle-xmark")),
     );
-  else
-    kopf = el(
-      "div",
-      { class: `tk-verbunden${st.verbindet ? " laeuft" : ""}` },
-      st.verbindet ? el("span", { class: "spinner-border spinner-border-sm" }) : el("span", { class: "tk-punkt aus" }),
-      el("div", { class: "tk-v-text" }, el("b", {}, t(st.verbindet ? "gVerbindet" : "gNicht")), el("small", {}, gemerkt().length && !st.verbindet ? t("gSuchtHintergrund") : "")),
-    );
+  const kopf = el(
+    "div",
+    { class: "tk-verb-liste" },
+    verb.map(zeile),
+    st.verbindet
+      ? el("div", { class: "tk-verbunden laeuft" }, el("span", { class: "spinner-border spinner-border-sm" }), el("div", { class: "tk-v-text" }, el("b", {}, t("gVerbindet"))))
+      : null,
+    !verb.length && !st.verbindet
+      ? el("div", { class: "tk-verbunden" }, el("span", { class: "tk-punkt aus" }), el("div", { class: "tk-v-text" }, el("b", {}, t("gNicht")), el("small", {}, gemerkt().length ? t("gSuchtHintergrund") : "")))
+      : null,
+  );
 
   // Neu verbinden: WLAN / Bluetooth / USB
   const feld = el("input", { class: "form-control form-control-sm", type: "text", inputmode: "url", placeholder: "192.168.1.50", value: wlanHost(), "aria-label": t("adresse") });
   const perWlan = () => feld.value.trim() && verbindeMit("wlan", { host: feld.value.trim() }, gewaehlt.id);
   feld.addEventListener("keydown", (e) => e.key === "Enter" && perWlan());
-  const aus = st.verbindet;
+  const aus = st.verbindet && !verb.length;
   const knoepfe = el(
     "div",
     { class: "tk-u-knoepfe" },
@@ -154,7 +163,7 @@ function verbindungPanel() {
         { class: "tk-gemerkt" },
         el("div", { class: "tk-label" }, t("gGemerkt").toUpperCase()),
         liste.map((e) => {
-          const aktiv = st.verbunden && status().art === e.art && (st.name === e.name || e.host === wlanHost());
+          const aktiv = verb.some((x) => x.id === e.id || (x.name && x.name === e.name && x.geraet === e.geraet));
           return el(
             "div",
             { class: `tk-g-zeile${aktiv ? " aktiv" : ""}` },
@@ -211,7 +220,41 @@ function kopfStatus() {
   document.body.dataset.verbunden = st.verbunden ? "1" : "0";
   if (!b) return;
   b.className = `tk-kopfstatus${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
-  b.replaceChildren(icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"), el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")));
+  const n = st.liste.filter((x) => x.verbunden).length;
+  b.replaceChildren(
+    icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"),
+    el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")),
+    n > 1 ? el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n)) : null,
+  );
+}
+
+// Umschalter oben in den Werkzeugen: alle verbundenen Geräte, eines ist aktiv
+function umschalter() {
+  const st = status();
+  const verb = st.liste.filter((x) => x.verbunden);
+  if (verb.length < 2) return null;
+  return el(
+    "div",
+    { class: "tk-umschalter", role: "tablist", "aria-label": t("gAnzahl").replace("{n}", verb.length) },
+    verb.map((x) =>
+      el(
+        "button",
+        { type: "button", role: "tab", class: `tk-u-chip${x.aktiv ? " aktiv" : ""}`, "aria-selected": String(!!x.aktiv), onclick: () => !x.aktiv && aktivSetzen(x.id) },
+        el("span", { class: "tk-punkt" }),
+        el("span", {}, x.name || geraet(x.geraet)?.name || x.id),
+        el("small", {}, (geraet(x.geraet)?.name || "").replace(/^ThinkKira\s*/i, "")),
+      ),
+    ),
+  );
+}
+
+function werkzeugKopf() {
+  const kopf = document.querySelector("#tk-werkzeugbereich .tk-wkopf");
+  if (!kopf) return;
+  kopf.replaceChildren(el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(seite === "loader" ? "firmware" : seite)));
+  kopf.parentNode.querySelector(".tk-umschalter")?.remove();
+  const u = seite !== "loader" ? umschalter() : null;
+  if (u) kopf.after(u);
 }
 
 function startSeite() {
@@ -273,7 +316,7 @@ function oeffne(art) {
   bereich.querySelector(".tk-fehlt")?.remove();
   bereich.querySelector(".tk-update")?.remove();
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
-  kopf.replaceChildren(el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(art === "loader" ? "firmware" : art)));
+  werkzeugKopf();
   if (art === "ortung") {
     alleVerstecken();
     const o = ortungSeite(gewaehlt);
@@ -349,7 +392,16 @@ async function start() {
   $("#tk-kopfstatus").addEventListener("click", verbindenZeigen);
   beiAenderung(() => {
     kopfStatus();
+    const st = status();
+    // Aktives Gerät ist ein anderer Typ (M5/SX/GAT): Werkzeug dieses Typs öffnen
+    const g = st.verbunden && geraet(st.geraet);
+    if (g && g !== gewaehlt) {
+      gewaehlt = g;
+      localStorage.setItem("tk-geraet", g.id);
+      return oeffne(seite);
+    }
     if (seite === "start") startSeite();
+    else werkzeugKopf();
   });
   kopfStatus();
   menue();

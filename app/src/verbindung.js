@@ -1,32 +1,25 @@
-// Zentrale Geräte-Verbindung des Programms (Sven 20.12.: einmal verbinden, Geräte merken, im Hintergrund neu verbinden).
-// Das Programm hält EINE echte Verbindung (WLAN, Bluetooth oder USB) und verteilt sie an die Werkzeuge:
-// Jedes Werkzeug bekommt über window.ThinkKiraHost.transport() einen eigenen „virtuellen“ Meshtastic-Transport
-// (gleiche Form wie @meshtastic/transport-*: toDevice, fromDevice, disconnect). Pakete vom Gerät gehen an alle,
-// Pakete der Werkzeuge gehen über die eine Verbindung raus. Trennen eines Werkzeugs trennt nur seinen Anteil.
+// Zentrale Geräte-Verbindungen des Programms (Sven 20.12.: einmal verbinden, Geräte merken, im Hintergrund neu verbinden;
+// später am 20.12.: alle Geräte gleichzeitig verbunden, oben umschalten, „Für alle übernehmen“).
+// Das Programm hält je Gerät EINE echte Verbindung (WLAN, Bluetooth oder USB). Eines davon ist „aktiv“: das bearbeiten
+// die Werkzeuge. Jedes Werkzeug bekommt über window.ThinkKiraHost.transport() einen eigenen „virtuellen“
+// Meshtastic-Transport (gleiche Form wie @meshtastic/transport-*: toDevice, fromDevice, disconnect). Pakete vom Gerät
+// gehen an alle virtuellen Transporte dieses Geräts, Pakete der Werkzeuge gehen über seine Verbindung raus.
 import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor deren Laden
 import { istAndroid } from "./plattform.js";
 import { t } from "./sprache.js";
 import { geraeteSuchen, wlanHost, wlanHostSetzen } from "./netz.js";
 
 const KEY = "tk-gemerkt";
+const KEY_AKTIV = "tk-aktiv";
 const S = { GETRENNT: 2, VERBINDE: 3, VERBUNDEN: 5, KONFIGURIERT: 7 };
 
-const zustand = {
-  verbunden: false,
-  verbindet: false,
-  art: null, // "wlan" | "ble" | "serial"
-  name: "",
-  geraet: null, // "m5" | "sx" | "gat" (aus der Firmware-Meldung, sonst gewähltes Gerät)
-  version: "",
-  fehler: "",
-};
-let physisch = null; // echter Transport
-let leser = null;
-let schreiber = Promise.resolve();
-const virtuelle = new Set();
+const verbindungen = new Map(); // id -> Verbindung (verbunden oder gerade verbindend)
 const hoerer = new Set();
-let eintrag = null; // gemerktes Gerät der aktuellen Verbindung
-let wunschGetrennt = false;
+let aktivId = localStorage.getItem(KEY_AKTIV) || null;
+let wechselt = false; // beim Umschalten kurz „nicht verbunden“ melden, damit die Werkzeuge neu verbinden
+let verbindetGerade = null; // laufender Verbindungsaufbau ohne bekannte id (Auswahlfenster)
+let letzterFehler = "";
+const getrenntVomNutzer = new Set(); // ids, die Sven selbst getrennt hat (kein Neu-Verbinden)
 
 // ---------- Gemerkte Geräte ----------
 export const gemerkt = () => {
@@ -43,75 +36,221 @@ function merken(e) {
 }
 export function vergessen(id) {
   localStorage.setItem(KEY, JSON.stringify(gemerkt().filter((x) => x.id !== id)));
+  trennen(id).catch(() => {});
   melden();
 }
 
-export const status = () => ({ ...zustand });
+// ---------- Zustand ----------
+const zustandVon = (v) => ({
+  id: v.id,
+  verbunden: !!v.physisch && v.bereit,
+  verbindet: !v.bereit,
+  art: v.art,
+  name: v.name,
+  geraet: v.geraet,
+  version: v.version,
+  ip: v.ip,
+  aktiv: v.id === aktivId,
+});
+export const alle = () => [...verbindungen.values()].filter((v) => v.physisch).map(zustandVon);
+// Status des aktiven Geräts (wie früher) + Anzahl und Liste aller Verbindungen
+export function status() {
+  const a = verbindungen.get(aktivId);
+  const liste = alle();
+  const s = a ? zustandVon(a) : { verbunden: false, verbindet: false, art: null, name: "", geraet: null, version: "" };
+  if (wechselt) s.verbunden = false;
+  s.verbindet = s.verbindet || !!verbindetGerade;
+  s.anzahl = liste.filter((x) => x.verbunden).length;
+  s.liste = liste;
+  s.fehler = letzterFehler;
+  return s;
+}
 export function beiAenderung(fn) {
   hoerer.add(fn);
   return () => hoerer.delete(fn);
 }
 function melden() {
+  const s = status();
   for (const fn of hoerer) {
     try {
-      fn(status());
+      fn(s);
     } catch (e) {
       console.error(e);
     }
   }
 }
 
-// ---------- Virtueller Transport je Werkzeug ----------
-function virtuell() {
-  // ReadableStream ruft start() sofort im Konstruktor auf: v deshalb vorher anlegen
-  const v = { ctrl: null };
-  v.fromDevice = new ReadableStream({
-    start: (c) => (v.ctrl = c),
-    cancel: () => virtuelle.delete(v),
-  });
-  v.toDevice = new WritableStream({ write: (daten) => senden(daten) });
-  v.disconnect = async () => {
-    virtuelle.delete(v);
-    try {
-      v.ctrl.enqueue({ type: "status", data: { status: S.GETRENNT, reason: "user" } });
-      v.ctrl.close();
-    } catch {}
-  };
-  virtuelle.add(v);
-  queueMicrotask(() => {
-    try {
-      v.ctrl.enqueue({ type: "status", data: { status: S.VERBUNDEN } });
-    } catch {}
-  });
-  return v;
-}
+// ---------- Eine Verbindung ----------
+class Verbindung {
+  constructor(art) {
+    this.id = null;
+    this.art = art;
+    this.physisch = null;
+    this.leser = null;
+    this.schreiber = Promise.resolve();
+    this.virtuelle = new Set();
+    this.bereit = false;
+    this.name = "";
+    this.geraet = null;
+    this.version = "";
+    this.ip = "";
+    this.wunschGetrennt = false;
+  }
 
-function verteilen(ausgabe) {
-  for (const v of virtuelle) {
-    try {
-      v.ctrl?.enqueue(ausgabe);
-    } catch {
-      virtuelle.delete(v);
+  // Virtueller Transport (für ein Werkzeug oder die Erkennung)
+  virtuell(werkzeug = true) {
+    // ReadableStream ruft start() sofort im Konstruktor auf: v deshalb vorher anlegen
+    const v = { ctrl: null, werkzeug };
+    v.fromDevice = new ReadableStream({
+      start: (c) => (v.ctrl = c),
+      cancel: () => this.virtuelle.delete(v),
+    });
+    v.toDevice = new WritableStream({ write: (daten) => this.senden(daten) });
+    v.disconnect = async () => {
+      this.virtuelle.delete(v);
+      try {
+        v.ctrl.enqueue({ type: "status", data: { status: S.GETRENNT, reason: "user" } });
+        v.ctrl.close();
+      } catch {}
+    };
+    this.virtuelle.add(v);
+    queueMicrotask(() => {
+      try {
+        v.ctrl.enqueue({ type: "status", data: { status: S.VERBUNDEN } });
+      } catch {}
+    });
+    return v;
+  }
+
+  verteilen(ausgabe) {
+    for (const v of this.virtuelle) {
+      try {
+        v.ctrl?.enqueue(ausgabe);
+      } catch {
+        this.virtuelle.delete(v);
+      }
     }
+  }
+
+  // Werkzeug-Transporte schließen (beim Umschalten auf ein anderes Gerät)
+  werkzeugeLoesen() {
+    for (const v of [...this.virtuelle]) {
+      if (!v.werkzeug) continue;
+      this.virtuelle.delete(v);
+      try {
+        v.ctrl.enqueue({ type: "status", data: { status: S.GETRENNT, reason: "wechsel" } });
+        v.ctrl.close();
+      } catch {}
+    }
+  }
+
+  // Schreiben in die eine Verbindung, nacheinander
+  senden(daten) {
+    const p = this.physisch;
+    if (!p) return Promise.reject(Object.assign(new Error(t("gNicht")), { code: "ERR_INVALID_STATE" }));
+    this.schreiber = this.schreiber.then(async () => {
+      const w = p.toDevice.getWriter();
+      try {
+        await w.write(daten);
+      } finally {
+        w.releaseLock();
+      }
+    });
+    return this.schreiber;
+  }
+
+  async lesen(p) {
+    const r = p.fromDevice.getReader();
+    this.leser = r;
+    try {
+      for (;;) {
+        const { value, done } = await r.read();
+        if (done) break;
+        if (value?.type === "status" && value.data?.status === S.GETRENNT) {
+          this.verteilen(value);
+          break;
+        }
+        if (value?.type === "status" && value.data?.status === S.VERBINDE) continue;
+        this.verteilen(value);
+      }
+    } catch (e) {
+      console.warn("Verbindung:", e);
+    } finally {
+      try {
+        r.releaseLock();
+      } catch {}
+      if (this.physisch === p) this.verloren();
+    }
+  }
+
+  verloren() {
+    this.physisch = null;
+    this.leser = null;
+    this.bereit = false;
+    this.verteilen({ type: "status", data: { status: S.GETRENNT, reason: "verloren" } });
+    this.virtuelle.clear();
+    if (verbindungen.get(this.id) === this) verbindungen.delete(this.id);
+    if (aktivId === this.id) naechstesAktiv(this.id);
+    melden();
+    if (!this.wunschGetrennt) planeNeuVerbinden(3000);
+  }
+
+  async schliessen() {
+    this.wunschGetrennt = true;
+    const p = this.physisch;
+    this.physisch = null;
+    this.bereit = false;
+    this.verteilen({ type: "status", data: { status: S.GETRENNT, reason: "user" } });
+    this.virtuelle.clear();
+    try {
+      await this.leser?.cancel();
+    } catch {}
+    try {
+      await p?.disconnect();
+    } catch {}
+  }
+
+  // Name, Gerätetyp, Firmware-Version und WLAN-Adresse über eine eigene kleine Sitzung lesen.
+  // Gerätetyp aus der hwModel-Nummer: M5 = THINKNODE_M5 (107), SX = HELTEC_V4 (110, R8 = 132), GAT = PRIVATE_HW (255)
+  async erkennen() {
+    const { MeshDevice } = await import("@meshtastic/core");
+    const v = this.virtuell(false);
+    const device = new MeshDevice(v);
+    let ich = 0;
+    const knoten = new Map();
+    device.events.onMyNodeInfo.subscribe((i) => (ich = i.myNodeNum));
+    device.events.onNodeInfoPacket.subscribe((n) => knoten.set(n.num, n));
+    device.events.onDeviceMetadataPacket.subscribe((m) => {
+      const g = MODELL[m.data?.hwModel];
+      if (g && !this.geraet) this.geraet = g;
+    });
+    device.events.onMeshPacket.subscribe((p) => {
+      const d = p?.payloadVariant?.case === "decoded" ? p.payloadVariant.value : null;
+      if (!d || d.portnum !== 287) return;
+      const text = new TextDecoder().decode(d.payload);
+      if (text.startsWith("m|")) this.version = text.split("|")[2] || this.version;
+      if (text.startsWith("W|")) {
+        const [, , up, ip] = text.split("|");
+        if (up === "1" && ip) this.ip = ip;
+      }
+    });
+    const fertig = new Promise((ok) => {
+      device.events.onDeviceStatus.subscribe((s) => s === S.KONFIGURIERT && ok());
+      setTimeout(ok, 15000);
+    });
+    device.configure().catch(() => {});
+    await fertig;
+    device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
+    await new Promise((r) => setTimeout(r, 2500));
+    const n = knoten.get(ich);
+    if (n?.user?.longName) this.name = n.user.longName;
+    device.complete?.();
+    await v.disconnect();
   }
 }
 
-// Schreiben in die eine Verbindung, nacheinander
-function senden(daten) {
-  const t = physisch;
-  if (!t) return Promise.reject(Object.assign(new Error(t("gNicht")), { code: "ERR_INVALID_STATE" }));
-  schreiber = schreiber.then(async () => {
-    const w = t.toDevice.getWriter();
-    try {
-      await w.write(daten);
-    } finally {
-      w.releaseLock();
-    }
-  });
-  return schreiber;
-}
+const MODELL = { 107: "m5", 110: "sx", 132: "sx", 255: "gat" };
 
-// ---------- Echte Verbindung ----------
 async function transportOeffnen(art, ziel) {
   const live = await import("./geraet/live.js");
   if (art === "wlan") return live.openWlan(ziel.host);
@@ -123,246 +262,221 @@ async function transportOeffnen(art, ziel) {
   return ziel.ble ? TransportWebBluetooth.createFromDevice(ziel.ble) : TransportWebBluetooth.create();
 }
 
-// Name, Gerätetyp, Firmware-Version und WLAN-Adresse über eine eigene kleine Sitzung lesen
-// Gerätetyp aus der hwModel-Nummer der Firmware (Meshtastic HardwareModel):
-// M5 = THINKNODE_M5 (107), SX = HELTEC_V4 (110, R8 = 132), GAT = PRIVATE_HW (255, Variante ThinkKira-GAT562)
-const MODELL = { 107: "m5", 110: "sx", 132: "sx", 255: "gat" };
-async function erkennen() {
-  const { MeshDevice } = await import("@meshtastic/core");
-  const v = virtuell();
-  const device = new MeshDevice(v);
-  let ich = 0;
-  const knoten = new Map();
-  device.events.onMyNodeInfo.subscribe((i) => (ich = i.myNodeNum));
-  device.events.onNodeInfoPacket.subscribe((n) => knoten.set(n.num, n));
-  device.events.onDeviceMetadataPacket.subscribe((m) => {
-    const g = MODELL[m.data?.hwModel];
-    if (g && !zustand.geraet) zustand.geraet = g;
-  });
-  device.events.onMeshPacket.subscribe((p) => {
-    const d = p?.payloadVariant?.case === "decoded" ? p.payloadVariant.value : null;
-    if (!d || d.portnum !== 287) return;
-    const text = new TextDecoder().decode(d.payload);
-    if (text.startsWith("m|")) zustand.version = text.split("|")[2] || zustand.version;
-    if (text.startsWith("W|")) {
-      const [, , up, ip] = text.split("|");
-      if (up === "1" && ip) zustand.ip = ip;
-    }
-  });
-  const fertig = new Promise((ok) => {
-    device.events.onDeviceStatus.subscribe((s) => s === S.KONFIGURIERT && ok());
-    setTimeout(ok, 15000);
-  });
-  device.configure().catch(() => {});
-  await fertig;
-  device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
-  await new Promise((r) => setTimeout(r, 2500));
-  const n = knoten.get(ich);
-  if (n?.user?.longName) zustand.name = n.user.longName;
-  device.complete?.();
-  await v.disconnect();
-}
-
-async function lesen(t) {
-  const r = t.fromDevice.getReader();
-  leser = r;
+const usbInfo = (p) => {
   try {
-    for (;;) {
-      const { value, done } = await r.read();
-      if (done) break;
-      if (value?.type === "status" && value.data?.status === S.GETRENNT) {
-        verteilen(value);
-        break;
-      }
-      if (value?.type === "status" && value.data?.status === S.VERBINDE) continue;
-      verteilen(value);
-    }
-  } catch (e) {
-    console.warn("Verbindung:", e);
-  } finally {
-    try {
-      r.releaseLock();
-    } catch {}
-    if (physisch === t) verloren();
-  }
-}
-
-function verloren() {
-  physisch = null;
-  leser = null;
-  verteilen({ type: "status", data: { status: S.GETRENNT, reason: "verloren" } });
-  virtuelle.clear();
-  zustand.verbunden = false;
-  zustand.verbindet = false;
-  melden();
-  if (!wunschGetrennt) planeNeuVerbinden(3000);
-}
-
-// art: "wlan" | "ble" | "serial"; ziel: { host } | { port } | { ble } | {} (fragt Gerät ab)
-export async function verbinden(art, ziel = {}, geraetId = null) {
-  if (zustand.verbindet) return;
-  await trennen(true);
-  wunschGetrennt = false;
-  Object.assign(zustand, { verbindet: true, fehler: "", art, name: "", version: "", ip: "", geraet: null });
-  melden();
-  try {
-    if (art === "wlan") {
-      ziel = { host: ziel.host || wlanHost() };
-      if (!ziel.host) throw new Error(t("uKeineAdresse"));
-      wlanHostSetzen(ziel.host);
-    }
-    const t = await transportOeffnen(art, ziel);
-    physisch = t;
-    schreiber = Promise.resolve();
-    lesen(t);
-    Object.assign(zustand, { verbunden: true, verbindet: false });
-    melden();
-    await erkennen();
-    const id = art === "wlan" ? "wlan:" + ziel.host : art === "ble" ? "ble:" + (t.gattServer?.device?.id || zustand.name) : "usb:" + usbKennung(t);
-    const alt = gemerkt().find((x) => x.id === id);
-    // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
-    zustand.name = zustand.name || alt?.name || "";
-    zustand.geraet = zustand.geraet || alt?.geraet || geraetId;
-    eintrag = {
-      id,
-      art,
-      host: ziel.host || "",
-      bleId: art === "ble" ? t.gattServer?.device?.id || "" : "",
-      usb: art === "serial" ? usbInfo(t) : null,
-      name: zustand.name || (art === "wlan" ? ziel.host : ""),
-      ip: zustand.ip || (art === "wlan" ? ziel.host : ""),
-      geraet: zustand.geraet,
-    };
-    merken(eintrag);
-    melden();
-  } catch (e) {
-    physisch = null;
-    Object.assign(zustand, { verbunden: false, verbindet: false, fehler: e?.message || String(e) });
-    melden();
-    throw e;
-  }
-}
-
-const usbInfo = (t) => {
-  try {
-    const i = t.port?.getInfo?.() || {};
+    const i = p.port?.getInfo?.() || {};
     return { vendorId: i.usbVendorId, productId: i.usbProductId };
   } catch {
     return null;
   }
 };
-const usbKennung = (t) => {
-  const i = usbInfo(t);
+const usbKennung = (p) => {
+  const i = usbInfo(p);
   return i ? `${i.vendorId}-${i.productId}` : "port";
 };
 
-export async function trennen(intern = false) {
-  if (!intern) wunschGetrennt = true;
-  clearTimeout(neuTimer);
-  const t = physisch;
-  physisch = null;
-  verteilen({ type: "status", data: { status: S.GETRENNT, reason: "user" } });
-  virtuelle.clear();
+// ---------- Aktives Gerät ----------
+function aktivSpeichern(id) {
+  aktivId = id;
+  if (id) localStorage.setItem(KEY_AKTIV, id);
+}
+function naechstesAktiv(altId) {
+  const naechste = [...verbindungen.values()].find((v) => v.id !== altId && v.bereit);
+  aktivId = naechste ? naechste.id : altId; // altId bleibt gemerkt: kommt es zurück, ist es wieder aktiv
+}
+
+// Auf ein anderes verbundenes Gerät umschalten: Werkzeuge lösen sich vom alten und verbinden neu
+export function aktivSetzen(id) {
+  if (id === aktivId || !verbindungen.get(id)?.bereit) return;
+  verbindungen.get(aktivId)?.werkzeugeLoesen();
+  wechselt = true;
+  melden(); // Werkzeuge sehen „nicht verbunden“ und trennen
+  aktivSpeichern(id);
+  setTimeout(() => {
+    wechselt = false;
+    melden(); // … und verbinden mit dem neuen aktiven Gerät
+  }, 300);
+}
+
+// ---------- Verbinden / Trennen ----------
+// art: "wlan" | "ble" | "serial"; ziel: { host } | { port } | { ble } | {} (Auswahlfenster)
+// Andere verbundene Geräte bleiben verbunden. Das neue Gerät wird aktiv, wenn noch keins aktiv ist oder aktiv = true.
+export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true, hintergrund = false } = {}) {
+  if (art === "wlan") {
+    ziel = { host: ziel.host || wlanHost() };
+    if (!ziel.host) throw new Error(t("uKeineAdresse"));
+    const id = "wlan:" + ziel.host;
+    if (verbindungen.get(id)?.physisch) {
+      if (aktiv) aktivSetzen(id);
+      return;
+    }
+    if (!hintergrund) wlanHostSetzen(ziel.host);
+  }
+  const v = new Verbindung(art);
+  if (!hintergrund) {
+    letzterFehler = "";
+    verbindetGerade = v;
+    melden();
+  }
   try {
-    await leser?.cancel();
-  } catch {}
-  try {
-    await t?.disconnect();
-  } catch {}
-  if (zustand.verbunden || !intern) {
-    zustand.verbunden = false;
+    const p = await transportOeffnen(art, ziel);
+    const id = art === "wlan" ? "wlan:" + ziel.host : art === "ble" ? "ble:" + (p.gattServer?.device?.id || ziel.ble?.id || "") : "usb:" + usbKennung(p);
+    // Schon verbunden (z. B. gleiches Gerät noch einmal gewählt): alte Verbindung ersetzen
+    const alt = verbindungen.get(id);
+    if (alt) await alt.schliessen();
+    v.id = id;
+    v.physisch = p;
+    verbindungen.set(id, v);
+    v.lesen(p);
+    await v.erkennen();
+    const gm = gemerkt().find((x) => x.id === id);
+    // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
+    v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
+    v.geraet = v.geraet || gm?.geraet || geraetId;
+    v.bereit = true;
+    getrenntVomNutzer.delete(id);
+    merken({
+      id,
+      art,
+      host: ziel.host || "",
+      bleId: art === "ble" ? p.gattServer?.device?.id || "" : "",
+      usb: art === "serial" ? usbInfo(p) : null,
+      name: v.name,
+      ip: v.ip || (art === "wlan" ? ziel.host : ""),
+      geraet: v.geraet,
+    });
+    const aktuell = verbindungen.get(aktivId);
+    if (aktiv && !hintergrund && aktivId !== id && aktuell?.bereit) aktivSetzen(id);
+    else if (!aktuell?.bereit || aktivId === id) aktivSpeichern(id);
+  } catch (e) {
+    if (v.id && verbindungen.get(v.id) === v) verbindungen.delete(v.id);
+    try {
+      await v.physisch?.disconnect();
+    } catch {}
+    if (!hintergrund) letzterFehler = e?.message || String(e);
+    throw e;
+  } finally {
+    if (verbindetGerade === v) verbindetGerade = null;
     melden();
   }
 }
 
-// ---------- Im Hintergrund neu verbinden ----------
+// Ein Gerät trennen (ohne id: das aktive). Getrennte Geräte verbindet das Programm nicht von selbst neu.
+export async function trennen(id = aktivId) {
+  if (typeof id !== "string") id = aktivId; // alter Aufruf trennen(true/false)
+  const v = verbindungen.get(id);
+  if (!v) return;
+  getrenntVomNutzer.add(id);
+  verbindungen.delete(id);
+  await v.schliessen();
+  if (aktivId === id) naechstesAktiv(id);
+  melden();
+}
+
+// ---------- Im Hintergrund neu verbinden (alle gemerkten Geräte) ----------
 let neuTimer = null;
 let versuche = 0;
+let laeuft = false;
 function planeNeuVerbinden(ms) {
   clearTimeout(neuTimer);
   neuTimer = setTimeout(neuVerbinden, ms);
 }
 
-async function neuVerbinden() {
-  if (physisch || zustand.verbindet || wunschGetrennt || document.hidden) return planeNeuVerbinden(15000);
-  const liste = gemerkt();
-  for (const e of liste) {
-    try {
-      if (e.art === "wlan") {
-        // Adresse kann sich geändert haben: per Suche den gleichen Namen finden
-        let host = e.host;
-        if (versuche % 3 === 2) {
-          const f = (await geraeteSuchen(3000).catch(() => [])).find((d) => d.kurzname && e.name && (d.kurzname === e.name || d.name === e.name));
-          if (f) host = f.host;
-        }
-        await verbinden("wlan", { host }, e.geraet);
-        versuche = 0;
-        return;
-      }
-      if (e.art !== "wlan" && e.ip && versuche % 2 === 1) {
-        try {
-          await verbinden("wlan", { host: e.ip }, e.geraet);
-          versuche = 0;
-          return;
-        } catch {}
-      }
-      if (e.art === "serial" && "serial" in navigator) {
-        const ports = await navigator.serial.getPorts();
-        const p = ports.find((x) => {
-          const i = x.getInfo?.() || {};
-          return e.usb && i.usbVendorId === e.usb.vendorId && i.usbProductId === e.usb.productId;
-        });
-        if (p) {
-          await verbinden("serial", { port: p }, e.geraet);
-          versuche = 0;
-          return;
-        }
-      }
-      if (e.art === "ble" && e.bleId && istAndroid() && navigator.bluetooth?.tkGeraet) {
-        await verbinden("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet);
-        versuche = 0;
-        return;
-      }
-    } catch {
-      // nächstes gemerktes Gerät
+async function einVersuch(e) {
+  if (e.art === "wlan") {
+    // Adresse kann sich geändert haben: per Suche den gleichen Namen finden
+    let host = e.host;
+    if (versuche % 3 === 2) {
+      const f = (await geraeteSuchen(3000).catch(() => [])).find((d) => d.kurzname && e.name && (d.kurzname === e.name || d.name === e.name));
+      if (f) host = f.host;
     }
+    return verbinden("wlan", { host }, e.geraet, { hintergrund: true });
   }
-  versuche++;
-  planeNeuVerbinden(Math.min(60000, 10000 + versuche * 5000));
+  if (e.ip && versuche % 2 === 1) {
+    try {
+      return await verbinden("wlan", { host: e.ip }, e.geraet, { hintergrund: true });
+    } catch {}
+  }
+  if (e.art === "serial" && "serial" in navigator) {
+    const ports = await navigator.serial.getPorts();
+    const p = ports.find((x) => {
+      const i = x.getInfo?.() || {};
+      return e.usb && i.usbVendorId === e.usb.vendorId && i.usbProductId === e.usb.productId;
+    });
+    if (p) return verbinden("serial", { port: p }, e.geraet, { hintergrund: true });
+  }
+  if (e.art === "ble" && e.bleId && istAndroid() && navigator.bluetooth?.tkGeraet) return verbinden("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet, { hintergrund: true });
+  throw new Error("nicht erreichbar");
+}
+
+const istVerbunden = (e) => verbindungen.has(e.id) || (e.ip && verbindungen.has("wlan:" + e.ip)) || [...verbindungen.values()].some((v) => v.name && v.name === e.name && v.geraet === e.geraet);
+
+async function neuVerbinden() {
+  if (laeuft || document.hidden) return planeNeuVerbinden(15000);
+  laeuft = true;
+  let offen = 0;
+  try {
+    for (const e of gemerkt()) {
+      if (istVerbunden(e) || getrenntVomNutzer.has(e.id)) continue;
+      try {
+        await einVersuch(e);
+      } catch {
+        offen++;
+      }
+    }
+  } finally {
+    laeuft = false;
+  }
+  if (offen) {
+    versuche++;
+    planeNeuVerbinden(Math.min(60000, 10000 + versuche * 5000));
+  } else {
+    versuche = 0;
+    planeNeuVerbinden(30000); // ab und zu nachsehen, ob ein gemerktes Gerät wieder da ist
+  }
 }
 
 // ---------- Schnittstelle für die Werkzeuge ----------
 export function hostEinrichten(zeigeVerbinden) {
+  const aktiv = () => (wechselt ? null : verbindungen.get(aktivId));
   window.ThinkKiraHost = {
     // Auf der Seite Firmware 0: Loader (Firmware ≤ M5 0.9.5 / SX 0.8.3 / GAT 0.9.7) soll selbst per USB verbinden
     get version() {
       return document.body.dataset.seite === "loader" ? 0 : 1;
     },
     get verbunden() {
-      return zustand.verbunden && !!physisch;
+      return !!aktiv()?.physisch && !!aktiv()?.bereit;
     },
     get art() {
-      return zustand.art;
+      return aktiv()?.art ?? null;
     },
     get name() {
-      return zustand.name;
+      return aktiv()?.name ?? "";
     },
     get geraet() {
-      return zustand.geraet;
+      return aktiv()?.geraet ?? null;
     },
-    async transport() {
-      if (!physisch) throw new Error(t("gBitteVerbinden"));
-      return virtuell();
+    get id() {
+      return aktiv()?.id ?? null;
     },
-    beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet })),
+    // Alle verbundenen Geräte (für Ortung und „Für alle übernehmen“)
+    alle: () => alle().filter((x) => x.verbunden),
+    // Transport zum aktiven Gerät, oder mit id zu einem bestimmten verbundenen Gerät
+    async transport(id) {
+      const v = id ? verbindungen.get(id) : aktiv();
+      if (!v?.physisch) throw new Error(t("gBitteVerbinden"));
+      return v.virtuell(true);
+    },
+    beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
     verbindenZeigen: () => zeigeVerbinden?.(),
-    // Loader braucht den USB-Anschluss für sich: Verbindung freigeben (nur wenn per USB verbunden)
+    aktivSetzen,
+    // Loader braucht den USB-Anschluss für sich: per USB verbundenes aktives Gerät freigeben
     async freigeben() {
-      if (zustand.art === "serial") await trennen();
+      if (verbindungen.get(aktivId)?.art === "serial") await trennen(aktivId);
     },
   };
   if (gemerkt().length) planeNeuVerbinden(500);
-  document.addEventListener("visibilitychange", () => !document.hidden && !physisch && !wunschGetrennt && planeNeuVerbinden(500));
+  document.addEventListener("visibilitychange", () => !document.hidden && planeNeuVerbinden(500));
 }
 
 export const S_KONST = S;

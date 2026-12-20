@@ -1051,3 +1051,62 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 .tk-zeile .badge {
   flex: none;
 }
+
+/* Mehrere Geräte gleichzeitig */
+.tk-verb-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.tk-verbunden.aktiv {
+  border-color: var(--tk-blau);
+  box-shadow: inset 3px 0 0 var(--tk-blau);
+}
+.tk-verbunden .btn,
+.tk-verbunden .badge {
+  flex: none;
+  white-space: nowrap;
+}
+.tk-kopfstatus .tk-anzahl {
+  flex: none;
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--tk-blau);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.3rem;
+}
+.tk-umschalter {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.1rem 0 0.5rem;
+  scrollbar-width: none;
+}
+.tk-u-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--tk-rand);
+  border-radius: 999px;
+  background: var(--tk-grund);
+  color: inherit;
+  font-size: 0.85rem;
+}
+.tk-u-chip small {
+  opacity: 0.6;
+}
+.tk-u-chip.aktiv {
+  border-color: var(--tk-blau);
+  background: color-mix(in srgb, var(--tk-blau) 18%, transparent);
+}
+.tk-u-chip .tk-punkt {
+  width: 0.5rem;
+  height: 0.5rem;
+}
