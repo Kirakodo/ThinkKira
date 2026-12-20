@@ -6,4 +6,7 @@ contextBridge.exposeInMainWorld("thinkkira", {
   holeDatei: (url) => ipcRenderer.invoke("tk-datei", url),
   beiGeraeteliste: (fn) => ipcRenderer.on("tk-liste", (_e, daten) => fn(daten)),
   waehle: (id) => ipcRenderer.send("tk-wahl", id),
+  // WLAN: Geräte im Netz suchen (mDNS) und HTTP-Anfragen an Geräte im lokalen Netz
+  sucheGeraete: (dauer) => ipcRenderer.invoke("tk-suche", dauer),
+  lan: (anfrage) => ipcRenderer.invoke("tk-lan", anfrage),
 });

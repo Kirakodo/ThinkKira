@@ -68,3 +68,11 @@ export function zeigen(g, art, bereich, meldung) {
 export function alleVerstecken() {
   for (const { box } of offen.values()) box.hidden = true;
 }
+
+// Alle geladenen Werkzeuge schließen (z. B. neue WLAN-Adresse: die Werkzeuge lesen sie beim Laden)
+export function alleSchliessen() {
+  for (const { box } of offen.values()) box.remove();
+  offen.clear();
+  document.querySelectorAll("style[data-tk-werkzeug]").forEach((s) => s.remove());
+  aktivesGeraet = null;
+}

@@ -115,10 +115,37 @@ export async function proxyAntwort(adresse) {
 }
 
 // Alle fetch()-Aufrufe der Werkzeuge an die Proxy-Adresse abfangen
+// ---------- Geräte im eigenen Netz (WLAN) ----------
+// PC: über das Hauptprogramm (kein CORS, kein gemischter Inhalt). Android: WebView-fetch direkt.
+const PRIVAT = /^http:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|[^/:]+\.local)/i;
+
+async function lanAnfrage(eingabe, init = {}) {
+  const req = eingabe instanceof Request ? eingabe : null;
+  const url = req ? req.url : String(eingabe instanceof URL ? eingabe.href : eingabe);
+  const method = (init.method || req?.method || "GET").toUpperCase();
+  const headers = {};
+  new Headers(init.headers || req?.headers || {}).forEach((v, k) => (headers[k] = v));
+  let body = init.body ?? null;
+  if (body == null && req && method !== "GET" && method !== "HEAD") body = await req.arrayBuffer();
+  if (body instanceof Blob) body = await body.arrayBuffer();
+  if (ArrayBuffer.isView(body)) body = body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength);
+  const signal = init.signal || req?.signal;
+  if (signal?.aborted) throw new DOMException("Abgebrochen", "AbortError");
+  const arbeit = window.thinkkira.lan({ url, method, headers, body, zeit: 15000 });
+  const abbruch = signal
+    ? new Promise((_, nein) => signal.addEventListener("abort", () => nein(new DOMException("Abgebrochen", "AbortError")), { once: true }))
+    : null;
+  const a = await (abbruch ? Promise.race([arbeit, abbruch]) : arbeit);
+  if (a.fehler) throw new TypeError(a.fehler);
+  const leer = a.status === 204 || a.status === 304 || method === "HEAD";
+  return new Response(leer ? null : a.body, { status: a.status, headers: a.headers });
+}
+
 export function proxyEinrichten() {
   window.fetch = (eingabe, init) => {
     const url = typeof eingabe === "string" ? eingabe : eingabe instanceof URL ? eingabe.href : eingabe?.url;
     if (url && url.startsWith(PROXY)) return proxyAntwort(url);
+    if (url && window.thinkkira?.lan && PRIVAT.test(url)) return lanAnfrage(eingabe, init);
     return echtesFetch(eingabe, init);
   };
 }

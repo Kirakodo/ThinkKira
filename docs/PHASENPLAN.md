@@ -1,12 +1,12 @@
 # ThinkKira – Phasenplan
 
-Stand: 20.12.2026. Status: **Phase 2 fertig (lokal), wartet auf Svens OK für Phase 3.**
+Stand: 20.12.2026. Status: **Phase 3 fertig (Test-Zweig), wartet auf Svens OK für Phase 4.**
 
 | Phase | Titel | Inhalt | Status |
 |---|---|---|---|
 | 1 | Bauwege wie die Vorlagen | Android-Signatur wie WeatherNow/Regalblick (4 Secrets), Windows-Installer mit Inno Setup wie Jarvis + Portable, Logo/Symbole | fertig |
 | 2 | Werkzeuge einbinden | Loader, Konfigurator, Designer, Karte aus den Releases von M5/SX/GAT; firmware.php im Programm nachgebaut | fertig |
-| 3 | Verbinden | WLAN (Standard, Suche per mDNS), Bluetooth (PC + Android), USB (PC) zentral im Programm | offen |
+| 3 | Verbinden | WLAN (Standard, Suche per mDNS), Bluetooth (PC + Android), USB (PC) zentral im Programm | fertig (Test am echten Gerät offen) |
 | 4 | Update ohne Kabel | M5/SX per Befehl `upd|go` über WLAN/Bluetooth, GAT per Bluetooth-DFU | offen |
 | 5 | Firmware anpassen | wo nötig, z. B. Update über WLAN ohne Internet am Gerät | offen |
 | 6 | Design + Sprache | Design C fertig, alle Texte DE/EN | offen (Grundlage steht) |
@@ -25,4 +25,11 @@ Stand: 20.12.2026. Status: **Phase 2 fertig (lokal), wartet auf Svens OK für Ph
 - `app/src/quelle.js` beantwortet die Abrufe der Werkzeuge an `https://tkfw.invalid/<gerät>/firmware.php` selbst (wie `web/flash/firmware.php`), lädt direkt von GitHub (PC: Hauptprogramm, Android: CapacitorHttp) und speichert Werkzeuge für offline.
 - Getestet: Browser (Desktop + Handy-Größe, DE/EN) und PC-Programm (Electron unter Linux): alle Werkzeuge von M5, SX, GAT laden.
 - Noch offen: SX hat keine Karte im Firmware-Repo. GAT-Werkzeuge sind nur Deutsch. Wetter (GAT) geht im Programm noch nicht. Android-Bau erst in Actions prüfbar.
-- Offen für Sven: 4 Secrets anlegen, Push freigeben.
+- Offen für Sven: 4 Secrets anlegen, Push freigeben. → Secrets angelegt, Signatur geprüft.
+
+### Phase 3
+- Startseite „Verbindung“: WLAN ist Standard. Adresse eintragen oder **Im Netz suchen** (mDNS `_meshtastic._tcp`, die Firmware meldet `tk_model` + Version). Auswahl setzt `tk-wlan-host` (lesen die Werkzeuge) und wählt das Gerät passend.
+- PC: Anfragen an Geräte im Heimnetz laufen über das Hauptprogramm (`tk-lan`, nur private Adressen und `.local`), Suche mit `multicast-dns` (`tk-suche`).
+- Android: Plugin `TkNetz` (NsdManager) für die Suche, Klartext-HTTP im Heimnetz erlaubt. Bluetooth über `app/src/ble-bruecke.js` (baut `navigator.bluetooth` mit `@capacitor-community/bluetooth-le` nach).
+- Getestet: PC-Programm mit nachgebautem Gerät (mDNS + HTTP-API): Suche findet es, Konfigurator verbindet per WLAN und tauscht Daten.
+- Noch offen: Test mit echtem M5 (WLAN, Bluetooth am Handy, USB am PC).

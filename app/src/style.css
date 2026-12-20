@@ -256,6 +256,77 @@ button,
 .tk-hinweis {
   color: var(--tk-leise);
 }
+.tk-verb small {
+  color: var(--tk-leise);
+}
+.tk-verb small.tk-standard {
+  color: var(--tk-teal);
+  border: 1px solid var(--tk-teal);
+  padding: 0 0.35rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* WLAN-Adresse und Suche */
+.tk-wlan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.6rem;
+  margin-top: 0.2rem;
+  border-top: 1px solid var(--tk-rand);
+}
+.tk-wlan-zeile {
+  display: flex;
+  gap: 0.4rem;
+}
+.tk-wlan-zeile input {
+  min-width: 0;
+  flex: 1;
+  font-family: ui-monospace, monospace;
+}
+.tk-wlan .btn {
+  white-space: nowrap;
+}
+.tk-suchen {
+  align-self: flex-start;
+}
+.tk-treffer-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.tk-treffer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--tk-grund);
+  border: 1px solid var(--tk-rand);
+  color: inherit;
+  text-align: left;
+}
+.tk-treffer:hover,
+.tk-treffer.aktiv {
+  border-color: var(--tk-blau);
+}
+.tk-treffer .tk-chip {
+  color: var(--tk-blau);
+}
+.tk-t-name {
+  font-weight: 600;
+}
+.tk-t-info {
+  color: var(--tk-leise);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+.tk-treffer i {
+  margin-left: auto;
+  color: var(--tk-teal);
+}
 
 /* Werkzeug-Bereich */
 .tk-wkopf {

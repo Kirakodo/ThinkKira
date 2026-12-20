@@ -10,7 +10,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 in Arbeit (Phase 2 von 8).** Werkzeuge sind eingebunden. Zentrales Verbinden, Update ohne Kabel und Android-Bluetooth folgen. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 in Arbeit (Phase 3 von 8).** Werkzeuge und Verbinden (WLAN, Bluetooth, USB) sind drin. Update ohne Kabel folgt. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## Inhalt
 
@@ -30,6 +30,7 @@
 - **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
 - **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
+- **Verbinden:** WLAN ist Standard, Geräte im eigenen Netz werden gefunden. Dazu Bluetooth (PC und Android) und USB (PC).
 - **Deutsch und Englisch** (oben rechts umschalten).
 
 Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.de. Neues Firmware-Release = Programm automatisch aktuell.
@@ -38,7 +39,7 @@ Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.
 |---|---|---|
 | Firmware aufspielen (USB) | ja | nein |
 | Konfigurator, Designer, Karte | ja | ja |
-| Verbindung | WLAN, Bluetooth, USB | WLAN (Bluetooth folgt) |
+| Verbindung | WLAN, Bluetooth, USB | WLAN, Bluetooth |
 
 ## Download
 
@@ -61,8 +62,9 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 <p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware aufspielen" width="48%"> <img src="docs/bilder/pc-designer.png" alt="Designer" width="48%"></p>
 
 1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
-2. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**.
-3. Im Werkzeug oben **USB**, **Bluetooth** oder **WLAN** wählen und das Gerät verbinden.
+2. **WLAN (Standard):** rechts unter „Verbindung“ **Im Netz suchen** und das Gerät antippen, oder die Adresse eintragen.
+3. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**.
+4. Im Werkzeug oben **WLAN**, **Bluetooth** oder **USB** wählen und verbinden.
 
 Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
@@ -80,6 +82,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Neues Design „Platine“ (dunkel, Elektro-Blau), Logo, Menü unten wie in den anderen Apps.
 - Firmware, Konfigurator, Designer und Karte aus den Firmware-Releases eingebunden (M5, SX, GAT).
 - Deutsch und Englisch.
+- Verbinden: WLAN als Standard mit Gerätesuche im Netz, Bluetooth auch in der Android-App, USB am PC.
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler

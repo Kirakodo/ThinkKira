@@ -2,7 +2,10 @@
   "appId": "de.devsven.thinkkira",
   "appName": "ThinkKira",
   "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  },
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
+    "CapacitorHttp": { "enabled": false }
   }
 }

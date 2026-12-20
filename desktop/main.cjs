@@ -89,6 +89,51 @@ async function hole(url) {
   return r;
 }
 ipcMain.handle("tk-json", async (_e, url) => (await hole(url)).json());
+
+// ---------- WLAN ----------
+// Geräte im Netz: nur http:// zu privaten Adressen oder *.local (Meshtastic-HTTP-API der Geräte).
+// Läuft über das Hauptprogramm, damit Chromium die Anfragen an das lokale Netz nicht sperrt.
+const PRIVAT = /^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|169\.254\.\d+\.\d+|[a-z0-9-]+\.local)$/i;
+function lanErlaubt(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" && PRIVAT.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+ipcMain.handle("tk-lan", async (_e, { url, method, headers, body, zeit }) => {
+  if (!lanErlaubt(url)) throw new Error("Adresse nicht erlaubt");
+  const r = await net.fetch(url, { method: method || "GET", headers: headers || {}, body: body ?? undefined, signal: AbortSignal.timeout(Math.min(zeit || 30000, 60000)) });
+  return { status: r.status, headers: Object.fromEntries(r.headers), body: method === "OPTIONS" || method === "HEAD" ? null : await r.arrayBuffer() };
+});
+
+// mDNS-Suche nach „_meshtastic._tcp“ (die ThinkKira-Firmware meldet tk_model und thinkkira-Version)
+ipcMain.handle("tk-suche", async (_e, dauer = 4000) => {
+  const mdns = require("multicast-dns")();
+  const geraete = new Map(); // Dienstname -> Eintrag
+  const adressen = new Map(); // Hostname -> IPv4
+  const fertig = new Promise((ok) => setTimeout(ok, Math.max(1500, Math.min(dauer, 15000))));
+  const txt = (daten) => Object.fromEntries((daten || []).map((b) => String(b).split("=")).map(([k, ...v]) => [k, v.join("=")]));
+  mdns.on("response", (antwort) => {
+    for (const r of [...antwort.answers, ...antwort.additionals]) {
+      if (r.type === "A") adressen.set(r.name, r.data);
+      if (r.type === "PTR" && r.name === "_meshtastic._tcp.local") geraete.set(r.data, geraete.get(r.data) || { name: r.data.split("._meshtastic")[0] });
+      if (r.type === "SRV" && r.name.endsWith("_meshtastic._tcp.local")) Object.assign(geraete.get(r.name) || geraete.set(r.name, { name: r.name.split("._meshtastic")[0] }).get(r.name), { ziel: r.data.target, port: r.data.port });
+      if (r.type === "TXT" && r.name.endsWith("_meshtastic._tcp.local")) {
+        const t = txt(r.data);
+        Object.assign(geraete.get(r.name) || geraete.set(r.name, { name: r.name.split("._meshtastic")[0] }).get(r.name), { model: t.tk_model || "", version: t.thinkkira || "", kurzname: t.shortname || "" });
+      }
+    }
+  });
+  const frage = () => mdns.query({ questions: [{ name: "_meshtastic._tcp.local", type: "PTR" }] });
+  frage();
+  const wieder = setInterval(frage, 1200);
+  await fertig;
+  clearInterval(wieder);
+  mdns.destroy();
+  return [...geraete.values()].map((g) => ({ ...g, host: adressen.get(g.ziel) || g.ziel || "" })).filter((g) => g.host);
+});
 ipcMain.handle("tk-datei", async (_e, url) => (await hole(url)).arrayBuffer());
 
 app.whenReady().then(fenster);

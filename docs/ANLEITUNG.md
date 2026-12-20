@@ -11,9 +11,10 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 ## Bedienen
 
 1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
-2. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer**, **Karte**.
-3. Im Werkzeug oben verbinden:
-   - **WLAN** (M5, SX): Adresse des Geräts eingeben (steht am Gerät unter Menü → WLAN & Web). Gerät und PC/Handy im selben Netz.
+2. **WLAN (Standard, M5 und SX):** rechts unter „Verbindung“ auf **Im Netz suchen** tippen und das Gerät antippen. Oder die Adresse eintragen (steht am Gerät unter Menü → WLAN & Web) und **Übernehmen**. Gerät und PC/Handy im selben WLAN.
+3. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer**, **Karte**.
+4. Im Werkzeug oben verbinden:
+   - **WLAN:** Adresse ist schon eingetragen, nur **WLAN** drücken.
    - **Bluetooth:** Gerät aus der Liste wählen. Am Handy einmal Bluetooth erlauben.
    - **USB** (nur PC): Gerät per USB-C anschließen, Anschluss wählen (meist „USB Serial“, „CP210x“ oder „nRF“).
 

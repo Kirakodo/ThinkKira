@@ -5,7 +5,9 @@ import { GERAETE, geraet } from "./geraete.js";
 import { proxyEinrichten, neuesteVersion } from "./quelle.js";
 import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
-import { zeigen, alleVerstecken } from "./werkzeuge.js";
+import { zeigen, alleVerstecken, alleSchliessen } from "./werkzeuge.js";
+import { geraeteSuchen, sucheMoeglich, wlanHost, wlanHostSetzen } from "./netz.js";
+import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { t, sprache, spracheSetzen } from "./sprache.js";
 
 const $ = (s) => document.querySelector(s);
@@ -57,13 +59,73 @@ function geraetKarte(g) {
   );
 }
 
-function startSeite() {
+// WLAN-Suche: null = noch nicht gesucht, "sucht", Array = Ergebnis, Error = Fehler
+let suche = null;
+
+function hostUebernehmen(host, g) {
+  if (wlanHostSetzen(host)) alleSchliessen();
+  if (g && g !== gewaehlt) waehle(g);
+  else startSeite();
+}
+
+async function suchen() {
+  suche = "sucht";
+  startSeite();
+  try {
+    suche = await geraeteSuchen(4000);
+  } catch (e) {
+    suche = e instanceof Error ? e : new Error(String(e));
+  }
+  if (seite === "start") startSeite();
+}
+
+function verbindungPanel() {
   const k = kann();
+  const wlanGeht = gewaehlt.verbindung.includes("wlan");
   const verb = (art) => {
     const geht = gewaehlt.verbindung.includes(art) && k[art];
-    const hinweis = !gewaehlt.verbindung.includes(art) ? "–" : !k[art] ? t("nurPC") : "";
-    return el("li", { class: geht ? "" : "aus" }, icon(art === "wlan" ? "fa-wifi" : art === "bluetooth" ? "fa-bluetooth-b" : "fa-usb"), ` ${t(art)} `, hinweis && el("small", {}, hinweis));
+    const hinweis = !gewaehlt.verbindung.includes(art) ? t("nichtBeim") : !k[art] ? t("nurPC") : art === "wlan" ? t("standard") : "";
+    return el("li", { class: geht ? "" : "aus" }, icon(art === "wlan" ? "fa-wifi" : art === "bluetooth" ? "fa-bluetooth-b" : "fa-usb"), ` ${t(art)} `, hinweis && el("small", { class: art === "wlan" && geht ? "tk-standard" : "" }, hinweis));
   };
+  const feld = el("input", { class: "form-control form-control-sm", type: "text", inputmode: "url", placeholder: "192.168.1.50", value: wlanHost(), "aria-label": t("adresse") });
+  const nehmen = () => hostUebernehmen(feld.value);
+  feld.addEventListener("keydown", (e) => e.key === "Enter" && nehmen());
+  const treffer = (d) => {
+    const g = GERAETE.find((x) => x.id === d.model);
+    const aktiv = d.host === wlanHost();
+    return el(
+      "button",
+      { type: "button", class: `tk-treffer${aktiv ? " aktiv" : ""}`, onclick: () => hostUebernehmen(d.host, g) },
+      el("span", { class: "tk-chip" }, g ? g.name.replace(/^ThinkKira\s*/i, "") || g.name : "?"),
+      el("span", { class: "tk-t-name" }, d.kurzname || d.name),
+      el("span", { class: "tk-t-info" }, [d.host, d.version].filter(Boolean).join(" · ")),
+      aktiv ? icon("fa-check") : null,
+    );
+  };
+  let ergebnis = null;
+  if (suche === "sucht") ergebnis = el("div", { class: "tk-hinweis" }, el("span", { class: "spinner-border spinner-border-sm me-2" }), t("sucht"));
+  else if (suche instanceof Error) ergebnis = el("div", { class: "tk-hinweis text-danger" }, `${t("sucheFehler")} ${suche.message}`);
+  else if (Array.isArray(suche)) ergebnis = suche.length ? el("div", { class: "tk-treffer-liste" }, suche.map(treffer)) : el("div", { class: "tk-hinweis" }, t("nichtsGefunden"));
+  return el(
+    "div",
+    { class: "tk-panel" },
+    el("div", { class: "tk-label" }, t("verbindungen").toUpperCase()),
+    el("ul", { class: "tk-verb" }, ["wlan", "bluetooth", "usb"].map(verb)),
+    wlanGeht
+      ? el(
+          "div",
+          { class: "tk-wlan" },
+          el("label", { class: "tk-label" }, t("adresse")),
+          el("div", { class: "tk-wlan-zeile" }, feld, el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: nehmen }, t("uebernehmen"))),
+          sucheMoeglich() ? el("button", { type: "button", class: "btn btn-sm btn-outline-info tk-suchen", disabled: suche === "sucht", onclick: suchen }, icon("fa-magnifying-glass"), ` ${t("suchen")}`) : null,
+          ergebnis,
+        )
+      : null,
+    el("small", { class: "tk-hinweis" }, t(wlanGeht ? "verbindenHinweis" : "verbindenHinweisGat")),
+  );
+}
+
+function startSeite() {
   const kachel = (art, ic, beschr) =>
     el("button", { type: "button", class: "tk-kachel", onclick: () => oeffne(art) }, icon(ic), el("span", { class: "tk-k-titel" }, t(art === "loader" ? "firmware" : art)), el("span", { class: "tk-k-text" }, t(beschr)));
   $("#tk-start").replaceChildren(
@@ -89,7 +151,7 @@ function startSeite() {
         "aside",
         { class: "tk-status" },
         el("div", { class: "tk-panel" }, el("div", { class: "tk-label" }, t("status").toUpperCase()), el("div", {}, `${t("gewaehlt")}: `, el("b", {}, gewaehlt.name)), el("div", {}, `${t("neueste")}: `, versionen[gewaehlt.id] ?? t("laedt")), el("div", {}, `${t("plattform")}: ${plattformName()}`)),
-        el("div", { class: "tk-panel" }, el("div", { class: "tk-label" }, t("verbindungen").toUpperCase()), el("ul", { class: "tk-verb" }, ["wlan", "bluetooth", "usb"].map(verb)), el("small", { class: "tk-hinweis" }, t("verbindenHinweis"))),
+        verbindungPanel(),
       ),
     ),
   );
@@ -123,8 +185,9 @@ function oeffne(art) {
   window.scrollTo(0, 0);
 }
 
-function start() {
+async function start() {
   proxyEinrichten();
+  await bleBrueckeEinrichten().catch((e) => console.warn("Bluetooth-Brücke:", e));
   waehlerEinrichten();
   document.documentElement.lang = sprache();
   $("#tk-version").textContent = `v${__TK_VERSION__}`;
