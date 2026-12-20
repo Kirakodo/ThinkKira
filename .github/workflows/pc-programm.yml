@@ -34,6 +34,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
         with:
@@ -76,7 +77,11 @@ jobs:
       - name: Installer unsichtbar installieren, Programm starten, wieder entfernen
         shell: powershell
         run: |
-          $p = Start-Process ausgabe\thinkkira-setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          # Nicht -Wait: das wartet auch auf das Programm, das der Installer nach dem stillen Update startet
+          $p = Start-Process ausgabe\thinkkira-setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          $p.WaitForExit()
+          Start-Sleep -Seconds 3
+          Get-Process ThinkKira -ErrorAction SilentlyContinue | Stop-Process -Force
           if ($p.ExitCode -ne 0) { Write-Host "Installation fehlgeschlagen ($($p.ExitCode))"; exit 1 }
           $d = "$env:LOCALAPPDATA\Programs\ThinkKira"
           foreach ($f in 'ThinkKira.exe', 'unins000.exe', 'resources\app.asar') { if (-not (Test-Path "$d\$f")) { Write-Host "$f fehlt"; exit 1 } }

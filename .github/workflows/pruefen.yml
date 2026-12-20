@@ -76,7 +76,7 @@ jobs:
       - name: Still installieren und starten
         shell: pwsh
         run: |
-          Start-Process .\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $p = Start-Process .\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru; $p.WaitForExit(); Start-Sleep 3
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs","$env:ProgramFiles" -Recurse -Filter ThinkKira.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Error "ThinkKira.exe nach der Installation nicht gefunden"; exit 1 }
           Write-Host "Installiert: $($exe.FullName)"
