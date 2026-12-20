@@ -113,6 +113,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 - Neue Seite **Ortung**: Gerät auf der Karte, Entfernung und Richtung vom Handy, Piepen + Blinken (Firmware-Befehl `find`, ab M5 0.9.6, SX 0.8.4, GAT 0.9.8), Hinführen, Teilen. Menü jetzt: Start, Ortung, Karte, Gerät, Designer, Firmware.
 - App-Stil: Firmware-Seite mit Versions-Kacheln, ein Hauptknopf, Erklärung hinter „i“, „Mit Kabel“ als Liste (Anleitung im Werkzeug eingeklappt). Gerät als Kacheln (Handy) bzw. Liste links (PC), Designer mit fester Vorschau und Chips, Karte mit Suche über der Karte. Die Werkzeug-Teile wirken ab Firmware M5 0.9.6, SX 0.8.4, GAT 0.9.8.
+- Werkzeuge ohne eigenen Geräte-Kasten: Verbinden nur noch zentral, ohne Verbindung ein schmaler Hinweis mit „Verbinden“. Fix: „nur am PC“ auf der Firmware-Seite wird nicht mehr abgeschnitten.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler

@@ -208,6 +208,7 @@ function verbindenZeigen() {
 function kopfStatus() {
   const st = status();
   const b = $("#tk-kopfstatus");
+  document.body.dataset.verbunden = st.verbunden ? "1" : "0";
   if (!b) return;
   b.className = `tk-kopfstatus${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
   b.replaceChildren(icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"), el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")));
@@ -286,6 +287,10 @@ function oeffne(art) {
     // Flashen braucht den USB-Anschluss selbst: zentrale USB-Verbindung freigeben
     window.ThinkKiraHost?.freigeben();
   }
+  bereich.querySelector(".tk-nichtverb")?.remove();
+  // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
+  if (["config", "designer", "karte"].includes(art))
+    kopf.after(el("div", { class: "tk-nichtverb" }, icon("fa-link-slash"), el("span", {}, t("gNicht")), el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: verbindenZeigen }, icon("fa-link"), ` ${t("gVerbinden")}`)));
   bereich.querySelector(".tk-kabel")?.remove();
   bereich.classList.remove("tk-kabel-zu");
   if (art === "loader") {
