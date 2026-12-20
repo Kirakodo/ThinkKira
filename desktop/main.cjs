@@ -146,6 +146,48 @@ ipcMain.handle("tk-suche", async (_e, dauer = 4000) => {
   mdns.destroy();
   return [...geraete.values()].map((g) => ({ ...g, host: adressen.get(g.ziel) || g.ziel || "" })).filter((g) => g.host);
 });
+// Update ohne Internet am Gerät: Firmware aus GitHub laden und kurz im Heimnetz bereitstellen.
+// Das Gerät holt sie per http://<PC-Adresse>:<Port>/<zufall>/<name>.bin (Firmware prüft: nur private Adressen).
+let bereitstellung = null;
+function lanAdresse(geraet) {
+  const os = require("os");
+  const alle = Object.values(os.networkInterfaces())
+    .flat()
+    .filter((a) => a && a.family === "IPv4" && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address))
+    .map((a) => a.address);
+  const netz = /^(\d+\.\d+\.\d+)\./.exec(geraet || "")?.[1];
+  return alle.find((a) => netz && a.startsWith(netz + ".")) || alle[0] || null;
+}
+ipcMain.handle("tk-bereitstellen", async (_e, { quelle, name, geraet }) => {
+  if (!/^[a-z0-9._-]{1,60}\.bin$/i.test(name || "")) throw new Error("Dateiname ungültig");
+  const ip = lanAdresse(geraet);
+  if (!ip) throw new Error("Kein Heimnetz gefunden (PC nicht im WLAN/LAN?)");
+  const daten = Buffer.from(await (await hole(quelle)).arrayBuffer());
+  bereitstellung?.server.close();
+  const http = require("http");
+  const pfad = `/${require("crypto").randomBytes(8).toString("hex")}/${name}`;
+  const status = { abrufe: 0, fertig: 0 };
+  const server = http.createServer((q, r) => {
+    if (q.url !== pfad || !["GET", "HEAD"].includes(q.method)) {
+      r.writeHead(404);
+      return r.end();
+    }
+    r.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": daten.length });
+    if (q.method === "HEAD") return r.end();
+    status.abrufe++;
+    r.end(daten, () => status.fertig++);
+  });
+  await new Promise((ok, nein) => server.once("error", nein).listen(0, "0.0.0.0", ok));
+  const zeit = setTimeout(() => server.close(), 15 * 60 * 1000);
+  server.on("close", () => clearTimeout(zeit));
+  bereitstellung = { server, status };
+  return { url: `http://${ip}:${server.address().port}${pfad}`, groesse: daten.length };
+});
+ipcMain.handle("tk-bereitstellung", () => (bereitstellung ? { ...bereitstellung.status } : null));
+ipcMain.handle("tk-bereitstellen-ende", () => {
+  bereitstellung?.server.close();
+  bereitstellung = null;
+});
 ipcMain.handle("tk-datei", async (_e, url) => (await hole(url)).arrayBuffer());
 
 app.whenReady().then(fenster);

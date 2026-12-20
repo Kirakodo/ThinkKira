@@ -10,7 +10,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 (Phase 4 von 8 fertig).** Werkzeuge, Verbinden (WLAN, Bluetooth, USB) und Update ohne Kabel sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: v0.1 (Phase 5 von 8 fertig).** Werkzeuge, Verbinden (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## Inhalt
 
@@ -70,7 +70,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 3. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer** oder **Karte**.
 4. Im Werkzeug oben **WLAN**, **Bluetooth** oder **USB** wählen und verbinden.
 
-**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → verbinden → **Nach Update suchen** → **Update installieren**.
+**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → verbinden → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
 
 <p align="center"><img src="docs/bilder/pc-update.png" alt="Update ohne Kabel" width="80%"></p>
 
@@ -93,6 +93,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Verbinden: WLAN als Standard mit Gerätesuche im Netz, Bluetooth auch in der Android-App, USB am PC.
 - Update ohne Kabel: M5/SX per WLAN/Bluetooth/USB, GAT per Bluetooth (Android). Bluetooth-Kopplung mit PIN am PC.
 - Fix: Menüleiste unten wird von der Karte nicht mehr verdeckt (Android).
+- Update ohne Internet am Gerät: Programm lädt die Firmware und gibt sie im WLAN weiter (braucht M5/SX-Firmware ab dem nächsten Release).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 
 ## Für Entwickler

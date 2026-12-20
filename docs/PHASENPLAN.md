@@ -1,6 +1,6 @@
 # ThinkKira – Phasenplan
 
-Stand: 20.12.2026. Status: **Phase 4 fertig (main), wartet auf Svens OK für Phase 5.**
+Stand: 20.12.2026. Status: **Phase 5 fertig (Programm auf main, Firmware auf main, Firmware-Release wartet auf „0.X.Y raus“).**
 
 | Phase | Titel | Inhalt | Status |
 |---|---|---|---|
@@ -8,7 +8,7 @@ Stand: 20.12.2026. Status: **Phase 4 fertig (main), wartet auf Svens OK für Pha
 | 2 | Werkzeuge einbinden | Loader, Konfigurator, Designer, Karte aus den Releases von M5/SX/GAT; firmware.php im Programm nachgebaut | fertig |
 | 3 | Verbinden | WLAN (Standard, Suche per mDNS), Bluetooth (PC + Android), USB (PC) zentral im Programm | fertig (Test am echten Gerät offen) |
 | 4 | Update ohne Kabel | M5/SX per Befehl `upd|go` über WLAN/Bluetooth, GAT per Bluetooth-DFU | fertig (Test am echten Gerät offen) |
-| 5 | Firmware anpassen | wo nötig, z. B. Update über WLAN ohne Internet am Gerät | offen |
+| 5 | Firmware anpassen | Update über WLAN ohne Internet am Gerät (`upd|lan|…`) | fertig (Firmware-Release offen) |
 | 6 | Design + Sprache | Design C fertig, alle Texte DE/EN | offen (Grundlage steht) |
 | 7 | Prüfen | Actions: EXE installieren/starten, APK im Emulator, Push nach Svens Ja | offen |
 | 8 | README | Logo, echte Screenshots PC + Handy, Sprunglinks | offen (Grundlage steht) |
@@ -41,4 +41,11 @@ Stand: 20.12.2026. Status: **Phase 4 fertig (main), wartet auf Svens OK für Pha
 - PC: Bluetooth-Kopplung mit PIN (Electron `setBluetoothPairingHandler`, Abfrage in der Oberfläche).
 - Getestet: PC-Programm mit nachgebautem Gerät (Meshtastic-HTTP + Port 287): verbinden, `upd`, `upd|check`, `upd|go` mit richtigen Anzeigen. GAT-DFU und Android nur gebaut, nicht am Gerät getestet.
 - Für Phase 5: Update ohne Internet am Gerät (Programm schickt die .bin selbst) braucht eine Firmware-Änderung.
+
+### Phase 5
+- Firmware M5 + SX (main, noch kein Release): Befehl `upd|lan|http://<IP>:<Port>/….bin`, nur private IPv4-Adressen und `.bin`. M5: Updater erlaubt http im Heimnetz und heißt jetzt `tk-updater-2` (einmal über den Loader installieren, sonst Meldung „Updater zu alt“). SX lädt direkt in die freie Partition.
+- Programm: Knopf **Ohne Internet**. PC (`tk-bereitstellen`) bzw. Android (`TkNetz.bereitstellen`) laden die Firmware aus GitHub und stellen sie 15 Minuten unter einer Zufallsadresse im Heimnetz bereit.
+- Windows fragt beim ersten Mal nach der Firewall-Freigabe für ThinkKira („Zulassen“ wählen).
+- Getestet: PC-Programm mit nachgebautem Gerät: echte thinkkira-m5.bin (2,2 MB) aus GitHub geladen, bereitgestellt und vom „Gerät“ abgeholt.
+- Nebenbei: Menüleiste unten wurde auf Android von der Karte verdeckt → behoben.
 

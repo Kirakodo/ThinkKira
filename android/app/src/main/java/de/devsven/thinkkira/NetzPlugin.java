@@ -12,7 +12,19 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Collections;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -116,5 +128,145 @@ public class NetzPlugin extends Plugin {
     private static String txt(Map<String, byte[]> a, String k) {
         byte[] v = a == null ? null : a.get(k);
         return v == null ? "" : new String(v, StandardCharsets.UTF_8);
+    }
+
+    // ---------- Update ohne Internet am Gerät ----------
+    // Firmware aus GitHub laden und kurz im WLAN bereitstellen: http://<Handy-IP>:<Port>/<zufall>/<name>.bin
+    private ServerSocket server;
+    private volatile int abrufe = 0, fertig = 0;
+
+    @PluginMethod
+    public void bereitstellen(PluginCall call) {
+        final String quelle = call.getString("quelle", "");
+        final String name = call.getString("name", "");
+        final String geraet = call.getString("geraet", "");
+        if (!quelle.startsWith("https://github.com/Kirakodo/") || !name.matches("[A-Za-z0-9._-]{1,60}\\.bin")) {
+            call.reject("Adresse ungültig");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                String ip = lanAdresse(geraet);
+                if (ip == null) throw new Exception("Kein WLAN gefunden");
+                final byte[] daten = lade(quelle);
+                ende();
+                byte[] zufall = new byte[8];
+                new SecureRandom().nextBytes(zufall);
+                StringBuilder sb = new StringBuilder("/");
+                for (byte b : zufall) sb.append(String.format("%02x", b));
+                final String pfad = sb.append('/').append(name).toString();
+                final ServerSocket ss = new ServerSocket(0);
+                server = ss;
+                abrufe = 0;
+                fertig = 0;
+                Thread t = new Thread(() -> dienen(ss, pfad, daten));
+                t.setDaemon(true);
+                t.start();
+                new Handler(Looper.getMainLooper()).postDelayed(() -> { if (server == ss) ende(); }, 15 * 60 * 1000);
+                JSObject r = new JSObject();
+                r.put("url", "http://" + ip + ":" + ss.getLocalPort() + pfad);
+                r.put("groesse", daten.length);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void bereitstellung(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("abrufe", abrufe);
+        r.put("fertig", fertig);
+        r.put("aktiv", server != null);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void bereitstellenEnde(PluginCall call) {
+        ende();
+        call.resolve();
+    }
+
+    private synchronized void ende() {
+        try {
+            if (server != null) server.close();
+        } catch (Exception ignored) {}
+        server = null;
+    }
+
+    private static byte[] lade(String adresse) throws Exception {
+        URL url = new URL(adresse);
+        for (int i = 0; i < 6; i++) {
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("User-Agent", "ThinkKira-Android");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                url = new URL(url, c.getHeaderField("Location"));
+                if (!"https".equals(url.getProtocol())) throw new Exception("Weiterleitung ungültig");
+                c.disconnect();
+                continue;
+            }
+            if (code != 200) throw new Exception("Download fehlgeschlagen (" + code + ")");
+            try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] puffer = new byte[16384];
+                int n;
+                while ((n = in.read(puffer)) > 0) out.write(puffer, 0, n);
+                return out.toByteArray();
+            }
+        }
+        throw new Exception("Zu viele Weiterleitungen");
+    }
+
+    private void dienen(ServerSocket ss, String pfad, byte[] daten) {
+        while (!ss.isClosed()) {
+            try (Socket s = ss.accept()) {
+                s.setSoTimeout(30000);
+                InputStream in = s.getInputStream();
+                StringBuilder kopf = new StringBuilder();
+                int b;
+                while ((b = in.read()) >= 0 && kopf.length() < 4096) {
+                    kopf.append((char) b);
+                    if (kopf.length() >= 4 && kopf.substring(kopf.length() - 4).equals("\r\n\r\n")) break;
+                }
+                String[] zeile = kopf.toString().split("\r\n", 2)[0].split(" ");
+                OutputStream out = s.getOutputStream();
+                boolean head = zeile.length > 1 && zeile[0].equals("HEAD");
+                if (zeile.length < 2 || !(head || zeile[0].equals("GET")) || !zeile[1].equals(pfad)) {
+                    out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                    continue;
+                }
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: " + daten.length
+                        + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                if (!head) {
+                    abrufe++;
+                    out.write(daten);
+                    out.flush();
+                    fertig++;
+                }
+            } catch (Exception ignored) {
+                // nächste Anfrage (Gerät versucht es bis zu dreimal)
+            }
+        }
+    }
+
+    // Eigene IPv4 im WLAN, möglichst im selben /24-Netz wie das Gerät
+    private static String lanAdresse(String geraet) throws Exception {
+        String netz = null;
+        if (geraet != null && geraet.matches("\\d+\\.\\d+\\.\\d+\\.\\d+.*")) netz = geraet.substring(0, geraet.lastIndexOf('.', geraet.indexOf(':') > 0 ? geraet.indexOf(':') : geraet.length()) + 1);
+        String erste = null;
+        for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            if (!ni.isUp() || ni.isLoopback()) continue;
+            for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
+                String ip = a.getHostAddress();
+                if (netz != null && ip.startsWith(netz)) return ip;
+                if (erste == null) erste = ip;
+            }
+        }
+        return erste;
     }
 }

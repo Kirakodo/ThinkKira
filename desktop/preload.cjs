@@ -11,4 +11,8 @@ contextBridge.exposeInMainWorld("thinkkira", {
   // WLAN: Geräte im Netz suchen (mDNS) und HTTP-Anfragen an Geräte im lokalen Netz
   sucheGeraete: (dauer) => ipcRenderer.invoke("tk-suche", dauer),
   lan: (anfrage) => ipcRenderer.invoke("tk-lan", anfrage),
+  // Update ohne Internet: Firmware im Heimnetz bereitstellen
+  bereitstellen: (a) => ipcRenderer.invoke("tk-bereitstellen", a),
+  bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),
+  bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
 });

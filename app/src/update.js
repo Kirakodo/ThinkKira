@@ -21,6 +21,12 @@ const icon = (n) => el("i", { class: `${/fa-(bluetooth|usb)/.test(n) ? "fa-brand
 const setze = (box, ...k) => box.replaceChildren(...k.filter(Boolean));
 const vNorm = (v) => (v ? "v" + String(v).replace(/^v/, "") : "");
 
+// Firmware im Heimnetz bereitstellen (PC: Hauptprogramm, Android: Plugin TkNetz) – für Geräte ohne Internet
+const netzPlugin = () => window.Capacitor?.Plugins?.TkNetz;
+const kannBereitstellen = () => !!window.thinkkira?.bereitstellen || (istAndroid() && !!netzPlugin());
+const bereitstellen = (a) => (window.thinkkira?.bereitstellen ? window.thinkkira.bereitstellen(a) : netzPlugin().bereitstellen(a));
+const bereitstellung = () => (window.thinkkira?.bereitstellung ? window.thinkkira.bereitstellung() : netzPlugin().bereitstellung());
+
 const bereiche = new Map(); // Gerät -> Element (bleibt beim Seitenwechsel erhalten)
 
 export function updateBereich(g, neueste) {
@@ -60,12 +66,48 @@ function espBereich(g) {
     setze(aktionen,
       knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-outline-primary"),
       verfuegbar ? knopf(t("uInstallieren"), "fa-download", () => senden("upd|go")) : null,
+      kannBereitstellen() ? knopf(t("uOhneInternet"), "fa-house-signal", ohneInternet, "btn-outline-info") : null,
       knopf(t("uTrennen"), "fa-plug-circle-xmark", trennen, "btn-outline-secondary"),
     );
 
+  let lanLaeuft = false;
+  let beobachter = null;
+  async function ohneInternet() {
+    if (!link?.connected) return verbindenKnoepfe();
+    if (!confirm(t("uSicher"))) return;
+    setze(aktionen);
+    zeig(t("uLaedt"), "laeuft");
+    try {
+      const name = g.dateien.update;
+      const b = await bereitstellen({ quelle: `https://github.com/${g.repo}/releases/latest/download/${name}`, name, geraet: wlanHost() });
+      lanLaeuft = true;
+      zeig(t("uLanSende"), "laeuft");
+      link.send(`upd|lan|${b.url}`);
+      clearInterval(beobachter);
+      beobachter = setInterval(async () => {
+        const st = await bereitstellung().catch(() => null);
+        if (!st) return;
+        if (st.fertig > 0) {
+          clearInterval(beobachter);
+          zeig(t("uLanFertig"), "gut");
+        } else if (st.abrufe > 0) zeig(t("uLanHolt"), "laeuft");
+      }, 2000);
+      setTimeout(() => clearInterval(beobachter), 15 * 60 * 1000);
+    } catch (e) {
+      zeig(`${t("uFehler")} ${e?.message || e}`, "schlecht");
+      updateKnoepfe(false);
+    }
+  }
+
   function antwort(text) {
     if (!text.startsWith("u|")) return;
-    const [, zustand, version, neu, fehler] = text.split("|");
+    const [, zustand, version, neu, ...rest] = text.split("|");
+    let fehler = rest.join("|");
+    if (lanLaeuft && zustand === "err") {
+      lanLaeuft = false;
+      clearInterval(beobachter);
+      if (/upd\|check oder upd\|go/.test(fehler)) fehler = t("uLanAlt");
+    }
     geraetVersion = vNorm(version);
     if (neu) letzte = vNorm(neu);
     infoZeigen();
@@ -74,7 +116,7 @@ function espBereich(g) {
       checking: [t("uSucht"), "laeuft"],
       none: [t("uAktuell"), "gut"],
       available: [t("uVerfuegbar"), "hinweis"],
-      start: [t("uStartet"), "laeuft"],
+      start: [lanLaeuft ? t("uLanStart") : t("uStartet"), "laeuft"],
       error: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
       err: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
     }[zustand] || [text, ""];
@@ -94,7 +136,7 @@ function espBereich(g) {
           zeig(t("uVerbunden"), "gut");
           link.send("upd");
         } else if (!/verbinde/.test(txt)) {
-          if (!status.textContent.startsWith(t("uStartet"))) zeig(t("uNichtVerbunden"));
+          if (!status.classList.contains("laeuft")) zeig(t("uNichtVerbunden"));
           verbindenKnoepfe();
         }
       });
