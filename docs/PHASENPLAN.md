@@ -71,10 +71,10 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 1 | Ortung: Seite + Firmware-Befehl `find` (Piepen/Blinken) | fertig |
-| 2 | Menü (6 Punkte) + Firmware-Seite im App-Stil | offen |
-| 3 | Gerät (Konfigurator) im App-Stil (Firmware-Repos) | offen |
-| 4 | Designer + Karte im App-Stil (Firmware-Repos) | offen |
-| 5 | Prüfen, README, Push, Firmware-Release nach Svens „raus“ | offen |
+| 2 | Menü (6 Punkte) + Firmware-Seite im App-Stil | fertig |
+| 3 | Gerät (Konfigurator) im App-Stil (Firmware-Repos) | fertig |
+| 4 | Designer + Karte im App-Stil (Firmware-Repos) | fertig |
+| 5 | Prüfen, README, Push, Firmware-Release nach Svens „raus“ | wartet auf „raus“ |
 
 ### Phase 1
 - `app/src/ortung.js`: Leaflet-Karte (OpenStreetMap), Gerät + eigener Standort (Geolocation), Entfernung, Richtung, Pfeil. Position aus `pos` (M5/GAT), sonst Meshtastic-Position des eigenen Knotens (SX). Letzte Position je Gerät in `tk-ort-<id>`.
@@ -82,3 +82,9 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Firmware (main, noch kein Release): M5 piept + blinkt + Hinweis, SX Hinweis + LED (kein Summer), GAT lauter Ton + LED + „Gesucht!“. Taste am Gerät beendet.
 - Android: Standort-Berechtigung für alle Versionen.
 - Getestet mit nachgebautem Gerät: M5-Art (pos + find) und SX-Art (nur Meshtastic-Position, alte Firmware ohne find → Hinweis).
+
+### Phase 2–4
+- Programm: Firmware-Seite mit Versions-Kacheln, Hauptknopf, „i“ für Erklärung, „Mit Kabel“-Liste klappt den Loader auf (`tk-kabel`, Android nur Hinweis „nur am PC“).
+- Firmware-Repos (main): `devicebar.js` hat `appSeiten()` (Konfigurator: Kacheln/Liste) und `appTeile()` (Designer: Chips, feste Vorschau); Loader klappt Anleitung ein; Karte bekommt Klasse `tk-a-karte`. Alles nur, wenn `window.ThinkKiraHost` da ist (devsven.de unverändert). Aussehen kommt aus `app/src/style.css`.
+- Wirkt im Programm erst nach Firmware-Release (M5 0.9.6, SX 0.8.4, GAT 0.9.8).
+- Getestet mit nachgebautem Gerät und lokal gebauten Werkzeugen (Handy 412 px, PC 1280 px).

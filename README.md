@@ -81,6 +81,12 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/pc-update.png" alt="Update ohne Kabel" width="80%"></p>
 
+**App-Stil:** Firmware mit Versions-Kacheln und einem Hauptknopf, „Mit Kabel“ als Liste. Gerät (Konfigurator) als Kacheln am Handy, als Liste links am PC. Designer mit fester Vorschau und Bereichen als Chips. Karte groß mit Suche darüber.
+
+<p align="center"><img src="docs/bilder/handy-firmware-app.png" alt="Firmware im App-Stil" width="30%"> <img src="docs/bilder/handy-geraet-kacheln.png" alt="Gerät als Kacheln" width="30%"> <img src="docs/bilder/handy-designer-app.png" alt="Designer mit fester Vorschau" width="30%"></p>
+
+<p align="center"><img src="docs/bilder/pc-geraet-liste.png" alt="Gerät am PC: Liste links" width="80%"></p>
+
 Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
 ## Geräte
@@ -106,6 +112,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Alle Texte des Programms auf Deutsch und Englisch (auch Bluetooth-Kopplung und GAT-Update).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 - Neue Seite **Ortung**: Gerät auf der Karte, Entfernung und Richtung vom Handy, Piepen + Blinken (Firmware-Befehl `find`, ab M5 0.9.6, SX 0.8.4, GAT 0.9.8), Hinführen, Teilen. Menü jetzt: Start, Ortung, Karte, Gerät, Designer, Firmware.
+- App-Stil: Firmware-Seite mit Versions-Kacheln, ein Hauptknopf, Erklärung hinter „i“, „Mit Kabel“ als Liste (Anleitung im Werkzeug eingeklappt). Gerät als Kacheln (Handy) bzw. Liste links (PC), Designer mit fester Vorschau und Chips, Karte mit Suche über der Karte. Die Werkzeug-Teile wirken ab Firmware M5 0.9.6, SX 0.8.4, GAT 0.9.8.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
