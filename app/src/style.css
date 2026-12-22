@@ -1275,3 +1275,51 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 .tk-fa-knopf {
   white-space: nowrap;
 }
+
+/* Firmware → Mit Kabel: jede Zeile zeigt nur ihre Teile des Loaders (data-kabel am Werkzeug-Kasten) */
+.tk-kabel .tk-werkzeug {
+  padding: 0.8rem;
+  border-top: 1px solid var(--tk-rand);
+  background: var(--tk-grund);
+}
+.tk-werkzeug[data-kabel] .tk-hilfe,
+.tk-werkzeug[data-kabel] .tk-loader > p.text-muted {
+  display: none;
+}
+/* Neu aufspielen: immer die neueste, keine Auswahl; Installieren + Auslesen */
+.tk-werkzeug[data-kabel="neu"] label[for$="-src"],
+.tk-werkzeug[data-kabel="neu"] select[id$="-src"],
+.tk-werkzeug[data-kabel="neu"] .form-text.mb-2,
+.tk-werkzeug[data-kabel="neu"] button:has(> .fa-save),
+.tk-werkzeug[data-kabel="neu"] button:has(> .fa-upload),
+.tk-werkzeug[data-kabel="neu"] button:has(> .fa-terminal) {
+  display: none !important;
+}
+/* Ältere Version: Auswahl + Installieren */
+.tk-werkzeug[data-kabel="alt"] button:has(> .fa-save),
+.tk-werkzeug[data-kabel="alt"] button:has(> .fa-upload),
+.tk-werkzeug[data-kabel="alt"] button:has(> .fa-terminal) {
+  display: none !important;
+}
+/* Sicherung: nur Backup erstellen / zurückspielen (+ Auslesen, Log) */
+.tk-werkzeug[data-kabel="sicher"] label[for$="-src"],
+.tk-werkzeug[data-kabel="sicher"] select[id$="-src"],
+.tk-werkzeug[data-kabel="sicher"] .form-text.mb-2,
+.tk-werkzeug[data-kabel="sicher"] .form-check:has(input[id$="erase"]),
+.tk-werkzeug[data-kabel="sicher"] div:has(> input[type="file"][accept*=".zip"]),
+.tk-werkzeug[data-kabel="sicher"] button:has(> .fa-download) {
+  display: none !important;
+}
+.tk-kabel-schritt {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-bottom: 0.6rem;
+  color: var(--tk-teal);
+  font-size: 0.9rem;
+}
+.tk-werkzeug[data-kabel="sicher"] label[for$="-lang"],
+.tk-werkzeug[data-kabel="sicher"] div:has(> select[id$="-lang"]),
+.tk-werkzeug[data-kabel="sicher"] div:has(> select[id$="-lang"]) + .form-text {
+  display: none !important;
+}

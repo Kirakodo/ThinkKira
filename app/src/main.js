@@ -347,28 +347,46 @@ function oeffne(art) {
   // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
   if (["config", "designer", "karte"].includes(art))
     kopf.after(el("div", { class: "tk-nichtverb" }, icon("fa-link-slash"), el("span", {}, t("gNicht")), el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: verbindenZeigen }, icon("fa-link"), ` ${t("gVerbinden")}`)));
+  // Werkzeug-Kästen, die unter einer „Mit Kabel“-Zeile hängen, zurück in den Bereich (sonst gehen sie mit der Liste weg)
+  bereich.querySelectorAll(".tk-kabel .tk-werkzeug").forEach((b) => (delete b.dataset.kabel, b.querySelector(".tk-kabel-schritt")?.remove(), bereich.append(b)));
   bereich.querySelector(".tk-kabel")?.remove();
   bereich.classList.remove("tk-kabel-zu");
   if (art === "loader") {
     const pc = kann().usb;
-    const offen = false; // immer zu: offen gibt USB frei (Gerät bleibt sonst verbunden)
-    bereich.classList.toggle("tk-kabel-zu", !offen);
-    const zeile = (ic, titel, text) =>
+    bereich.classList.add("tk-kabel-zu"); // immer zu: offen gibt USB frei (Gerät bleibt sonst verbunden)
+    // Jede Zeile klappt nur ihren eigenen Bereich direkt darunter auf, mit den Aktionen dazu (CSS: data-kabel)
+    const aufklappen = (teil, zeileEl) => {
+      const box = bereich.querySelector(".tk-werkzeug:not([hidden])");
+      const offen = box?.dataset.kabel === teil;
+      bereich.querySelectorAll(".tk-zeile").forEach((z) => z.setAttribute("aria-expanded", "false"));
+      if (!box) return;
+      box.querySelector(".tk-kabel-schritt")?.remove();
+      if (offen) {
+        delete box.dataset.kabel;
+        bereich.classList.add("tk-kabel-zu");
+        bereich.append(box);
+        usbZurueck();
+        return;
+      }
+      // Aufspielen mit Kabel braucht den USB-Anschluss selbst: nur dann kurz freigeben, zu = wieder verbinden
+      usbFreigeben();
+      box.dataset.kabel = teil;
+      bereich.classList.remove("tk-kabel-zu");
+      zeileEl.setAttribute("aria-expanded", "true");
+      zeileEl.after(box);
+      box.prepend(el("div", { class: "tk-kabel-schritt" }, icon("fa-circle-info"), el("span", {}, t({ neu: "kabelSchrittNeu", alt: "kabelSchrittAlt", sicher: "kabelSchrittSicher" }[teil]))));
+      quelleWaehlen(box, teil);
+      requestAnimationFrame(() => zeileEl.scrollIntoView({ behavior: "smooth", block: "start" }));
+    };
+    const zeile = (ic, titel, text, teil) =>
       el(
         "button",
         {
           type: "button",
           class: "tk-zeile",
           disabled: !pc,
-          "aria-expanded": String(offen),
-          onclick: () => {
-            const auf = bereich.classList.toggle("tk-kabel-zu") === false;
-            // Aufspielen mit Kabel braucht den USB-Anschluss selbst: nur dann kurz freigeben, zu = wieder verbinden
-            if (auf) usbFreigeben();
-            else usbZurueck();
-            bereich.querySelectorAll(".tk-zeile").forEach((z) => z.setAttribute("aria-expanded", String(auf)));
-            if (auf) bereich.querySelector(".tk-werkzeug:not([hidden])")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          },
+          "aria-expanded": "false",
+          onclick: (e) => aufklappen(teil, e.currentTarget),
         },
         icon(ic),
         el("span", { class: "tk-z-text" }, el("b", {}, t(titel)), el("small", {}, t(text))),
@@ -379,7 +397,7 @@ function oeffne(art) {
         "div",
         { class: "tk-kabel" },
         el("div", { class: "tk-label" }, t("kabelTitel").toUpperCase()),
-        el("div", { class: "tk-liste" }, zeile("fa-microchip", "kabelNeu", "kabelNeuText"), zeile("fa-clock-rotate-left", "kabelAlt", "kabelAltText"), zeile("fa-floppy-disk", "kabelSicher", "kabelSicherText")),
+        el("div", { class: "tk-liste" }, zeile("fa-microchip", "kabelNeu", "kabelNeuText", "neu"), zeile("fa-clock-rotate-left", "kabelAlt", "kabelAltText", "alt"), zeile("fa-floppy-disk", "kabelSicher", "kabelSicherText", "sicher")),
       ),
     );
     if (!pc) {
@@ -390,6 +408,18 @@ function oeffne(art) {
   }
   if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
+}
+
+// „Neu aufspielen“ = neueste Version, „Ältere Version“ = erste ältere aus der Liste (Liste lädt evtl. noch)
+function quelleWaehlen(box, teil, versuch = 0) {
+  const s = box.querySelector('select[id$="-src"]');
+  if (!s || teil === "sicher") return;
+  const opt = teil === "neu" ? s.options[0] : s.querySelector("optgroup option");
+  if (!opt) return void (versuch < 10 && setTimeout(() => box.dataset.kabel === teil && quelleWaehlen(box, teil, versuch + 1), 800));
+  if (s.value !== opt.value) {
+    s.value = opt.value;
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 }
 
 async function start() {
