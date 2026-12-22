@@ -192,12 +192,48 @@ ipcMain.handle("tk-bereitstellen-ende", () => {
 // Der Installer startet ThinkKira danach wieder (thinkkira-setup.iss, [Run] mit WizardSilent).
 const programmArt = () => (process.platform !== "win32" || !app.isPackaged ? "dev" : process.env.PORTABLE_EXECUTABLE_FILE ? "portable" : "installiert");
 ipcMain.handle("tk-programm", () => ({ art: programmArt(), version: app.getVersion() }));
-ipcMain.handle("tk-pc-update", async () => {
-  if (programmArt() !== "installiert") throw new Error("Nur die installierte Version kann sich selbst updaten.");
-  const ziel = path.join(app.getPath("temp"), "thinkkira-setup-update.exe");
-  const daten = Buffer.from(await (await hole("https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe")).arrayBuffer());
-  require("fs").writeFileSync(ziel, daten);
-  require("child_process").spawn(ziel, ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], { detached: true, stdio: "ignore" }).unref();
+// Datei mit Fortschritt laden (Anzeige oben im Programm)
+async function ladeMitFortschritt(url, sender) {
+  const r = await hole(url);
+  const gesamt = Number(r.headers.get("content-length")) || 0;
+  const teile = [];
+  let da = 0,
+    zuletzt = -1;
+  const leser = r.body.getReader();
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (done) break;
+    teile.push(Buffer.from(value));
+    da += value.length;
+    const pct = gesamt ? Math.floor((da * 100) / gesamt) : 0;
+    if (pct !== zuletzt) sender.send("tk-pc-update-fortschritt", { pct }), (zuletzt = pct);
+  }
+  return Buffer.concat(teile);
+}
+// Installiert: neuen Installer still starten (startet ThinkKira danach wieder).
+// Portable: neue thinkkira-portable.exe laden, kleines Skript ersetzt die alte Datei nach dem Beenden und startet neu.
+ipcMain.handle("tk-pc-update", async (e) => {
+  const art = programmArt();
+  if (art === "dev") throw new Error("Nur in der Windows-Version.");
+  const fs = require("fs");
+  const { spawn } = require("child_process");
+  const tmp = app.getPath("temp");
+  if (art === "installiert") {
+    const ziel = path.join(tmp, "thinkkira-setup-update.exe");
+    fs.writeFileSync(ziel, await ladeMitFortschritt("https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe", e.sender));
+    spawn(ziel, ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], { detached: true, stdio: "ignore" }).unref();
+  } else {
+    const alt = process.env.PORTABLE_EXECUTABLE_FILE;
+    const neu = path.join(tmp, "thinkkira-portable-update.exe");
+    fs.writeFileSync(neu, await ladeMitFortschritt("https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-portable.exe", e.sender));
+    const skript = path.join(tmp, "thinkkira-update.cmd");
+    // bis zu 60 s warten, bis die alte Datei frei ist, dann ersetzen und starten
+    fs.writeFileSync(
+      skript,
+      ["@echo off", "set n=0", ":warte", "ping -n 2 127.0.0.1 >nul", "set /a n+=1", `copy /y "${neu}" "${alt}" >nul 2>&1`, "if not errorlevel 1 goto fertig", "if %n% lss 60 goto warte", ":fertig", `start "" "${alt}"`, `del "${neu}"`, '(goto) 2>nul & del "%~f0"', ""].join("\r\n"),
+    );
+    spawn("cmd.exe", ["/c", skript], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+  }
   setTimeout(() => app.quit(), 800);
   return true;
 });

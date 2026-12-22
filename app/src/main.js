@@ -7,11 +7,11 @@ import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbFreigeben, usbZurueck } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
-import { appUpdateEinrichten } from "./appupdate.js";
+import { appUpdateEinrichten, appUpdateSuchen, appUpdateMoeglich } from "./appupdate.js";
 import { t, sprache, spracheSetzen } from "./sprache.js";
 
 const $ = (s) => document.querySelector(s);
@@ -253,8 +253,24 @@ function werkzeugKopf() {
   if (!kopf) return;
   kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(seite === "loader" ? "firmware" : seite))].filter(Boolean));
   kopf.parentNode.querySelector(".tk-umschalter")?.remove();
-  const u = !["loader", "ortung"].includes(seite) ? umschalter() : null;
+  const u = seite !== "ortung" ? umschalter() : null;
   if (u) kopf.after(u);
+}
+
+// Programm selbst aktualisieren (ohne Installer neu herunterzuladen): Leiste oben übernimmt Laden + Installieren
+let auStand = "";
+function programmUpdateKnopf() {
+  if (!appUpdateMoeglich()) return null;
+  const b = el("button", { type: "button", class: "btn btn-sm btn-outline-info mt-2", disabled: auStand === "sucht" }, icon("fa-circle-arrow-up"), ` ${t(auStand === "aktuell" ? "auAktuell" : "auSuchen")}`);
+  b.addEventListener("click", async () => {
+    auStand = "sucht";
+    startSeite();
+    const neu = await appUpdateSuchen();
+    auStand = neu ? "" : "aktuell";
+    startSeite();
+    if (neu) window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  return b;
 }
 
 function startSeite() {
@@ -283,7 +299,7 @@ function startSeite() {
       el(
         "aside",
         { class: "tk-status" },
-        el("div", { class: "tk-panel" }, el("div", { class: "tk-label" }, t("status").toUpperCase()), el("div", {}, `${t("gewaehlt")}: `, el("b", {}, gewaehlt.name)), el("div", {}, `${t("neueste")}: `, versionen[gewaehlt.id] ?? t("laedt")), el("div", {}, `${t("plattform")}: ${plattformName()}`)),
+        el("div", { class: "tk-panel" }, el("div", { class: "tk-label" }, t("status").toUpperCase()), el("div", {}, `${t("gewaehlt")}: `, el("b", {}, gewaehlt.name)), el("div", {}, `${t("neueste")}: `, versionen[gewaehlt.id] ?? t("laedt")), el("div", {}, `${t("plattform")}: ${plattformName()} · v${__TK_VERSION__}`), programmUpdateKnopf()),
         verbindungPanel(),
       ),
     ),
@@ -299,6 +315,7 @@ function waehle(g) {
 function oeffne(art) {
   seite = art;
   document.body.dataset.seite = art;
+  usbZurueck(); // war „Mit Kabel“ offen: USB-Gerät wieder verbinden
   menue();
   ortungVerstecken();
   document.querySelectorAll(".tk-ortung").forEach((o) => (o.hidden = true));
@@ -325,11 +342,7 @@ function oeffne(art) {
     window.scrollTo(0, 0);
     return;
   }
-  if (art === "loader") {
-    kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
-    // Flashen braucht den USB-Anschluss selbst: zentrale USB-Verbindung freigeben
-    window.ThinkKiraHost?.freigeben();
-  }
+  if (art === "loader") kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
   bereich.querySelector(".tk-nichtverb")?.remove();
   // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
   if (["config", "designer", "karte"].includes(art))
@@ -338,7 +351,7 @@ function oeffne(art) {
   bereich.classList.remove("tk-kabel-zu");
   if (art === "loader") {
     const pc = kann().usb;
-    const offen = pc && localStorage.getItem("tk-kabel") === "1";
+    const offen = false; // immer zu: offen gibt USB frei (Gerät bleibt sonst verbunden)
     bereich.classList.toggle("tk-kabel-zu", !offen);
     const zeile = (ic, titel, text) =>
       el(
@@ -350,7 +363,9 @@ function oeffne(art) {
           "aria-expanded": String(offen),
           onclick: () => {
             const auf = bereich.classList.toggle("tk-kabel-zu") === false;
-            localStorage.setItem("tk-kabel", auf ? "1" : "0");
+            // Aufspielen mit Kabel braucht den USB-Anschluss selbst: nur dann kurz freigeben, zu = wieder verbinden
+            if (auf) usbFreigeben();
+            else usbZurueck();
             bereich.querySelectorAll(".tk-zeile").forEach((z) => z.setAttribute("aria-expanded", String(auf)));
             if (auf) bereich.querySelector(".tk-werkzeug:not([hidden])")?.scrollIntoView({ behavior: "smooth", block: "start" });
           },

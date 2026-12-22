@@ -122,6 +122,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - App-Stil: Firmware-Seite mit Versions-Kacheln, ein Hauptknopf, Erklärung hinter „i“, „Mit Kabel“ als Liste (Anleitung im Werkzeug eingeklappt). Gerät als Kacheln (Handy) bzw. Liste links (PC), Designer mit fester Vorschau und Chips, Karte mit Suche über der Karte. Die Werkzeug-Teile wirken ab Firmware M5 0.9.6, SX 0.8.4, GAT 0.9.8.
 - Werkzeuge ohne eigenen Geräte-Kasten: Verbinden nur noch zentral, ohne Verbindung ein schmaler Hinweis mit „Verbinden“. Fix: „nur am PC“ auf der Firmware-Seite wird nicht mehr abgeschnitten.
 - Mehrere Geräte gleichzeitig verbunden: Liste unter Start (Aktiv/Bearbeiten/Trennen), Anzahl oben rechts, Umschalter oben in den Werkzeugen (wechselt auch zwischen M5, SX und GAT). Ortung zeigt alle Geräte mit Entfernung und Piepen je Gerät, gemerkte Geräte mit letzter Position. **Für alle übernehmen** in Konfigurator und Designer (ab Firmware M5 0.9.7, SX 0.8.5, GAT 0.9.9).
+- Fix: Geräte bleiben verbunden, auch auf der Seite Firmware (vorher wurde ein per USB verbundenes Gerät dort getrennt und nicht wieder verbunden). USB wird nur noch kurz freigegeben, solange „Mit Kabel“ offen ist, danach verbindet es sich von selbst wieder. Umschalter jetzt auch auf der Seite Firmware.
+- Programm-Update im Programm: Leiste oben „Jetzt installieren“ lädt mit Fortschritt und startet neu, jetzt auch bei der Portable-Version. Unter Start → Status: **Programm aktualisieren** prüft von Hand.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler

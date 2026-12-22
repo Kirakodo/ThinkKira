@@ -16,5 +16,6 @@ contextBridge.exposeInMainWorld("thinkkira", {
   bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),
   programm: () => ipcRenderer.invoke("tk-programm"),
   pcUpdate: () => ipcRenderer.invoke("tk-pc-update"),
+  beiPcUpdate: (fn) => ipcRenderer.on("tk-pc-update-fortschritt", (_e, d) => fn(d)),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
 });

@@ -26,7 +26,8 @@ Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0
 1. Unter **Start → Gerät verbinden** einfach weitere Geräte verbinden. Alle bleiben verbunden, oben rechts steht die Anzahl.
 2. Welches Gerät du bearbeitest: unter Start **Bearbeiten** tippen, oder oben im Werkzeug auf den Chip des Geräts. Ist es ein anderer Typ (M5/SX/GAT), öffnet sich das passende Werkzeug.
 3. **Für alle übernehmen** (neben **Speichern** im Konfigurator, im Designer neben „Aufs Gerät übertragen“): Geräte ankreuzen → **An N Geräte senden**. Jedes Gerät bekommt einen Haken oder „Fehler“.
-4. WLAN und Sicherheit (Schlüssel) gehen nicht an andere Geräte. Ein Design geht nur an Geräte desselben Typs.
+4. Die Geräte bleiben verbunden, bis du sie trennst, auch beim Wechsel zwischen den Seiten. Nur wenn du auf der Seite Firmware „Mit Kabel“ öffnest, wird USB kurz freigegeben und danach von selbst wieder verbunden.
+5. WLAN und Sicherheit (Schlüssel) gehen nicht an andere Geräte. Ein Design geht nur an Geräte desselben Typs.
 
 Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Release).
 
@@ -48,7 +49,7 @@ Hat das Gerät keinen GPS-Fix, zeigt die Seite die letzte bekannte Position (gra
 
 ## Programm aktuell halten
 
-Gibt es eine neue Version, erscheint oben **Update verfügbar**. **Jetzt installieren** tippen. Android fragt beim ersten Mal, ob ThinkKira Apps installieren darf: erlauben. Am PC installiert sich das Programm still und startet neu. Die Portable-Version lädt nur die neue Datei herunter.
+Gibt es eine neue Version, erscheint oben **Update verfügbar**. **Jetzt installieren** tippen. Android fragt beim ersten Mal, ob ThinkKira Apps installieren darf: erlauben. Am PC lädt das Programm das Update (Fortschritt oben), installiert still und startet neu, auch die Portable-Version. Den Installer musst du nicht mehr selbst laden. Von Hand prüfen: **Start → Status → Programm aktualisieren**.
 
 Sprache: oben rechts **DE / EN**.
 

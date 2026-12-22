@@ -378,6 +378,25 @@ export async function trennen(id = aktivId) {
   melden();
 }
 
+// ---------- USB kurz freigeben (Aufspielen mit Kabel) ----------
+// Kein „Trennen“: das Gerät bleibt gemerkt und verbindet sich nach usbZurueck() von selbst wieder.
+let usbPause = false;
+export async function usbFreigeben() {
+  usbPause = true;
+  for (const v of [...verbindungen.values()]) {
+    if (v.art !== "serial") continue;
+    verbindungen.delete(v.id);
+    await v.schliessen();
+    if (aktivId === v.id) naechstesAktiv(v.id); // vorläufig; die Wahl (tk-aktiv) bleibt gemerkt
+  }
+  melden();
+}
+export function usbZurueck() {
+  if (!usbPause) return;
+  usbPause = false;
+  planeNeuVerbinden(1500);
+}
+
 // ---------- Im Hintergrund neu verbinden (alle gemerkten Geräte) ----------
 let neuTimer = null;
 let versuche = 0;
@@ -422,7 +441,7 @@ async function neuVerbinden() {
   let offen = 0;
   try {
     for (const e of gemerkt()) {
-      if (istVerbunden(e) || getrenntVomNutzer.has(e.id)) continue;
+      if (istVerbunden(e) || getrenntVomNutzer.has(e.id) || (usbPause && e.art === "serial")) continue;
       try {
         await einVersuch(e);
       } catch {
@@ -475,10 +494,8 @@ export function hostEinrichten(zeigeVerbinden) {
     beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
     verbindenZeigen: () => zeigeVerbinden?.(),
     aktivSetzen,
-    // Loader braucht den USB-Anschluss für sich: per USB verbundenes aktives Gerät freigeben
-    async freigeben() {
-      if (verbindungen.get(aktivId)?.art === "serial") await trennen(aktivId);
-    },
+    // Loader braucht den USB-Anschluss für sich (nur „Mit Kabel“): USB kurz freigeben, danach von selbst neu verbinden
+    freigeben: usbFreigeben,
   };
   if (gemerkt().length) planeNeuVerbinden(500);
   document.addEventListener("visibilitychange", () => !document.hidden && planeNeuVerbinden(500));

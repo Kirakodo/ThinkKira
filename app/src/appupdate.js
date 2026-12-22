@@ -50,7 +50,7 @@ function zeigen(neu) {
   const los = document.createElement("button");
   los.type = "button";
   los.className = "btn btn-sm btn-primary";
-  los.textContent = neu.portable ? t("auLaden") : t("auInstallieren");
+  los.textContent = t("auInstallieren");
   const weg = document.createElement("button");
   weg.type = "button";
   weg.className = "btn btn-sm btn-outline-secondary";
@@ -63,11 +63,14 @@ function zeigen(neu) {
   los.onclick = async () => {
     los.disabled = true;
     try {
-      if (neu.portable) {
-        window.open("https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-portable.exe", "_blank");
-        los.disabled = false;
-      } else if (istPC()) {
+      if (istPC()) {
         status(t("auPcLaeuft"));
+        balken.hidden = false;
+        window.thinkkira.beiPcUpdate?.((d) => {
+          balken.firstChild.style.width = `${d.pct}%`;
+          status(`${t("auLaedt")} ${d.pct} %`);
+          if (d.pct >= 100) status(t("auPcLaeuft"));
+        });
         await window.thinkkira.pcUpdate();
       } else {
         balken.hidden = false;
@@ -104,6 +107,15 @@ function zeigen(neu) {
   if (kopf) kopf.after(leiste);
   else document.body.prepend(leiste);
 }
+
+// Von Hand prüfen (Start → Status → „Programm aktualisieren“): Ergebnis zurück, Leiste oben zeigt das Update
+export async function appUpdateSuchen() {
+  spaeter = "";
+  const neu = await pruefen();
+  zeigen(neu);
+  return neu;
+}
+export const appUpdateMoeglich = () => (istAndroid() && !!plugin()) || (istPC() && !!window.thinkkira?.programm);
 
 export function appUpdateEinrichten() {
   if (!(istAndroid() && plugin()) && !istPC()) return;
