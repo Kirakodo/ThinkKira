@@ -17,7 +17,6 @@ import { t, sprache, spracheSetzen } from "./sprache.js";
 const $ = (s) => document.querySelector(s);
 const MENUE = [
   { art: "start", icon: "fa-house" },
-  { art: "ortung", icon: "fa-location-crosshairs" },
   { art: "karte", icon: "fa-map-location-dot" },
   { art: "config", icon: "fa-sliders", text: "menueGeraet" },
   { art: "designer", icon: "fa-pen-ruler" },
@@ -41,15 +40,24 @@ const icon = (n) => el("i", { class: `${/fa-(bluetooth|usb)/.test(n) ? "fa-brand
 function menue() {
   const nav = $("#tk-menue");
   nav.replaceChildren(
-    ...MENUE.map((m) =>
-      el(
+    ...MENUE.map((m) => {
+      // Karte und Ortung sind ein Menüpunkt (Sven 22.12.): oben umschalten, Menü merkt den letzten Teil
+      const an = m.art === seite || (m.art === "karte" && seite === "ortung");
+      return el(
         "button",
-        { type: "button", class: m.art === seite ? "aktiv" : "", "aria-current": m.art === seite ? "page" : false, onclick: () => oeffne(m.art) },
+        { type: "button", class: an ? "aktiv" : "", "aria-current": an ? "page" : false, onclick: () => oeffne(m.art === "karte" ? localStorage.getItem("tk-karte-teil") || "ortung" : m.art) },
         icon(m.icon),
         el("span", {}, t(m.text || m.art)),
-      ),
-    ),
+      );
+    }),
   );
+}
+
+// Umschalter oben auf der Seite Karte: Orten · Karten & Routen
+function karteUmschalter() {
+  const teil = (art, ic, txt) =>
+    el("button", { type: "button", role: "tab", class: seite === art ? "an" : "", "aria-selected": String(seite === art), onclick: () => seite !== art && (localStorage.setItem("tk-karte-teil", art), oeffne(art)) }, icon(ic), el("span", {}, t(txt)));
+  return el("div", { class: "tk-seg tk-k-seg", role: "tablist", "aria-label": t("karte") }, teil("ortung", "fa-location-crosshairs", "kOrten"), teil("karte", "fa-route", "kKarten"));
 }
 
 function geraetKarte(g) {
@@ -312,7 +320,7 @@ function umschalter() {
 function werkzeugKopf() {
   const kopf = document.querySelector("#tk-werkzeugbereich .tk-wkopf");
   if (!kopf) return;
-  kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t({ loader: "firmware", config: "einstellungen" }[seite] || seite))].filter(Boolean));
+  kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t({ loader: "firmware", config: "einstellungen", ortung: "karte" }[seite] || seite))].filter(Boolean));
   kopf.parentNode.querySelector(".tk-umschalter")?.remove();
   const u = seite !== "ortung" ? umschalter() : null;
   if (u) kopf.after(u);
@@ -408,10 +416,17 @@ function oeffne(art) {
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
   werkzeugKopf();
   bereich.querySelector(".tk-leer")?.remove();
+  bereich.querySelector(".tk-k-seg")?.remove();
+  let anker = kopf;
+  if (art === "ortung" || art === "karte") {
+    localStorage.setItem("tk-karte-teil", art);
+    anker = karteUmschalter();
+    kopf.after(anker);
+  }
   if (art === "ortung") {
     alleVerstecken();
     // Noch nie ein Gerät geortet: gleiche leere Seite wie in den Werkzeugen
-    if (!Object.keys(localStorage).some((k) => k.startsWith("tk-ort-"))) kopf.after(leerSeite("ortung"));
+    if (!Object.keys(localStorage).some((k) => k.startsWith("tk-ort-"))) anker.after(leerSeite("ortung"));
     const o = ortungSeite();
     if (o.parentNode !== bereich) bereich.append(o);
     o.hidden = false;
@@ -422,7 +437,7 @@ function oeffne(art) {
   bereich.querySelector(".tk-nichtverb")?.remove();
   bereich.querySelector(".tk-leer")?.remove();
   // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
-  if (["config", "designer", "karte"].includes(art)) kopf.after(leerSeite(art));
+  if (["config", "designer", "karte"].includes(art)) anker.after(leerSeite(art));
   // Werkzeug-Kästen, die unter einer „Mit Kabel“-Zeile hängen, zurück in den Bereich (sonst gehen sie mit der Liste weg)
   bereich.querySelectorAll(".tk-kabel .tk-werkzeug").forEach((b) => (delete b.dataset.kabel, b.querySelector(".tk-kabel-schritt")?.remove(), bereich.append(b)));
   bereich.querySelector(".tk-kabel")?.remove();

@@ -43,8 +43,8 @@ Der neue Aufbau braucht Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10 oder neuer.
 
 ## Gerät orten
 
-1. Gerät verbinden (Start → Gerät verbinden).
-2. Unten im Menü **Ortung** tippen.
+1. Gerät verbinden (Start → Gerät in der Liste antippen).
+2. Unten im Menü **Karte** tippen, oben **Orten** wählen (daneben **Karten & Routen** für Wegpunkte, Routen und Kartenpaket).
 3. Die Karte zeigt alle Geräte (blau, gewähltes mit türkisem Ring) und dich (türkis). Unten stehen Entfernung und Richtung zum gewählten Gerät, darunter die Liste aller Geräte. Gerät antippen = wählen. Gemerkte, nicht verbundene Geräte stehen grau mit ihrer letzten Position.
 4. **Piepen**: Gerät piept und blinkt 30 Sekunden. Taste am Gerät drücken = aus.
 5. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.

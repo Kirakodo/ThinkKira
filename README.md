@@ -74,7 +74,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 1. **Start** öffnen. Oben steht, was verbunden ist, darunter sucht das Programm von selbst über WLAN und Bluetooth.
 2. In der Liste **Geräte** das Gerät antippen: Der Kreis dreht sich, wird er teal, ist das Gerät verbunden. Der Umschalter **Alle · WLAN · Bluetooth · USB** filtert die Liste.
 3. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
-4. Unten im Menü wählen: **Ortung**, **Karte**, **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
+4. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
 <p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"></p>
 
@@ -84,7 +84,9 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-fuer-alle.png" alt="Für alle übernehmen" width="30%"> <img src="docs/bilder/handy-ortung-alle.png" alt="Ortung mit allen Geräten" width="30%"></p>
 
-**Ortung:** Menü → **Ortung**. Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
+<p align="center"><img src="docs/bilder/handy-karte-orten.png" alt="Karte: Orten" width="26%"> <img src="docs/bilder/handy-karte-routen.png" alt="Karte: Karten und Routen" width="26%"></p>
+
+**Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
 **Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
 
@@ -129,6 +131,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix: Geräte bleiben verbunden, auch auf der Seite Firmware (vorher wurde ein per USB verbundenes Gerät dort getrennt und nicht wieder verbunden). USB wird nur noch kurz freigegeben, solange „Mit Kabel“ offen ist, danach verbindet es sich von selbst wieder. Umschalter jetzt auch auf der Seite Firmware.
 - Firmware → „Mit Kabel“: Jede Zeile (Neu aufspielen, Ältere Version, Sicherung) klappt nur ihren eigenen Bereich direkt darunter auf, mit den passenden Aktionen und einem kurzen Schritt-Hinweis.
 - Verbinden nur noch unter Start: Unterseiten haben keinen eigenen Verbinden-Knopf mehr (ohne Gerät: „Unter Start verbinden“). „Mit Kabel“ verbindet von selbst mit dem angesteckten Gerät (gemerktes USB-Gerät oder das einzige angesteckte), ohne Auswahlfenster.
+- Karte und Ortung sind ein Menüpunkt **Karte** mit Umschalter oben (**Orten** · **Karten & Routen**). Menü jetzt: Start, Karte, Gerät, Designer, Firmware.
 - Verbinden neu (wie die Verbindungsseite der Meshtastic-App): oben die verbundenen Geräte, darunter Umschalter **Alle · WLAN · Bluetooth · USB** als Filter, Suche über WLAN und Bluetooth gleichzeitig und **eine** Liste mit gefundenen und gemerkten Geräten (Kreis antippen = verbinden). **Gerät manuell hinzufügen …** für Adresse, Bluetooth oder USB. Am Handy steht Verbinden ganz oben.
 - Unterseiten ohne Gerät: „Kein Gerät verbunden“ mit Knopf **Verbindung einrichten** (springt zum Verbinden).
 - Einstellungen neu, aufgebaut wie in der Meshtastic-App: Suche, Gruppen, Karten mit aktuellem Wert, Schalter direkt in der Liste, Gruppe **App** mit Sprache und Programm-Update (ab Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10).

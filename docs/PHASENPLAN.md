@@ -127,3 +127,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Programm: Aussehen `tk-e-*` in `app/src/style.css`, Gruppe „App“ über `ThinkKiraHost.appZeilen()`. Die Klassen `tk-a-kachel*`/`tk-a-liste` bleiben für ältere Firmware.
 - Getestet mit nachgebauten Geräten (390 px und 1280 px, Deutsch und Englisch) und mit dem Konfigurator aus M5 0.9.7. Mit echtem Gerät noch nicht getestet.
 - Entwürfe: https://claude.ai/artifact/XZYTEkUJpJz4gYcxXuxV7v
+
+## Karte + Ortung (Sven 22.12.: Entwurf A „Umschalter oben“)
+
+- Ein Menüpunkt **Karte**; oben Umschalter Orten / Karten & Routen (`karteUmschalter()` in `app/src/main.js`, letzter Teil in `tk-karte-teil`). Intern bleiben die Seiten `ortung` und `karte`. Fertig, Entwürfe: https://claude.ai/artifact/LcD8wpacdAweRYufAFqZHT

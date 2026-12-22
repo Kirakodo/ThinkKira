@@ -1944,3 +1944,14 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
 .tk-los:hover {
   background: #5eead4;
 }
+
+/* Karte = Orten + Karten & Routen (ein Menüpunkt, Umschalter oben) */
+.tk-k-seg {
+  margin: 0 0 0.8rem;
+  max-width: 520px;
+}
+.tk-k-seg button {
+  flex-direction: row;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
