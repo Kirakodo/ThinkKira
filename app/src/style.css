@@ -1320,6 +1320,7 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 /* „nur am PC“ nicht abschneiden */
 .tk-zeile .tk-z-text {
   min-width: 0;
+  white-space: normal; /* Text in der Zeile darf umbrechen, sonst liegt er unter dem Schild „nur am PC“ */
 }
 .tk-zeile .badge {
   flex: none;

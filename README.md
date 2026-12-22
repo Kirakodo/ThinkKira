@@ -183,6 +183,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Nach dem Speichern startet das Gerät neu, das Programm verbindet sich jetzt schneller wieder. Fix: Vorschau im Designer passt am Handy in die Breite (SX, GAT).
 - Ortung: Beim SX heißt der Knopf „Blinken“ statt „Piepen“ (kein Tongeber).
 - README: alle Bilder neu mit dem heutigen Menü (Start, Karte, Gerät, Designer, Firmware), Texte zu Offline-Karten, Updates und Ortung richtiggestellt.
+- Fix Firmware → „Mit Kabel“: Am Handy überlappt der Text nicht mehr mit dem Schild „nur am PC“.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
