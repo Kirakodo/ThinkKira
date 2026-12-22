@@ -790,7 +790,279 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
   color: var(--tk-teal);
 }
 
-/* Konfigurator im App-Stil (devicebar.js appSeiten in den Firmware-Repos) */
+/* Einstellungen (Menü „Gerät“, einstellungen.js in den Firmware-Repos): Suche, Gruppen, Karten-Zeilen mit aktuellem Wert */
+.tk-e {
+  display: flex;
+  flex-direction: column;
+}
+.tk-e [hidden] {
+  display: none !important;
+}
+.tk-e-links,
+.tk-e-gruppen {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  min-width: 0;
+}
+.tk-e-suche {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: none;
+  height: 48px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--tk-rand);
+  border-radius: 24px;
+  background: #1b2431;
+  color: var(--tk-leise);
+}
+.tk-e-suche:focus-within {
+  border-color: var(--tk-blau);
+}
+.tk-e-feld {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tk-text);
+  font-size: 1rem;
+}
+.tk-e-feld::placeholder {
+  color: var(--tk-leise);
+}
+.tk-e-gruppe h2,
+.tk-e-inhalt legend {
+  margin: 0;
+  padding: 0 0.25rem 0.5rem;
+  color: var(--tk-teal);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.tk-e-karte {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 4px 0;
+  border: 1px solid var(--tk-rand);
+  border-radius: 12px;
+  background: var(--tk-panel);
+}
+.tk-e-zeile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--tk-text);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.tk-e-zeile > i {
+  flex: none;
+  width: 1.4rem;
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--tk-leise);
+}
+.tk-e-zeile > i.tk-e-pfeil {
+  width: auto;
+  font-size: 0.85rem;
+}
+.tk-e-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tk-e-text b {
+  font-weight: 400;
+  line-height: 1.35;
+}
+.tk-e-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tk-leise);
+  font-size: 0.8rem;
+}
+.tk-e-zeile:hover:not(:disabled):not(.aus),
+.tk-e-zeile.aktiv {
+  background: #17263f;
+}
+.tk-e-zeile.aktiv > i:first-child {
+  color: #60a5fa;
+}
+.tk-e-zeile:focus-visible {
+  outline: 2px solid var(--tk-blau);
+  outline-offset: -2px;
+}
+.tk-e-zeile.gefahr:not(:disabled),
+.tk-e-zeile.gefahr:not(:disabled) > i:first-child {
+  color: #fca5a5;
+}
+.tk-e-zeile:disabled,
+.tk-e-zeile.aus,
+.tk-e-zeile:disabled > i,
+.tk-e-zeile.aus > i {
+  color: #75849a;
+  cursor: default;
+}
+.tk-e-zeile .form-select {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+}
+.tk-e-leer {
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--tk-leise);
+}
+.tk-e-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+.tk-e-kopf h2 {
+  margin: 0;
+  font-family: "Space Grotesk", var(--bs-font-sans-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.tk-e-zurueck {
+  width: 44px;
+  height: 44px;
+  margin-left: -0.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--tk-text);
+  font-size: 1.15rem;
+}
+.tk-e-pc {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+.tk-e-pc:has(> .tk-e-inhalt[hidden]) {
+  grid-template-columns: minmax(0, 640px);
+  justify-content: center;
+}
+.tk-e-pc .tk-e-links {
+  position: sticky;
+  top: 80px;
+  max-height: calc(100vh - var(--tk-menue-h) - 100px);
+}
+.tk-e-pc .tk-e-gruppen {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #5b6b80 transparent;
+}
+.tk-e-pc .tk-e-karte {
+  flex: none;
+}
+/* Unterseiten: Überschrift über der Karte, Schalter und Zahlen rechts */
+.tk-e-inhalt fieldset {
+  height: auto !important;
+  margin-bottom: 1.35rem;
+  padding: 0 !important;
+  border: 0 !important;
+}
+/* Karte hinter den Feldern, die Überschrift bleibt darüber (nur äußere Gruppen) */
+.tk-e-inhalt fieldset:not(fieldset fieldset) {
+  position: relative;
+  isolation: isolate;
+  padding: 0.75rem 0.9rem 0.9rem !important;
+}
+.tk-e-inhalt fieldset:not(fieldset fieldset)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--tk-rand);
+  border-radius: 12px;
+  background: var(--tk-panel);
+}
+.tk-e-inhalt fieldset:not(fieldset fieldset) > legend {
+  margin: 0 -0.65rem;
+  padding: 0;
+  height: 2rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Meldungen über der Menüleiste zeigen, nicht dahinter */
+.tk-toast {
+  bottom: calc(var(--tk-menue-h) + env(safe-area-inset-bottom, 0px)) !important;
+}
+.tk-e-inhalt fieldset > legend {
+  float: none;
+}
+.tk-e-inhalt fieldset > :not(legend) {
+  margin-left: 0.25rem;
+  margin-right: 0.25rem;
+}
+.tk-e-inhalt .form-check.form-switch,
+.tk-e-inhalt .mb-2:has(> .form-label + input[type="number"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 48px;
+  padding-left: 0;
+}
+.tk-e-inhalt .form-switch > label,
+.tk-e-inhalt .mb-2:has(> .form-label + input[type="number"]) > label {
+  flex: 1;
+  order: -1;
+  margin: 0 !important;
+  font-size: 1rem;
+}
+.tk-e-inhalt .mb-2 > .form-label + input[type="number"] {
+  flex: none;
+  width: 7.5rem;
+}
+.tk-e .form-switch .form-check-input {
+  flex: none;
+  float: none;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-color: #5b6b80;
+  background-color: var(--tk-rand);
+}
+.tk-e .form-switch {
+  flex: none;
+  padding: 0;
+}
+.tk-e .form-switch .form-check-input:checked {
+  border-color: var(--tk-teal);
+  background-color: var(--tk-teal);
+}
+.tk-e-inhalt .form-control,
+.tk-e-inhalt .form-select {
+  min-height: 44px;
+  border-color: #5b6b80;
+  border-radius: 8px;
+  background-color: var(--tk-tief);
+}
+.tk-e-inhalt .btn:not(.btn-sm.px-1) {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.tk-e-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Konfigurator im App-Stil (devicebar.js appSeiten): nur noch für ältere Firmware-Releases (bis M5 0.9.7, SX 0.8.5, GAT 0.9.9) */
 .tk-a-kacheln {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -1624,6 +1896,14 @@ body[data-geraete="0"] .tk-leer {
 body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug,
 body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-ortung {
   display: none !important;
+}
+/* Einstellungen zeigen die ausgegraute Liste unter dem Hinweis (Gruppe „App“ geht auch ohne Gerät) */
+body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hidden]):has(.tk-e) {
+  display: block !important;
+}
+#tk-werkzeugbereich:has(> .tk-werkzeug:not([hidden]) .tk-e) > .tk-leer {
+  min-height: 0;
+  padding: 0.5rem 1rem 1.5rem;
 }
 .tk-leer-sym {
   position: relative;

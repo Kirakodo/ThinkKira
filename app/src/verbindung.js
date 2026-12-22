@@ -461,7 +461,7 @@ async function neuVerbinden() {
 }
 
 // ---------- Schnittstelle für die Werkzeuge ----------
-export function hostEinrichten(zeigeVerbinden) {
+export function hostEinrichten(zeigeVerbinden, appZeilen) {
   const aktiv = () => (wechselt ? null : verbindungen.get(aktivId));
   window.ThinkKiraHost = {
     // Auf der Seite Firmware 0: Loader (Firmware ≤ M5 0.9.5 / SX 0.8.3 / GAT 0.9.7) soll selbst per USB verbinden
@@ -494,6 +494,8 @@ export function hostEinrichten(zeigeVerbinden) {
     beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
     verbindenZeigen: () => zeigeVerbinden?.(),
     aktivSetzen,
+    // Zeilen der Gruppe „App“ in den Einstellungen (Aufbau: einstellungen.js in den Firmware-Repos)
+    appZeilen: () => appZeilen?.() ?? [],
     // Loader braucht den USB-Anschluss für sich (nur „Mit Kabel“): USB kurz freigeben, danach von selbst neu verbinden
     freigeben: usbFreigeben,
   };

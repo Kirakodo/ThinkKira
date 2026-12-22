@@ -113,3 +113,17 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 
 - Bluetooth-Suche: Android über `navigator.bluetooth.tkSuche()` (bluetooth-le Scan), PC über `thinkkira.bleSuche()` (Electron sammelt die Liste von `select-bluetooth-device`, braucht einen Klick). Verbinden ohne Auswahlfenster: PC `thinkkira.bleVorwahl(id)`, Android `tkGeraet(id)`.
 - Entwürfe: https://claude.ai/artifact/5yXfitEC4CDva6aEkbF8fo
+
+## Einstellungen wie in der Meshtastic-App (Sven 22.12.: Entwurf B „Karten mit aktuellem Wert“)
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Liste mit Suche, Gruppen, Werten und Schaltern (M5, SX, GAT) | fertig |
+| 2 | Unterseiten als Karten, ohne Gerät ausgegraut, Gruppe „App“ | fertig |
+| 3 | Test PC/Handy-Breite, README, Bilder, Programm-Release | fertig |
+| 4 | Firmware-Release M5 0.9.8 / SX 0.8.6 / GAT 0.9.10 | offen (nach Svens „raus“) |
+
+- Firmware-Repos: `einstellungen.js` (gleich in M5 `web/config/src`, SX `web/config/m5`, GAT `web/config/src`) baut die Liste, `gruppen()` im Konfigurator liefert die Zeilen. Ersetzt `appSeiten()`. Nur mit `window.ThinkKiraHost`, devsven.de bleibt unverändert.
+- Programm: Aussehen `tk-e-*` in `app/src/style.css`, Gruppe „App“ über `ThinkKiraHost.appZeilen()`. Die Klassen `tk-a-kachel*`/`tk-a-liste` bleiben für ältere Firmware.
+- Getestet mit nachgebauten Geräten (390 px und 1280 px, Deutsch und Englisch) und mit dem Konfigurator aus M5 0.9.7. Mit echtem Gerät noch nicht getestet.
+- Entwürfe: https://claude.ai/artifact/XZYTEkUJpJz4gYcxXuxV7v

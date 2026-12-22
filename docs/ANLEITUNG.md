@@ -31,6 +31,16 @@ Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0
 
 Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Release).
 
+## Einstellungen ändern
+
+1. Gerät verbinden (Start), dann unten im Menü **Gerät** tippen.
+2. Einstellung suchen (Feld oben) oder in den Gruppen antippen. Unter jedem Namen steht der aktuelle Wert.
+3. Ändern und **Speichern**. Mit dem Pfeil oben links zurück zur Liste (am PC bleibt die Liste links stehen).
+4. **Töne** und **Blaue LED** schaltest du direkt in der Liste, ohne Speichern.
+5. **Einstellungen sichern** legt eine Datei an, **Sicherung einspielen** lädt sie wieder.
+
+Der neue Aufbau braucht Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10 oder neuer.
+
 ## Gerät orten
 
 1. Gerät verbinden (Start → Gerät verbinden).

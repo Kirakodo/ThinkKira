@@ -30,7 +30,7 @@
 - **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
 - **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
-- **Konfigurator:** Funk, Kanäle, WLAN, Energie, SOS und alle anderen Einstellungen.
+- **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
 - **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
 - **Einmal verbinden:** Gerät unter Start verbinden, das Programm merkt es sich und verbindet im Hintergrund neu. Alle Werkzeuge nutzen diese eine Verbindung. WLAN ist Standard (Geräte im Netz werden gefunden), dazu Bluetooth (PC und Android) und USB (PC).
@@ -67,7 +67,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware aufspielen" width="48%"> <img src="docs/bilder/pc-designer.png" alt="Designer" width="48%"></p>
 
-<p align="center"><img src="docs/bilder/handy-android.png" alt="ThinkKira als Android-App (echtes Bild aus dem Android-Emulator)" width="30%"> <img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="ThinkKira am Handy: Konfigurator" width="30%"></p>
+<p align="center"><img src="docs/bilder/handy-android.png" alt="ThinkKira als Android-App (echtes Bild aus dem Android-Emulator)" width="30%"> <img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="Einstellungen am Handy: Funk" width="30%"></p>
 
 <p align="center"><img src="docs/bilder/pc-verbinden.png" alt="Verbinden unter Start: verbundene Geräte, Umschalter, Geräteliste" width="62%"> <img src="docs/bilder/handy-verbinden.png" alt="Verbinden am Handy" width="26%"></p>
 
@@ -90,11 +90,13 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/pc-update.png" alt="Update ohne Kabel" width="80%"></p>
 
-**App-Stil:** Firmware mit Versions-Kacheln und einem Hauptknopf, „Mit Kabel“ als Liste. Gerät (Konfigurator) als Kacheln am Handy, als Liste links am PC. Designer mit fester Vorschau und Bereichen als Chips. Karte groß mit Suche darüber.
+**Einstellungen:** Menü → **Gerät**. Oben suchen (auch nach einzelnen Feldern, z. B. „Hops“), darunter Karten mit Gruppen: Einstellungen, Mesh und Alltag, Direkt schalten, Sichern und Wiederherstellen, Fortgeschritten, App. Antippen öffnet den Bereich, der Pfeil oben links führt zurück. Am PC steht die Liste links und der Bereich rechts. Ohne Gerät ist die Liste grau, nur die Gruppe **App** (Sprache, Programm-Update) geht. Neuer Aufbau ab Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10; ältere Firmware zeigt noch die Kacheln.
 
-<p align="center"><img src="docs/bilder/handy-firmware-app.png" alt="Firmware im App-Stil" width="30%"> <img src="docs/bilder/handy-geraet-kacheln.png" alt="Gerät als Kacheln" width="30%"> <img src="docs/bilder/handy-designer-app.png" alt="Designer mit fester Vorschau" width="30%"></p>
+<p align="center"><img src="docs/bilder/handy-einstellungen.png" alt="Einstellungen am Handy: Suche und Karten mit aktuellem Wert" width="26%"> <img src="docs/bilder/pc-einstellungen.png" alt="Einstellungen am PC: Liste links, Bereich rechts" width="62%"></p>
 
-<p align="center"><img src="docs/bilder/pc-geraet-liste.png" alt="Gerät am PC: Liste links" width="80%"></p>
+**App-Stil:** Firmware mit Versions-Kacheln und einem Hauptknopf, „Mit Kabel“ als Liste. Designer mit fester Vorschau und Bereichen als Chips. Karte groß mit Suche darüber.
+
+<p align="center"><img src="docs/bilder/handy-firmware-app.png" alt="Firmware im App-Stil" width="30%"> <img src="docs/bilder/handy-designer-app.png" alt="Designer mit fester Vorschau" width="30%"></p>
 
 Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
@@ -129,6 +131,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Verbinden nur noch unter Start: Unterseiten haben keinen eigenen Verbinden-Knopf mehr (ohne Gerät: „Unter Start verbinden“). „Mit Kabel“ verbindet von selbst mit dem angesteckten Gerät (gemerktes USB-Gerät oder das einzige angesteckte), ohne Auswahlfenster.
 - Verbinden neu (wie die Verbindungsseite der Meshtastic-App): oben die verbundenen Geräte, darunter Umschalter **Alle · WLAN · Bluetooth · USB** als Filter, Suche über WLAN und Bluetooth gleichzeitig und **eine** Liste mit gefundenen und gemerkten Geräten (Kreis antippen = verbinden). **Gerät manuell hinzufügen …** für Adresse, Bluetooth oder USB. Am Handy steht Verbinden ganz oben.
 - Unterseiten ohne Gerät: „Kein Gerät verbunden“ mit Knopf **Verbindung einrichten** (springt zum Verbinden).
+- Einstellungen neu, aufgebaut wie in der Meshtastic-App: Suche, Gruppen, Karten mit aktuellem Wert, Schalter direkt in der Liste, Gruppe **App** mit Sprache und Programm-Update (ab Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10).
+- Fix: Meldungen wie „Gespeichert“ stehen über der Menüleiste statt dahinter.
 - Programm-Update im Programm: Leiste oben „Jetzt installieren“ lädt mit Fortschritt und startet neu, jetzt auch bei der Portable-Version. Unter Start → Status: **Programm aktualisieren** prüft von Hand.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 

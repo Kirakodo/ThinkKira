@@ -312,7 +312,7 @@ function umschalter() {
 function werkzeugKopf() {
   const kopf = document.querySelector("#tk-werkzeugbereich .tk-wkopf");
   if (!kopf) return;
-  kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t(seite === "loader" ? "firmware" : seite))].filter(Boolean));
+  kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t({ loader: "firmware", config: "einstellungen" }[seite] || seite))].filter(Boolean));
   kopf.parentNode.querySelector(".tk-umschalter")?.remove();
   const u = seite !== "ortung" ? umschalter() : null;
   if (u) kopf.after(u);
@@ -324,19 +324,30 @@ function programmUpdateKnopf() {
   if (!appUpdateMoeglich()) return null;
   const b = el("button", { type: "button", class: "btn btn-sm btn-outline-info mt-2", disabled: auStand === "sucht" }, icon("fa-circle-arrow-up"), ` ${t(auStand === "aktuell" ? "auAktuell" : "auSuchen")}`);
   b.addEventListener("click", async () => {
-    auStand = "sucht";
+    const lauf = programmUpdateSuchen();
     startSeite();
-    const neu = await appUpdateSuchen();
-    auStand = neu ? "" : "aktuell";
+    await lauf;
     startSeite();
-    if (neu) window.scrollTo({ top: 0, behavior: "smooth" });
   });
   return b;
 }
+async function programmUpdateSuchen() {
+  auStand = "sucht";
+  const neu = await appUpdateSuchen();
+  auStand = neu ? "" : "aktuell";
+  if (neu) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// Gruppe „App“ in den Einstellungen (Menü „Gerät“), geht auch ohne verbundenes Gerät
+const appZeilen = () =>
+  [
+    { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheSetzen },
+    appUpdateMoeglich() ? { id: "app:update", titel: t("auProgramm"), ic: "fa-circle-arrow-up", wert: t(auStand === "aktuell" ? "auAktuell" : "auNachsehen"), suche: ["Version"], aktion: programmUpdateSuchen } : null,
+  ].filter(Boolean);
 
 function startSeite() {
   const kachel = (art, ic, beschr) =>
-    el("button", { type: "button", class: "tk-kachel", onclick: () => oeffne(art) }, icon(ic), el("span", { class: "tk-k-titel" }, t(art === "loader" ? "firmware" : art)), el("span", { class: "tk-k-text" }, t(beschr)));
+    el("button", { type: "button", class: "tk-kachel", onclick: () => oeffne(art) }, icon(ic), el("span", { class: "tk-k-titel" }, t({ loader: "firmware", config: "einstellungen" }[art] || art)), el("span", { class: "tk-k-text" }, t(beschr)));
   $("#tk-start").replaceChildren(
     el(
       "div",
@@ -523,7 +534,7 @@ async function start() {
     b.addEventListener("click", () => b.dataset.lang !== sprache() && spracheSetzen(b.dataset.lang));
   });
   if (istPC()) document.body.classList.add("tk-pc");
-  hostEinrichten(verbindenZeigen);
+  hostEinrichten(verbindenZeigen, appZeilen);
   $("#tk-kopfstatus").addEventListener("click", verbindenZeigen);
   beiAenderung(() => {
     kopfStatus();
