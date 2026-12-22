@@ -37,7 +37,29 @@ function fenster() {
   // Bluetooth: Chromium meldet die Liste mehrfach, die Oberfläche zeigt immer die neueste
   win.webContents.on("select-bluetooth-device", (event, geraete, callback) => {
     event.preventDefault();
-    waehle(win, "bluetooth", geraete.map((d) => ({ id: d.deviceId, name: d.deviceName || d.deviceId })), callback);
+    const liste = geraete.map((d) => ({ id: d.deviceId, name: d.deviceName || d.deviceId }));
+    // Suche für die Geräteliste unter Start: nur sammeln, kein Auswahlfenster; am Ende abbrechen
+    if (bleSuche) {
+      bleSuche.liste = liste;
+      bleSuche.callback = callback;
+      return;
+    }
+    // Gerät in der Liste angetippt: dieses Gerät ohne Auswahlfenster nehmen, sobald Chromium es sieht
+    if (bleVorwahl && Date.now() < bleVorwahl.bis) {
+      if (liste.some((d) => d.id === bleVorwahl.id)) {
+        const id = bleVorwahl.id;
+        bleVorwahl = null;
+        clearTimeout(bleVorwahlZeit);
+        return callback(id);
+      }
+      clearTimeout(bleVorwahlZeit);
+      bleVorwahlZeit = setTimeout(() => {
+        bleVorwahl = null;
+        callback("");
+      }, Math.max(0, bleVorwahl.bis - Date.now()));
+      return;
+    }
+    waehle(win, "bluetooth", liste, callback);
   });
   // Bluetooth-Kopplung mit PIN (Meshtastic-Geräte verlangen sie): Abfrage in der Oberfläche
   ses.setBluetoothPairingHandler?.((details, callback) => {
@@ -90,6 +112,21 @@ ipcMain.on("tk-kopplung-antwort", (_e, { ok, pin }) => {
 });
 
 let offen = null;
+let bleSuche = null; // { liste, callback } während einer Suche
+let bleVorwahl = null; // { id, bis }
+let bleVorwahlZeit = null;
+ipcMain.handle("tk-ble-suche", (_e, dauer) => {
+  bleSuche = { liste: [], callback: null };
+  return new Promise((ok) =>
+    setTimeout(() => {
+      const s = bleSuche;
+      bleSuche = null;
+      s?.callback?.("");
+      ok(s?.liste || []);
+    }, Math.min(Number(dauer) || 5000, 15000)),
+  );
+});
+ipcMain.on("tk-ble-vorwahl", (_e, id) => (bleVorwahl = id ? { id: String(id), bis: Date.now() + 12000 } : null));
 let usbVorwahl = null; // { vendorId, productId, bis }
 ipcMain.on("tk-usb-vorwahl", (_e, v) => (usbVorwahl = v ? { vendorId: v.vendorId || 0, productId: v.productId || 0, bis: Date.now() + 15000 } : null));
 

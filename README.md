@@ -69,12 +69,14 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-android.png" alt="ThinkKira als Android-App (echtes Bild aus dem Android-Emulator)" width="30%"> <img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="ThinkKira am Handy: Konfigurator" width="30%"></p>
 
-<p align="center"><img src="docs/bilder/pc-verbinden.png" alt="Gerät einmal verbinden und merken" width="62%"> <img src="docs/bilder/handy-verbinden.png" alt="Gerät verbinden am Handy" width="26%"></p>
+<p align="center"><img src="docs/bilder/pc-verbinden.png" alt="Verbinden unter Start: verbundene Geräte, Umschalter, Geräteliste" width="62%"> <img src="docs/bilder/handy-verbinden.png" alt="Verbinden am Handy" width="26%"></p>
 
-1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
-2. Rechts unter **Gerät verbinden** einmal verbinden: **Im Netz suchen** und Gerät antippen (WLAN, Standard), oder **Bluetooth** / **USB**.
-3. Das Gerät steht dann unter **Gemerkte Geräte**. Beim nächsten Start verbindet sich das Programm von selbst.
-4. Unten im Menü wählen: **Ortung**, **Karte**, **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden.
+1. **Start** öffnen. Oben steht, was verbunden ist, darunter sucht das Programm von selbst über WLAN und Bluetooth.
+2. In der Liste **Geräte** das Gerät antippen: Der Kreis dreht sich, wird er teal, ist das Gerät verbunden. Der Umschalter **Alle · WLAN · Bluetooth · USB** filtert die Liste.
+3. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
+4. Unten im Menü wählen: **Ortung**, **Karte**, **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
+
+<p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"></p>
 
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
@@ -125,6 +127,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix: Geräte bleiben verbunden, auch auf der Seite Firmware (vorher wurde ein per USB verbundenes Gerät dort getrennt und nicht wieder verbunden). USB wird nur noch kurz freigegeben, solange „Mit Kabel“ offen ist, danach verbindet es sich von selbst wieder. Umschalter jetzt auch auf der Seite Firmware.
 - Firmware → „Mit Kabel“: Jede Zeile (Neu aufspielen, Ältere Version, Sicherung) klappt nur ihren eigenen Bereich direkt darunter auf, mit den passenden Aktionen und einem kurzen Schritt-Hinweis.
 - Verbinden nur noch unter Start: Unterseiten haben keinen eigenen Verbinden-Knopf mehr (ohne Gerät: „Unter Start verbinden“). „Mit Kabel“ verbindet von selbst mit dem angesteckten Gerät (gemerktes USB-Gerät oder das einzige angesteckte), ohne Auswahlfenster.
+- Verbinden neu (wie die Verbindungsseite der Meshtastic-App): oben die verbundenen Geräte, darunter Umschalter **Alle · WLAN · Bluetooth · USB** als Filter, Suche über WLAN und Bluetooth gleichzeitig und **eine** Liste mit gefundenen und gemerkten Geräten (Kreis antippen = verbinden). **Gerät manuell hinzufügen …** für Adresse, Bluetooth oder USB. Am Handy steht Verbinden ganz oben.
+- Unterseiten ohne Gerät: „Kein Gerät verbunden“ mit Knopf **Verbindung einrichten** (springt zum Verbinden).
 - Programm-Update im Programm: Leiste oben „Jetzt installieren“ lädt mit Fortschritt und startet neu, jetzt auch bei der Portable-Version. Unter Start → Status: **Programm aktualisieren** prüft von Hand.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 

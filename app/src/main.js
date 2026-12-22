@@ -64,148 +64,208 @@ function geraetKarte(g) {
   );
 }
 
-// WLAN-Suche: null = noch nicht gesucht, "sucht", Array = Ergebnis, Error = Fehler
-let suche = null;
+// Geräteliste unter Start (Sven 22.12., Entwurf B + Umschalter als Filter): eine Liste für WLAN, Bluetooth und USB.
+// Suche: WLAN (mDNS) und Bluetooth (Android: Scan, PC: nur nach Klick, Chromium verlangt ihn) gleichzeitig.
+const MS_DIENST = "6ba1b218-15a8-461f-9fa8-5dcae273eafd";
+const suche = { laeuft: false, wlan: [], ble: [], fehler: "", einmal: false };
 let verbFehler = "";
+let laeuftId = null;
+let filter = localStorage.getItem("tk-verb-filter") || "alle";
 
-async function verbindeMit(art, ziel, geraetId) {
+async function verbindeMit(art, ziel, geraetId, id = null) {
   verbFehler = "";
+  laeuftId = id;
+  if (seite === "start") startSeite();
   try {
     await verbinden(art, ziel, geraetId);
     const g = geraet(status().geraet);
     if (g && g !== gewaehlt) waehle(g);
   } catch (e) {
-    
     if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(String(e?.message || e) + e?.name)) verbFehler = e?.message || String(e);
   }
+  laeuftId = null;
   if (seite === "start") startSeite();
 }
 
-async function suchen() {
-  suche = "sucht";
-  startSeite();
-  try {
-    suche = await geraeteSuchen(4000);
-  } catch (e) {
-    suche = e instanceof Error ? e : new Error(String(e));
+async function bleSuchen(dauer, ausKlick) {
+  if (window.thinkkira?.bleSuche) {
+    if (!ausKlick || !navigator.bluetooth) return [];
+    const p = window.thinkkira.bleSuche(dauer);
+    navigator.bluetooth.requestDevice({ filters: [{ services: [MS_DIENST] }] }).catch(() => {});
+    return p;
   }
+  if (navigator.bluetooth?.tkSuche) return navigator.bluetooth.tkSuche(dauer);
+  return [];
+}
+
+async function suchen(ausKlick = false) {
+  if (suche.laeuft) return;
+  Object.assign(suche, { laeuft: true, fehler: "", einmal: true, klick: ausKlick });
+  if (seite === "start") startSeite();
+  const [w, b] = await Promise.allSettled([sucheMoeglich() ? geraeteSuchen(4000) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
+  if (w.status === "fulfilled") suche.wlan = w.value;
+  else suche.fehler = String(w.reason?.message || w.reason);
+  if (b.status === "fulfilled" && (b.value.length || ausKlick || !istPC())) suche.ble = b.value;
+  suche.laeuft = false;
   if (seite === "start") startSeite();
 }
 
 const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb" };
 const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb" };
+const kurzName = (id) => (geraet(id)?.name || "").replace(/^ThinkKira\s*/i, "");
 
-// Panel „Gerät verbinden“: einmal verbinden, Gerät wird gemerkt und im Hintergrund neu verbunden
+// Alle bekannten Geräte zusammen: verbunden, gemerkt, gefunden (WLAN/Bluetooth)
+function geraeteListe(st) {
+  const m = new Map();
+  const dazu = (id, x) => m.set(id, { ...(m.get(id) || {}), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== "")) });
+  for (const e of gemerkt()) dazu(e.id, { id: e.id, art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId });
+  for (const d of suche.wlan) dazu("wlan:" + d.host, { id: "wlan:" + d.host, art: "wlan", name: d.kurzname || d.name, host: d.host, info: [d.host, d.version].filter(Boolean).join(" · "), geraet: GERAETE.find((g) => g.id === d.model)?.id, gefunden: true });
+  for (const d of suche.ble) dazu("ble:" + d.id, { id: "ble:" + d.id, art: "ble", name: d.name, bleId: d.id, gefunden: true });
+  for (const x of st.liste) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
+  return [...m.values()].sort((a, b) => (b.verbunden ? 1 : 0) - (a.verbunden ? 1 : 0) || (b.gefunden ? 1 : 0) - (a.gefunden ? 1 : 0) || (b.zuletzt || 0) - (a.zuletzt || 0));
+}
+
+function zeitText(ms) {
+  if (!ms) return "";
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 60) return t("oVorMin").replace("{n}", Math.max(1, min));
+  const std = Math.round(min / 60);
+  return std < 24 ? t("oVorStd").replace("{n}", std) : t("oVorTag").replace("{n}", Math.round(std / 24));
+}
+
+// Ein Gerät aus der Liste verbinden (Tipp auf die Zeile)
+function verbindeEintrag(x) {
+  const gid = x.geraet || gewaehlt.id;
+  if (x.art === "wlan") return verbindeMit("wlan", { host: x.host }, gid, x.id);
+  if (x.art === "ble") {
+    if (window.thinkkira?.bleVorwahl) {
+      window.thinkkira.bleVorwahl(x.bleId);
+      return verbindeMit("ble", {}, gid, x.id);
+    }
+    if (navigator.bluetooth?.tkGeraet && x.bleId) return verbindeMit("ble", { ble: navigator.bluetooth.tkGeraet(x.bleId, x.name) }, gid, x.id);
+    return verbindeMit("ble", {}, gid, x.id);
+  }
+  const u = x.gemerkt?.usb;
+  window.thinkkira?.usbVorwahl?.(u ? { vendorId: u.vendorId, productId: u.productId } : null);
+  return verbindeMit("serial", {}, gid, x.id);
+}
+
+// Gerät manuell hinzufügen: WLAN-Adresse, Bluetooth- oder USB-Auswahlfenster
+function manuellDialog() {
+  const k = kann();
+  const dlg = el("dialog", { class: "tk-waehler tk-manuell" });
+  const zu = () => (dlg.close(), dlg.remove());
+  const feld = el("input", { class: "form-control", type: "text", inputmode: "url", placeholder: "192.168.1.50", value: wlanHost(), "aria-label": t("adresse") });
+  const perWlan = () => feld.value.trim() && (zu(), verbindeMit("wlan", { host: feld.value.trim() }, gewaehlt.id, "wlan:" + feld.value.trim()));
+  feld.addEventListener("keydown", (e) => e.key === "Enter" && perWlan());
+  dlg.append(
+    el("h3", {}, t("gManuellTitel")),
+    el("label", { class: "tk-label" }, icon("fa-wifi"), ` ${t("wlan")}`),
+    el("div", { class: "tk-wlan-zeile" }, feld, el("button", { type: "button", class: "btn btn-primary", onclick: perWlan }, t("gVerbinden"))),
+    el(
+      "div",
+      { class: "tk-m-knoepfe" },
+      k.bluetooth ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), verbindeMit("ble", {}, gewaehlt.id)) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
+      k.usb ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.usbVorwahl?.(null), verbindeMit("serial", {}, gewaehlt.id)) }, icon("fa-usb"), ` ${t("usb")}`) : null,
+    ),
+    el("small", { class: "tk-hinweis" }, t("gManuellText")),
+    el("button", { type: "button", class: "btn btn-outline-secondary", onclick: zu }, t("abbrechen")),
+  );
+  dlg.addEventListener("cancel", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
 function verbindungPanel() {
   const k = kann();
   const st = status();
-  const wlanGeht = gewaehlt.verbindung.includes("wlan");
-
-  // Alle verbundenen Geräte; eines ist aktiv (das bearbeiten die Werkzeuge)
   const verb = st.liste.filter((x) => x.verbunden);
-  const zeile = (x) =>
+
+  // Oben: verbundene Geräte (eines ist aktiv = das bearbeiten die Werkzeuge)
+  const zeileOben = (x) =>
     el(
       "div",
       { class: `tk-verbunden gut${x.aktiv && verb.length > 1 ? " aktiv" : ""}` },
-      el("span", { class: "tk-punkt" }),
-      el("div", { class: "tk-v-text" }, el("b", {}, x.name || t("gVerbunden")), el("small", {}, [t(ART_TEXT[x.art]), geraet(x.geraet)?.name, x.version && "v" + x.version.replace(/^v/, "")].filter(Boolean).join(" · "))),
+      el("span", { class: "tk-v-ic" }, icon(ART_ICON[x.art] || "fa-microchip")),
+      el("div", { class: "tk-v-text" }, el("b", {}, x.name || t("gVerbunden")), el("small", {}, [kurzName(x.geraet), t(ART_TEXT[x.art]), x.ip, x.version && "v" + x.version.replace(/^v/, "")].filter(Boolean).join(" · "))),
       verb.length > 1
         ? x.aktiv
-          ? el("span", { class: "badge text-bg-primary" }, t("gAktiv"))
+          ? el("span", { class: "badge tk-b-aktiv" }, t("gAktiv"))
           : el("button", { type: "button", class: "btn btn-sm btn-outline-primary", onclick: () => aktivSetzen(x.id) }, t("gBearbeiten"))
         : null,
-      el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", title: t("uTrennen"), "aria-label": t("uTrennen"), onclick: async () => (await trennen(x.id), startSeite()) }, icon("fa-plug-circle-xmark")),
+      el("button", { type: "button", class: "btn btn-sm btn-outline-secondary tk-x", title: t("uTrennen"), "aria-label": t("uTrennen"), onclick: async () => (await trennen(x.id), startSeite()) }, icon("fa-xmark")),
     );
-  const kopf = el(
+  const oben = el(
     "div",
     { class: "tk-verb-liste" },
-    verb.map(zeile),
-    st.verbindet
-      ? el("div", { class: "tk-verbunden laeuft" }, el("span", { class: "spinner-border spinner-border-sm" }), el("div", { class: "tk-v-text" }, el("b", {}, t("gVerbindet"))))
-      : null,
-    !verb.length && !st.verbindet
-      ? el("div", { class: "tk-verbunden" }, el("span", { class: "tk-punkt aus" }), el("div", { class: "tk-v-text" }, el("b", {}, t("gNicht")), el("small", {}, gemerkt().length ? t("gSuchtHintergrund") : "")))
-      : null,
+    verb.map(zeileOben),
+    !verb.length ? el("div", { class: "tk-v-leer" }, icon("fa-link-slash"), el("b", {}, t("gKeinGeraet")), el("small", {}, st.verbindet ? t("gVerbindet") : gemerkt().length ? t("gSuchtHintergrund") : t("gLeerText"))) : null,
   );
 
-  // Neu verbinden: WLAN / Bluetooth / USB
-  const feld = el("input", { class: "form-control form-control-sm", type: "text", inputmode: "url", placeholder: "192.168.1.50", value: wlanHost(), "aria-label": t("adresse") });
-  const perWlan = () => feld.value.trim() && verbindeMit("wlan", { host: feld.value.trim() }, gewaehlt.id);
-  feld.addEventListener("keydown", (e) => e.key === "Enter" && perWlan());
-  const aus = st.verbindet && !verb.length;
-  const knoepfe = el(
+  // Umschalter als Filter: Alle · WLAN · Bluetooth · USB
+  const arten = [["alle", "fa-layer-group", "gAlle"], ["wlan", "fa-wifi", "wlan"], ["ble", "fa-bluetooth-b", "bluetooth"], ...(k.usb ? [["serial", "fa-usb", "usb"]] : [])];
+  const seg = el(
     "div",
-    { class: "tk-u-knoepfe" },
-    k.bluetooth ? el("button", { type: "button", class: "btn btn-sm btn-outline-primary", disabled: aus, onclick: () => verbindeMit("ble", {}, gewaehlt.id) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
-    k.usb && gewaehlt.verbindung.includes("usb") ? el("button", { type: "button", class: "btn btn-sm btn-outline-primary", disabled: aus, onclick: () => verbindeMit("serial", {}, gewaehlt.id) }, icon("fa-usb"), ` ${t("usb")}`) : null,
+    { class: "tk-seg", role: "tablist", "aria-label": t("gGeraete") },
+    arten.map(([a, ic, txt]) =>
+      el("button", { type: "button", role: "tab", class: filter === a ? "an" : "", "aria-selected": String(filter === a), onclick: () => {
+        if (filter === a) return;
+        filter = a;
+        localStorage.setItem("tk-verb-filter", a);
+        startSeite(); // Umschalter filtert nur die Liste, gesucht wird immer über alles
+      } }, icon(ic), el("span", {}, t(txt))),
+    ),
   );
-  const treffer = (d) => {
-    const g = GERAETE.find((x) => x.id === d.model);
+
+  const alle = geraeteListe(st).filter((x) => filter === "alle" || x.art === filter);
+  const zeile = (x) => {
+    const lauf = laeuftId === x.id;
+    const info = [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t("gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
     return el(
-      "button",
-      { type: "button", class: "tk-treffer", disabled: aus, onclick: () => verbindeMit("wlan", { host: d.host }, g?.id) },
-      el("span", { class: "tk-chip" }, g ? g.name.replace(/^ThinkKira\s*/i, "") || g.name : "?"),
-      el("span", { class: "tk-t-name" }, d.kurzname || d.name),
-      el("span", { class: "tk-t-info" }, [d.host, d.version].filter(Boolean).join(" · ")),
-      icon("fa-link"),
+      "div",
+      { class: `tk-gz${x.verbunden ? " verb" : ""}` },
+      el(
+        "button",
+        { type: "button", class: "tk-gz-haupt", disabled: lauf, "aria-pressed": String(!!x.verbunden), onclick: () => (x.verbunden ? aktivSetzen(x.id) : verbindeEintrag(x)) },
+        icon(ART_ICON[x.art] || "fa-microchip"),
+        el("span", { class: "tk-v-text" }, el("b", {}, x.name || x.host || x.id, x.geraet ? el("span", { class: "tk-art" }, kurzName(x.geraet)) : null), el("small", {}, info)),
+        el("span", { class: `tk-kreis${x.verbunden ? " voll" : lauf ? " lauf" : ""}`, "aria-hidden": "true" }),
+      ),
+      x.gemerkt && !x.verbunden ? el("button", { type: "button", class: "tk-gz-weg", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(x.id), startSeite()) }, icon("fa-trash-can")) : null,
     );
   };
-  let ergebnis = null;
-  if (suche === "sucht") ergebnis = el("div", { class: "tk-hinweis" }, el("span", { class: "spinner-border spinner-border-sm me-2" }), t("sucht"));
-  else if (suche instanceof Error) ergebnis = el("div", { class: "tk-hinweis text-danger" }, `${t("sucheFehler")} ${suche.message}`);
-  else if (Array.isArray(suche)) ergebnis = suche.length ? el("div", { class: "tk-treffer-liste" }, suche.map(treffer)) : el("div", { class: "tk-hinweis" }, t("nichtsGefunden"));
-
-  // Gemerkte Geräte
-  const liste = gemerkt();
-  const gemerktListe = liste.length
-    ? el(
-        "div",
-        { class: "tk-gemerkt" },
-        el("div", { class: "tk-label" }, t("gGemerkt").toUpperCase()),
-        liste.map((e) => {
-          const aktiv = verb.some((x) => x.id === e.id || (x.name && x.name === e.name && x.geraet === e.geraet));
-          return el(
-            "div",
-            { class: `tk-g-zeile${aktiv ? " aktiv" : ""}` },
-            icon(ART_ICON[e.art] || "fa-microchip"),
-            el("div", { class: "tk-v-text" }, el("b", {}, e.name || e.host || e.id), el("small", {}, [geraet(e.geraet)?.name, e.host || e.ip].filter(Boolean).join(" · "))),
-            aktiv
-              ? icon("fa-check")
-              : el("button", { type: "button", class: "btn btn-sm btn-primary", disabled: aus, title: t("gVerbinden"), onclick: () => verbindeMitGemerkt(e) }, icon("fa-link")),
-            el("button", { type: "button", class: "btn btn-sm btn-outline-secondary", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(e.id), startSeite()) }, icon("fa-trash-can")),
-          );
-        }),
-      )
-    : null;
+  const sucheText = suche.laeuft ? t(kann().bluetooth && (suche.klick || !istPC()) ? "gSucheAlle" : "gSucheWlan") : t("gNochmal");
+  // USB: keine Suche, sondern Auswahl des Anschlusses (Gerät per Kabel am PC)
+  const sucher =
+    filter === "serial"
+      ? el("button", { type: "button", class: "tk-such", onclick: () => (window.thinkkira?.usbVorwahl?.(null), verbindeMit("serial", {}, gewaehlt.id)) }, icon("fa-usb"), el("span", {}, t("gUsbWaehlen")))
+      : el("button", { type: "button", class: "tk-such", disabled: suche.laeuft, onclick: () => suchen(true) }, suche.laeuft ? el("span", { class: "tk-spin" }) : icon("fa-magnifying-glass"), el("span", {}, sucheText));
 
   return el(
     "div",
     { class: "tk-panel tk-verbindung", id: "tk-verbindung" },
-    el("div", { class: "tk-label" }, t("gTitel").toUpperCase()),
-    kopf,
+    el("div", { class: "tk-label" }, t("gVerbundenTitel").toUpperCase()),
+    oben,
     verbFehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("uFehler")} ${verbFehler}`) : null,
-    gemerktListe,
-    el("div", { class: "tk-label" }, t("gNeu").toUpperCase()),
-    wlanGeht
-      ? el(
-          "div",
-          { class: "tk-wlan" },
-          el("label", { class: "tk-label" }, icon("fa-wifi"), ` ${t("wlan")} `, el("small", { class: "tk-standard" }, t("standard"))),
-          el("div", { class: "tk-wlan-zeile" }, feld, el("button", { type: "button", class: "btn btn-sm btn-primary", disabled: aus, onclick: perWlan }, t("gVerbinden"))),
-          sucheMoeglich() ? el("button", { type: "button", class: "btn btn-sm btn-outline-info tk-suchen", disabled: suche === "sucht", onclick: suchen }, icon("fa-magnifying-glass"), ` ${t("suchen")}`) : null,
-          ergebnis,
-        )
-      : null,
-    knoepfe,
-    el("small", { class: "tk-hinweis" }, t(wlanGeht ? "gHinweis" : "verbindenHinweisGat")),
+    seg,
+    sucher,
+    suche.fehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("sucheFehler")} ${suche.fehler}`) : null,
+    el("div", { class: "tk-label" }, t("gGeraete").toUpperCase()),
+    alle.length ? el("div", { class: "tk-gz-liste" }, alle.map(zeile)) : el("div", { class: "tk-hinweis" }, t(suche.laeuft ? "sucht" : "gLeerListe")),
+    el("button", { type: "button", class: "tk-neu", onclick: manuellDialog }, icon("fa-plus"), ` ${t("gManuell")}`),
   );
 }
 
-// Gemerktes Gerät: WLAN direkt; Bluetooth/USB über das Auswahlfenster (Browser verlangt einen Klick)
-function verbindeMitGemerkt(e) {
-  if (e.art === "wlan") return verbindeMit("wlan", { host: e.host }, e.geraet);
-  if (e.art === "ble" && navigator.bluetooth?.tkGeraet && e.bleId) return verbindeMit("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet);
-  return verbindeMit(e.art, {}, e.geraet);
+// Unterseite ohne Gerät (wie Meshtastic „Kein Gerät verbunden“): Symbol, Satz, Knopf springt zum Verbinden
+function leerSeite(art) {
+  return el(
+    "div",
+    { class: "tk-leer" },
+    el("span", { class: "tk-leer-sym" }, icon("fa-tower-broadcast"), el("span", { class: "tk-leer-strich" })),
+    el("h3", {}, t("gKeinGeraet")),
+    el("p", {}, t("gLeer_" + art)),
+    el("button", { type: "button", class: "tk-los", onclick: verbindenZeigen }, icon("fa-link"), ` ${t("gZumStart")}`),
+  );
 }
 
 function verbindenZeigen() {
@@ -218,6 +278,7 @@ function kopfStatus() {
   const st = status();
   const b = $("#tk-kopfstatus");
   document.body.dataset.verbunden = st.verbunden ? "1" : "0";
+  document.body.dataset.geraete = st.anzahl || st.liste.some((x) => x.verbunden) ? "1" : "0"; // beim Umschalten kein Flackern
   if (!b) return;
   b.className = `tk-kopfstatus${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
   const n = st.liste.filter((x) => x.verbunden).length;
@@ -304,6 +365,7 @@ function startSeite() {
       ),
     ),
   );
+  if (!suche.einmal) setTimeout(() => suchen(false), 0);
 }
 
 function waehle(g) {
@@ -334,8 +396,11 @@ function oeffne(art) {
   bereich.querySelector(".tk-update")?.remove();
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
   werkzeugKopf();
+  bereich.querySelector(".tk-leer")?.remove();
   if (art === "ortung") {
     alleVerstecken();
+    // Noch nie ein Gerät geortet: gleiche leere Seite wie in den Werkzeugen
+    if (!Object.keys(localStorage).some((k) => k.startsWith("tk-ort-"))) kopf.after(leerSeite("ortung"));
     const o = ortungSeite();
     if (o.parentNode !== bereich) bereich.append(o);
     o.hidden = false;
@@ -344,9 +409,9 @@ function oeffne(art) {
   }
   if (art === "loader") kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
   bereich.querySelector(".tk-nichtverb")?.remove();
+  bereich.querySelector(".tk-leer")?.remove();
   // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
-  if (["config", "designer", "karte"].includes(art))
-    kopf.after(el("div", { class: "tk-nichtverb" }, icon("fa-link-slash"), el("span", {}, t("gNicht")), el("button", { type: "button", class: "btn btn-sm btn-outline-primary", onclick: verbindenZeigen }, icon("fa-house"), ` ${t("gZumStart")}`)));
+  if (["config", "designer", "karte"].includes(art)) kopf.after(leerSeite(art));
   // Werkzeug-Kästen, die unter einer „Mit Kabel“-Zeile hängen, zurück in den Bereich (sonst gehen sie mit der Liste weg)
   bereich.querySelectorAll(".tk-kabel .tk-werkzeug").forEach((b) => (delete b.dataset.kabel, b.querySelector(".tk-kabel-schritt")?.remove(), bereich.append(b)));
   bereich.querySelector(".tk-kabel")?.remove();

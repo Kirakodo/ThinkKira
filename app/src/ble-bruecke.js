@@ -159,6 +159,19 @@ export async function bleBrueckeEinrichten() {
     async getDevices() {
       return [...bekannt.values()];
     },
+    // Geräteliste unter Start: Meshtastic-Geräte in der Nähe suchen, ohne Auswahlfenster
+    async tkSuche(dauer = 5000) {
+      await start();
+      if (!(await BleClient.isEnabled())) return [];
+      const gefunden = new Map();
+      await BleClient.requestLEScan({ services: ["6ba1b218-15a8-461f-9fa8-5dcae273eafd"] }, (r) => {
+        const d = r.device;
+        if (d?.deviceId) gefunden.set(d.deviceId, { id: d.deviceId, name: r.localName || d.name || d.deviceId, rssi: r.rssi });
+      });
+      await new Promise((ok) => setTimeout(ok, dauer));
+      await BleClient.stopLEScan().catch(() => {});
+      return [...gefunden.values()];
+    },
     // Gemerktes Gerät ohne Auswahlfenster wieder ansprechen (Neu-Verbinden im Hintergrund)
     tkGeraet(id, name) {
       if (!bekannt.has(id)) bekannt.set(id, new Geraet({ deviceId: id, name }));

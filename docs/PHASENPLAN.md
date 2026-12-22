@@ -102,3 +102,14 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - `app/src/verbindung.js`: je Gerät eine Verbindung (`Verbindung`), ein aktives Gerät (`tk-aktiv`), Neu-Verbinden aller gemerkten Geräte im Hintergrund. `ThinkKiraHost.alle()`, `transport(id)` (bleibt beim Umschalten bestehen), `aktivSetzen(id)`.
 - Firmware-Repos: `fueralle.js` (gleich in M5 `web/config/src`, SX `web/config/m5`, GAT `web/config/src`): Knopf + Dialog, eigene kurze Verbindung je Gerät. Ohne Programm oder mit nur einem Gerät unsichtbar.
 - Getestet mit drei nachgebauten Geräten (M5, SX, GAT) und lokal gebauten Werkzeugen: Funk an 3 Geräte, Design nur an gleichen Typ.
+
+## Verbinden neu (Sven 22.12.: Entwurf B + Umschalter als Filter)
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Start: verbundene Geräte oben, Umschalter Alle/WLAN/Bluetooth/USB, eine Liste (gemerkt + gefunden), Kreis = verbinden, manuell hinzufügen | fertig |
+| 2 | Unterseiten ohne Gerät: „Kein Gerät verbunden“ + „Verbindung einrichten“ | fertig |
+| 3 | Test PC/Handy-Breite, README, Push, Release | fertig |
+
+- Bluetooth-Suche: Android über `navigator.bluetooth.tkSuche()` (bluetooth-le Scan), PC über `thinkkira.bleSuche()` (Electron sammelt die Liste von `select-bluetooth-device`, braucht einen Klick). Verbinden ohne Auswahlfenster: PC `thinkkira.bleVorwahl(id)`, Android `tkGeraet(id)`.
+- Entwürfe: https://claude.ai/artifact/5yXfitEC4CDva6aEkbF8fo

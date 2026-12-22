@@ -11,13 +11,13 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 ## Bedienen
 
 1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
-2. Rechts unter **Gerät verbinden** einmal verbinden:
-   - **WLAN (Standard, M5 und SX):** **Im Netz suchen** und das Gerät antippen. Oder die Adresse eintragen (steht am Gerät unter Menü → WLAN & Web) und **Verbinden**. Gerät und PC/Handy im selben WLAN.
-   - **Bluetooth:** Gerät aus der Liste wählen. Am Handy einmal Bluetooth erlauben, beim ersten Mal PIN eingeben (steht am Gerät).
-   - **USB** (nur PC): Gerät per USB-C anschließen, Anschluss wählen (meist „USB Serial“, „CP210x“ oder „nRF“).
-3. Fertig. Das Programm merkt sich das Gerät (**Gemerkte Geräte**) und verbindet sich beim nächsten Start und nach Abbrüchen im Hintergrund von selbst neu. Oben rechts steht, womit es verbunden ist (antippen = zur Verbindung).
-4. Unten im Menü das Werkzeug wählen: **Firmware**, **Konfigurator**, **Designer**, **Karte**. Alle nutzen die Verbindung automatisch, kein Verbinden/Trennen mehr im Werkzeug.
-5. **Trennen** nur bei Bedarf (Start → Gerät verbinden). **Vergessen** (Papierkorb) entfernt ein gemerktes Gerät.
+2. Unter **Start** steht **Verbunden** (oben) und **Geräte** (darunter). Das Programm sucht beim Öffnen von selbst (WLAN, am Handy auch Bluetooth; am PC Bluetooth nach Tipp auf **Nochmal suchen**).
+   - Gerät in der Liste antippen: Kreis dreht sich, teal = verbunden. Gemerkte Geräte stehen immer in der Liste.
+   - Umschalter **Alle · WLAN · Bluetooth · USB** zeigt nur Geräte dieser Art.
+   - **Gerät manuell hinzufügen …:** WLAN-Adresse eintippen (steht am Gerät unter Menü → WLAN & Web), oder **Bluetooth** / **USB** (nur PC) über das Auswahlfenster. Bluetooth beim ersten Mal: PIN vom Gerät eingeben.
+3. Fertig. Das Programm merkt sich das Gerät und verbindet sich beim nächsten Start und nach Abbrüchen im Hintergrund von selbst neu. Oben rechts steht, womit es verbunden ist (antippen = zur Verbindung).
+4. Unten im Menü das Werkzeug wählen. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** und den Knopf **Verbindung einrichten**, der zu Start → Verbinden springt.
+5. **Trennen:** oben bei **Verbunden** auf **✕**. **Vergessen:** Papierkorb in der Liste.
 
 Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0.8.3 und GAT 0.9.7. Bei älteren Werkzeugen wird im Werkzeug selbst verbunden. Zum Aufspielen per USB gibt das Programm den USB-Anschluss auf der Seite Firmware frei.
 

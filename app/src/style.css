@@ -1344,3 +1344,323 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 .tk-kabel .tk-devbar .border-top {
   border-top: 0 !important;
 }
+
+/* Verbinden neu (Sven 22.12., Entwurf B): verbundene Geräte oben, Umschalter als Filter, eine Liste, manuell hinzufügen */
+.tk-v-ic {
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 6px;
+  background: #13253f;
+  color: var(--tk-blau);
+}
+.tk-verbunden .tk-x {
+  width: 2.1rem;
+  padding: 0.25rem 0;
+}
+.tk-b-aktiv {
+  background: var(--tk-teal);
+  color: #062b26;
+}
+.tk-v-leer {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 1rem 0.6rem;
+  border: 1px dashed var(--tk-rand);
+  background: var(--tk-grund);
+  text-align: center;
+}
+.tk-v-leer > i {
+  font-size: 1.6rem;
+  color: var(--tk-leise);
+  opacity: 0.7;
+  margin-bottom: 0.25rem;
+}
+.tk-v-leer small {
+  color: var(--tk-leise);
+}
+.tk-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-top: 0.35rem;
+  border: 1px solid var(--tk-rand);
+  border-radius: 8px;
+  background: var(--tk-tief);
+}
+.tk-seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tk-leise);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.tk-seg button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tk-seg button:hover {
+  color: var(--tk-text);
+  background: #172131;
+}
+.tk-seg button.an {
+  background: var(--tk-blau);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+}
+.tk-seg button:focus-visible,
+.tk-gz-haupt:focus-visible,
+.tk-neu:focus-visible,
+.tk-such:focus-visible,
+.tk-los:focus-visible {
+  outline: 2px solid var(--tk-teal);
+  outline-offset: 2px;
+}
+.tk-seg button {
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.74rem;
+  line-height: 1.1;
+}
+.tk-seg button i {
+  font-size: 0.95rem;
+}
+/* Handy (eine Spalte): Verbinden ganz oben, dann Status, dann Gerätewahl und Werkzeuge */
+@media (max-width: 900px) {
+  .tk-status {
+    order: -1;
+  }
+  .tk-status .tk-verbindung {
+    order: -1;
+  }
+}
+.tk-such {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--tk-teal);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.tk-such:disabled {
+  opacity: 1;
+}
+.tk-spin {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: tk-dreh 0.9s linear infinite;
+}
+@keyframes tk-dreh {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk-spin,
+  .tk-kreis.lauf {
+    animation: none;
+  }
+}
+.tk-gz-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.tk-gz {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--tk-rand);
+  border-radius: 6px;
+  background: var(--tk-grund);
+}
+.tk-gz.verb {
+  border-color: var(--tk-teal);
+}
+.tk-gz-haupt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--tk-text);
+  text-align: left;
+}
+.tk-gz-haupt:hover {
+  background: #121a26;
+}
+.tk-gz-haupt > i:first-child {
+  width: 1.2rem;
+  text-align: center;
+  color: var(--tk-leise);
+  font-size: 1.05rem;
+}
+.tk-gz.verb .tk-gz-haupt > i:first-child {
+  color: var(--tk-teal);
+}
+.tk-gz .tk-v-text small {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+}
+.tk-art {
+  margin-left: 0.45rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--tk-rand);
+  border-radius: 4px;
+  color: var(--tk-blau);
+  font: 600 0.68rem "JetBrains Mono", ui-monospace, monospace;
+  vertical-align: middle;
+}
+.tk-kreis {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+  border: 2px solid var(--tk-leise);
+  border-radius: 50%;
+}
+.tk-kreis.voll {
+  border-color: var(--tk-teal);
+  background: radial-gradient(var(--tk-teal) 42%, transparent 48%);
+}
+.tk-kreis.lauf {
+  border-color: var(--tk-blau);
+  border-right-color: transparent;
+  animation: tk-dreh 0.9s linear infinite;
+}
+.tk-gz-weg {
+  flex: none;
+  width: 2.6rem;
+  border: 0;
+  border-left: 1px solid var(--tk-rand);
+  background: none;
+  color: var(--tk-leise);
+}
+.tk-gz-weg:hover {
+  color: #f87171;
+}
+.tk-neu {
+  margin-top: 0.3rem;
+  padding: 0.7rem;
+  border: 1px dashed var(--tk-rand);
+  border-radius: 6px;
+  background: #121c2d;
+  color: var(--tk-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tk-neu:hover {
+  border-color: var(--tk-blau);
+}
+.tk-manuell {
+  width: min(92vw, 420px);
+  padding: 1.1rem;
+}
+.tk-manuell h3 {
+  font-size: 1.15rem;
+  margin: 0 0 0.6rem;
+}
+.tk-manuell .tk-wlan-zeile {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.tk-manuell .tk-wlan-zeile button,
+.tk-manuell .tk-m-knoepfe button {
+  width: auto;
+  margin: 0;
+  white-space: nowrap;
+}
+.tk-manuell .tk-wlan-zeile button {
+  background: var(--tk-blau);
+  border-color: var(--tk-blau);
+}
+.tk-m-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.tk-m-knoepfe button {
+  flex: 1;
+}
+
+/* Unterseite ohne Gerät (wie Meshtastic „Kein Gerät verbunden“) */
+.tk-leer {
+  display: none;
+  min-height: 55vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+body[data-geraete="0"] .tk-leer {
+  display: flex;
+}
+body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug,
+body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-ortung {
+  display: none !important;
+}
+.tk-leer-sym {
+  position: relative;
+  font-size: 3.2rem;
+  color: var(--tk-leise);
+  line-height: 1;
+}
+.tk-leer-strich {
+  position: absolute;
+  left: -12%;
+  top: 48%;
+  width: 124%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tk-leise);
+  box-shadow: 0 0 0 3px var(--tk-grund);
+  transform: rotate(40deg);
+}
+.tk-leer h3 {
+  margin: 0.8rem 0 0;
+  font-size: 1.3rem;
+}
+.tk-leer p {
+  margin: 0;
+  max-width: 30ch;
+  color: var(--tk-leise);
+}
+.tk-los {
+  margin-top: 0.8rem;
+  padding: 0.75rem 1.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tk-teal);
+  color: #062b26;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tk-los:hover {
+  background: #5eead4;
+}
