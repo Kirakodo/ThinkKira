@@ -396,6 +396,7 @@ function waehle(g) {
 function oeffne(art) {
   seite = art;
   document.body.dataset.seite = art;
+  kabelLoesen();
   usbZurueck(); // war „Mit Kabel“ offen: USB-Gerät wieder verbinden
   menue();
   ortungVerstecken();
@@ -457,6 +458,7 @@ function oeffne(art) {
       if (!box) return;
       box.querySelector(".tk-kabel-schritt")?.remove();
       if (offen) {
+        kabelLoesen();
         delete box.dataset.kabel;
         bereich.classList.add("tk-kabel-zu");
         bereich.append(box);
@@ -513,6 +515,15 @@ function oeffne(art) {
   }
   if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
+}
+
+// „Mit Kabel“ verlassen: Loader trennt seine USB-Verbindung, damit das Programm das Gerät wieder übernehmen kann
+// (sonst hält der versteckte Loader den Anschluss offen und das Gerät bleibt getrennt)
+function kabelLoesen() {
+  for (const box of document.querySelectorAll(".tk-werkzeug[data-kabel]")) {
+    if (box.querySelector(".progress:not(.d-none) .progress-bar-animated")) continue; // Aufspielen läuft: nicht stören
+    box.querySelector(".tk-devbar > .d-flex:first-child button:has(> .fa-times)")?.click();
+  }
 }
 
 // Mit Kabel: Gerät vorwählen (gemerktes USB-Gerät dieses Typs, sonst der einzige Anschluss) und den Loader verbinden lassen.

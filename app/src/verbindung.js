@@ -183,7 +183,15 @@ class Verbindung {
     }
   }
 
+  // Lebenszeichen an das Gerät: Meshtastic beendet die Verbindung (vor allem USB) nach 15 Min. ohne Kontakt,
+  // auch wenn gerade kein Werkzeug offen ist. ToRadio.heartbeat = Feld 7, leere Nachricht.
+  pulsStarten() {
+    clearInterval(this.puls);
+    this.puls = setInterval(() => this.physisch && this.senden(new Uint8Array([0x3a, 0x00])).catch(() => {}), 60000);
+  }
+
   verloren() {
+    clearInterval(this.puls);
     this.physisch = null;
     this.leser = null;
     this.bereit = false;
@@ -197,6 +205,7 @@ class Verbindung {
 
   async schliessen() {
     this.wunschGetrennt = true;
+    clearInterval(this.puls);
     const p = this.physisch;
     this.physisch = null;
     this.bereit = false;
@@ -334,6 +343,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
     v.geraet = v.geraet || gm?.geraet || geraetId;
     v.bereit = true;
+    v.pulsStarten();
     getrenntVomNutzer.delete(id);
     merken({
       id,
@@ -394,7 +404,7 @@ export async function usbFreigeben() {
 export function usbZurueck() {
   if (!usbPause) return;
   usbPause = false;
-  planeNeuVerbinden(1500);
+  planeNeuVerbinden(2500); // Loader gibt den Anschluss vorher frei (main.js kabelLoesen)
 }
 
 // ---------- Im Hintergrund neu verbinden (alle gemerkten Geräte) ----------

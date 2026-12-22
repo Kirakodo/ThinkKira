@@ -1608,7 +1608,7 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
   display: none;
 }
 /* Mit Kabel: kein eigenes Verbinden im Loader (USB/Trennen, Hinweis, Aufklapp-Titel weg; Status + Aktionen bleiben) */
-.tk-kabel .tk-devbar .d-flex > button,
+.tk-kabel .tk-devbar > .d-flex:first-child > button,
 .tk-kabel .tk-devbar > .form-text,
 .tk-kabel .tk-devbar .btn-link {
   display: none !important;
