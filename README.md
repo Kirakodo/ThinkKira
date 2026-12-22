@@ -11,7 +11,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: v0.1 (alle 8 Phasen fertig).** Werkzeuge, einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: 0.1.x (22.12.2026).** Alle 8 Phasen sind fertig: einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB), mehrere Geräte gleichzeitig, Ortung, Einstellungen als Liste mit Suche und Update ohne Kabel (auch ohne Internet am Gerät). Deine genaue Version steht im Programm oben neben dem Namen. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## 📲 Testversion holen (Google Play)
 
@@ -63,14 +63,14 @@ Das geht erst nach Schritt 1 und 2.
 <p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
 
 - **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
-- **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
+- **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt, das SX hat keinen Ton und blinkt nur), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
 - **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
-- **Karte:** Wegpunkte, Routen, Tracks und eigene Offline-Karten (M5 und GAT).
+- **Karte:** Wegpunkte, Routen und Tracks (M5 und GAT), eigene Offline-Karten (nur M5, das GAT hat keinen Kartenspeicher).
 - **Einmal verbinden:** Gerät unter Start verbinden, das Programm merkt es sich und verbindet im Hintergrund neu. Alle Werkzeuge nutzen diese eine Verbindung. WLAN ist Standard (Geräte im Netz werden gefunden), dazu Bluetooth (PC und Android) und USB (PC).
-- **Selbst-Update:** Das Programm meldet neue Versionen oben mit „Jetzt installieren“ (Android-App und installierte PC-Version, wie bei Jarvis).
+- **Selbst-Update:** Das Programm meldet neue Versionen oben mit „Jetzt installieren“ (Android-App, installierte und portable PC-Version).
 - **Deutsch und Englisch** (oben rechts umschalten).
 
 Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.de. Neues Firmware-Release = Programm automatisch aktuell.
@@ -79,7 +79,7 @@ Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.
 |---|---|---|
 | Firmware aufspielen (USB) | ja | nein |
 | Update ohne Kabel | M5/SX (WLAN, Bluetooth) | M5/SX (WLAN, Bluetooth), GAT (Bluetooth) |
-| Konfigurator, Designer, Karte | ja | ja |
+| Einstellungen, Designer, Karte | ja | ja |
 | Ortung | ja (eigener Standort je nach PC) | ja (mit Handy-GPS) |
 | Verbindung | WLAN, Bluetooth, USB | WLAN, Bluetooth |
 
@@ -97,20 +97,20 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 1. **Windows:** `thinkkira-setup.exe` herunterladen und starten. Keine Administratorrechte nötig. Das Programm landet im Startmenü.
 2. **Android:** `thinkkira.apk` am Handy öffnen und installieren. Android fragt einmal, ob Installationen aus dieser Quelle erlaubt sind.
-3. Updates: einfach die neue Datei über die alte installieren. Einstellungen bleiben erhalten.
+3. **Updates:** Das Programm meldet neue Versionen oben mit **Jetzt installieren**. Von Hand prüfen: Start → Status → **Programm aktualisieren**. Einstellungen bleiben erhalten.
 
 ## Bedienung
 
-<p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware aufspielen" width="48%"> <img src="docs/bilder/pc-designer.png" alt="Designer" width="48%"></p>
+<p align="center"><img src="docs/bilder/pc-designer.png" alt="Designer am PC" width="48%"> <img src="docs/bilder/pc-ortung-alle.png" alt="Karte am PC: Orten mit allen Geräten" width="48%"></p>
 
-<p align="center"><img src="docs/bilder/handy-android.png" alt="ThinkKira als Android-App (echtes Bild aus dem Android-Emulator)" width="30%"> <img src="docs/bilder/handy-start.png" alt="ThinkKira am Handy: Gerät wählen" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="Einstellungen am Handy: Funk" width="30%"></p>
+<p align="center"><img src="docs/bilder/handy-start.png" alt="Start am Handy: Verbinden und Status" width="30%"> <img src="docs/bilder/handy-konfigurator.png" alt="Einstellungen am Handy: Funk" width="30%"></p>
 
 <p align="center"><img src="docs/bilder/pc-verbinden.png" alt="Verbinden unter Start: verbundene Geräte, Umschalter, Geräteliste" width="62%"> <img src="docs/bilder/handy-verbinden.png" alt="Verbinden am Handy" width="26%"></p>
 
 1. **Start** öffnen. Oben steht, was verbunden ist, darunter sucht das Programm von selbst über WLAN und Bluetooth.
 2. In der Liste **Geräte** das Gerät antippen: Der Kreis dreht sich, wird er teal, ist das Gerät verbunden. Der Umschalter **Alle · WLAN · Bluetooth · USB** filtert die Liste.
 3. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
-4. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
+4. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
 <p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät, darunter Mit Kabel" width="26%"></p>
 
@@ -122,11 +122,11 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-karte-orten.png" alt="Karte: Orten" width="26%"> <img src="docs/bilder/handy-karte-routen.png" alt="Karte: Karten und Routen" width="26%"></p>
 
-**Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
+**Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
-**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Update installieren**. Hat das Gerät kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter).
+**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Jetzt updaten**. Hat das Gerät (M5, SX) kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter). GAT: in der Android-App per Bluetooth, am PC mit Kabel.
 
-<p align="center"><img src="docs/bilder/pc-update.png" alt="Update ohne Kabel" width="80%"></p>
+<p align="center"><img src="docs/bilder/pc-firmware.png" alt="Update ohne Kabel" width="80%"></p>
 
 **Einstellungen:** Menü → **Gerät**. Oben suchen (auch nach einzelnen Feldern, z. B. „Hops“), darunter Karten mit Gruppen: Einstellungen, Mesh und Alltag, Direkt schalten, Sichern und Wiederherstellen, Fortgeschritten, App. Antippen öffnet den Bereich, der Pfeil oben links führt zurück. Am PC steht die Liste links und der Bereich rechts. Ohne Gerät ist die Liste grau, nur die Gruppe **App** (Sprache, Programm-Update) geht. Neuer Aufbau ab Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10; ältere Firmware zeigt noch die Kacheln.
 
@@ -142,9 +142,9 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
 | Gerät | Board | Verbindung | Firmware |
 |---|---|---|---|
-| ThinkKira M5 | Elecrow ThinkNode M5 (ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraM5](https://github.com/Kirakodo/ThinkKiraM5) |
-| ThinkKira SX | LoRa V4 Kit (SX1262 + ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraSX](https://github.com/Kirakodo/ThinkKiraSX) |
-| ThinkKira GAT | GAT562 30S T9 (nRF52840) | Bluetooth, USB | [ThinkKiraGAT](https://github.com/Kirakodo/ThinkKiraGAT) |
+| ThinkKira M5 | Elecrow ThinkNode M5 (ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraM5](https://github.com/Kirakodo/ThinkKiraM5) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraM5?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraM5/releases/latest) |
+| ThinkKira SX | LoRa V4 Kit (SX1262 + ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraSX](https://github.com/Kirakodo/ThinkKiraSX) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraSX?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraSX/releases/latest) |
+| ThinkKira GAT | GAT562 30S T9 (nRF52840) | Bluetooth, USB | [ThinkKiraGAT](https://github.com/Kirakodo/ThinkKiraGAT) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraGAT?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraGAT/releases/latest) |
 
 ## Changelog
 
@@ -181,6 +181,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - README: Bereich **Testversion holen (Google Play)** mit 3 Schritten wie bei WeatherNow. Schritt 1 (Google-Gruppe) geht schon, Schritt 2 und 3 folgen mit dem Start bei Google Play.
 - Fix Einstellungen: Ein geänderter Name (und jede andere Eingabe) wird beim Tippen nicht mehr vom alten Wert überschrieben und steht nach dem Speichern sofort überall richtig. Zu lange Texte werden schon beim Tippen begrenzt, statt dass das Gerät sie verwirft. „Gespeichert“ kommt sofort, Schalter und Schnellantworten (M5) bleiben gespeichert (ab Firmware M5 0.9.10, SX 0.8.8, GAT 0.9.12).
 - Nach dem Speichern startet das Gerät neu, das Programm verbindet sich jetzt schneller wieder. Fix: Vorschau im Designer passt am Handy in die Breite (SX, GAT).
+- Ortung: Beim SX heißt der Knopf „Blinken“ statt „Piepen“ (kein Tongeber).
+- README: alle Bilder neu mit dem heutigen Menü (Start, Karte, Gerät, Designer, Firmware), Texte zu Offline-Karten, Updates und Ortung richtiggestellt.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
