@@ -213,7 +213,10 @@ class Verbindung {
     if (verbindungen.get(this.id) === this) verbindungen.delete(this.id);
     if (aktivId === this.id) naechstesAktiv(this.id);
     melden();
-    if (!this.wunschGetrennt) planeNeuVerbinden(3000);
+    if (!this.wunschGetrennt) {
+      versuche = 0; // meist nur ein Neustart nach dem Speichern: zuerst in kurzen Abständen versuchen
+      planeNeuVerbinden(3000);
+    }
   }
 
   async schliessen() {
@@ -478,7 +481,7 @@ async function neuVerbinden() {
   }
   if (offen) {
     versuche++;
-    planeNeuVerbinden(Math.min(60000, 10000 + versuche * 5000));
+    planeNeuVerbinden(versuche <= 4 ? 4000 : Math.min(60000, 10000 + versuche * 5000));
   } else {
     versuche = 0;
     planeNeuVerbinden(30000); // ab und zu nachsehen, ob ein gemerktes Gerät wieder da ist
@@ -501,6 +504,14 @@ export function hostEinrichten(zeigeVerbinden, appZeilen) {
     },
     get name() {
       return aktiv()?.name ?? "";
+    },
+    // Werkzeug hat den Gerätenamen geändert: Kopfzeile und gemerkte Geräte gleich mitziehen
+    nameGeaendert(name) {
+      const v = aktiv();
+      if (!v || !name) return;
+      v.name = name;
+      localStorage.setItem(KEY, JSON.stringify(gemerkt().map((x) => (x.id === v.id ? { ...x, name } : x))));
+      melden();
     },
     get geraet() {
       return aktiv()?.geraet ?? null;

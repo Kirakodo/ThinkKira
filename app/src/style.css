@@ -1210,6 +1210,7 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
   .tk-a-vorschau canvas {
     max-height: 26vh;
     width: auto !important;
+    max-width: 100% !important;
   }
   .tk-a-vorschau .btn-group {
     margin-top: 0.3rem !important;

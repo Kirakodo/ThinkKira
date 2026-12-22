@@ -179,6 +179,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix: Meldungen wie „Gespeichert“ stehen über der Menüleiste statt dahinter.
 - Programm-Update im Programm: Leiste oben „Jetzt installieren“ lädt mit Fortschritt und startet neu, jetzt auch bei der Portable-Version. Unter Start → Status: **Programm aktualisieren** prüft von Hand.
 - README: Bereich **Testversion holen (Google Play)** mit 3 Schritten wie bei WeatherNow. Schritt 1 (Google-Gruppe) geht schon, Schritt 2 und 3 folgen mit dem Start bei Google Play.
+- Fix Einstellungen: Ein geänderter Name (und jede andere Eingabe) wird beim Tippen nicht mehr vom alten Wert überschrieben und steht nach dem Speichern sofort überall richtig. Zu lange Texte werden schon beim Tippen begrenzt, statt dass das Gerät sie verwirft. „Gespeichert“ kommt sofort, Schalter und Schnellantworten (M5) bleiben gespeichert (ab Firmware M5 0.9.10, SX 0.8.8, GAT 0.9.12).
+- Nach dem Speichern startet das Gerät neu, das Programm verbindet sich jetzt schneller wieder. Fix: Vorschau im Designer passt am Handy in die Breite (SX, GAT).
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
