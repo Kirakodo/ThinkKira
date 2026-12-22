@@ -1,6 +1,7 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./style.css";
+import "./animation.css";
 import { GERAETE, geraet } from "./geraete.js";
 import { proxyEinrichten, neuesteVersion } from "./quelle.js";
 import { plattformName, kann, istPC } from "./plattform.js";
@@ -12,6 +13,7 @@ import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
 import { appUpdateEinrichten, appUpdateSuchen, appUpdateMoeglich } from "./appupdate.js";
+import { animEinrichten, animStufe, animSetzen, einblenden, takt, seit } from "./animation.js";
 import { t, sprache, spracheSetzen } from "./sprache.js";
 
 const $ = (s) => document.querySelector(s);
@@ -39,18 +41,34 @@ const icon = (n) => el("i", { class: `${/fa-(bluetooth|usb)/.test(n) ? "fa-brand
 
 function menue() {
   const nav = $("#tk-menue");
-  nav.replaceChildren(
-    ...MENUE.map((m) => {
-      // Karte und Ortung sind ein Menüpunkt (Sven 22.12.): oben umschalten, Menü merkt den letzten Teil
-      const an = m.art === seite || (m.art === "karte" && seite === "ortung");
-      return el(
-        "button",
-        { type: "button", class: an ? "aktiv" : "", "aria-current": an ? "page" : false, onclick: () => oeffne(m.art === "karte" ? localStorage.getItem("tk-karte-teil") || "ortung" : m.art) },
-        icon(m.icon),
-        el("span", {}, t(m.text || m.art)),
-      );
-    }),
-  );
+  // Einmal bauen, danach nur umschalten: so gleitet die blaue Marke zum neuen Punkt
+  if (!nav.children.length) {
+    nav.append(
+      el("span", { class: "tk-m-marke" }),
+      ...MENUE.map((m) =>
+        el(
+          "button",
+          { type: "button", "data-art": m.art, onclick: () => oeffne(m.art === "karte" ? localStorage.getItem("tk-karte-teil") || "ortung" : m.art) },
+          icon(m.icon),
+          el("span", {}, t(m.text || m.art)),
+        ),
+      ),
+    );
+    new ResizeObserver(menueMarke).observe(nav);
+  }
+  for (const b of nav.querySelectorAll("button")) {
+    // Karte und Ortung sind ein Menüpunkt (Sven 22.12.): oben umschalten, Menü merkt den letzten Teil
+    const an = b.dataset.art === seite || (b.dataset.art === "karte" && seite === "ortung");
+    b.classList.toggle("aktiv", an);
+    if (an) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  menueMarke();
+}
+function menueMarke() {
+  const b = $("#tk-menue .aktiv"),
+    m = $(".tk-m-marke");
+  if (b && m) Object.assign(m.style, { width: `${b.offsetWidth}px`, height: `${b.offsetHeight}px`, transform: `translate(${b.offsetLeft}px, ${b.offsetTop}px)` });
 }
 
 // Umschalter oben auf der Seite Karte: Orten · Karten & Routen
@@ -78,6 +96,27 @@ const MS_DIENST = "6ba1b218-15a8-461f-9fa8-5dcae273eafd";
 const suche = { laeuft: false, wlan: [], ble: [], fehler: "", einmal: false };
 let verbFehler = "";
 let laeuftId = null;
+// Bewegung: Zeitpunkte merken, damit sie beim Neuaufbau der Seite weiterläuft statt neu zu beginnen
+let seiteSeit = 0; // letzter Seitenwechsel
+let zeileSeit = null; // Gerät in der Liste -> seit wann (0 = war beim Start schon da)
+let verbSeit = new Map(); // verbundenes Gerät -> seit wann
+const FRISCH = 1900;
+const istFrisch = (id) => Date.now() - (verbSeit.get(id) ?? 0) < FRISCH;
+
+// Logo im Kopf: dreht schnell beim Suchen und Verbinden, leuchtet kurz, wenn ein Gerät dazukommt
+function funkZeigen() {
+  const neu = new Map();
+  let dazu = false;
+  for (const x of status().liste)
+    if (x.verbunden) {
+      if (!verbSeit.has(x.id)) dazu = true;
+      neu.set(x.id, verbSeit.get(x.id) ?? Date.now());
+    }
+  verbSeit = neu;
+  if (dazu) setTimeout(() => (funkZeigen(), kopfStatus()), FRISCH + 50);
+  const blitz = [...neu.values()].some((z) => Date.now() - z < 900);
+  document.body.dataset.funk = blitz ? "blitz" : suche.laeuft || laeuftId ? "sucht" : "";
+}
 let filter = localStorage.getItem("tk-verb-filter") || "alle";
 
 async function verbindeMit(art, ziel, geraetId, id = null) {
@@ -87,6 +126,7 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
     await new Promise((r) => setTimeout(r, 1200));
   }
   laeuftId = id;
+  funkZeigen();
   if (seite === "start") startSeite();
   try {
     await verbinden(art, ziel, geraetId);
@@ -97,6 +137,7 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
     if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(m + e?.name)) verbFehler = /already open|Failed to open/i.test(m) ? t("gUsbBelegt") : m;
   }
   laeuftId = null;
+  funkZeigen();
   if (seite === "start") startSeite();
 }
 
@@ -115,11 +156,13 @@ async function suchen(ausKlick = false) {
   if (suche.laeuft) return;
   Object.assign(suche, { laeuft: true, fehler: "", einmal: true, klick: ausKlick });
   if (seite === "start") startSeite();
-  const [w, b] = await Promise.allSettled([sucheMoeglich() ? geraeteSuchen(4000) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
+  funkZeigen();
+  const [w, b] = await Promise.allSettled([sucheMoeglich() ? geraeteSuchen(4000).then((l) => ((suche.wlan = l), seite === "start" && startSeite(), l)) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
   if (w.status === "fulfilled") suche.wlan = w.value;
   else suche.fehler = String(w.reason?.message || w.reason);
   if (b.status === "fulfilled" && (b.value.length || ausKlick || !istPC())) suche.ble = b.value;
   suche.laeuft = false;
+  funkZeigen();
   if (seite === "start") startSeite();
 }
 
@@ -196,11 +239,13 @@ function verbindungPanel() {
   const st = status();
   const verb = st.liste.filter((x) => x.verbunden);
 
+  const sucheText = suche.laeuft ? t(kann().bluetooth && (suche.klick || !istPC()) ? "gSucheAlle" : "gSucheWlan") : t("gNochmal");
+
   // Oben: verbundene Geräte (eines ist aktiv = das bearbeiten die Werkzeuge)
   const zeileOben = (x) =>
     el(
       "div",
-      { class: `tk-verbunden gut${x.aktiv && verb.length > 1 ? " aktiv" : ""}` },
+      { class: `tk-verbunden gut${x.aktiv && verb.length > 1 ? " aktiv" : ""}${istFrisch(x.id) ? " frisch" : ""}`, style: seit(verbSeit.get(x.id) ?? 0) },
       el("span", { class: "tk-v-ic" }, icon(ART_ICON[x.art] || "fa-microchip")),
       el("div", { class: "tk-v-text" }, el("b", {}, x.name || t("gVerbunden")), el("small", {}, [kurzName(x.geraet), t(ART_TEXT[x.art]), x.ip, x.version && "v" + x.version.replace(/^v/, "")].filter(Boolean).join(" · "))),
       verb.length > 1
@@ -214,7 +259,8 @@ function verbindungPanel() {
     "div",
     { class: "tk-verb-liste" },
     verb.map(zeileOben),
-    !verb.length ? el("div", { class: "tk-v-leer" }, icon("fa-link-slash"), el("b", {}, t("gKeinGeraet")), el("small", {}, st.verbindet ? t("gVerbindet") : gemerkt().length ? t("gSuchtHintergrund") : t("gLeerText"))) : null,
+    !verb.length && suche.laeuft && !laeuftId ? el("div", { class: "tk-v-leer" }, radar(), el("b", {}, sucheText), el("small", {}, st.verbindet ? t("gVerbindet") : t("gLeerText"))) : null,
+    !verb.length && !(suche.laeuft && !laeuftId) ? el("div", { class: "tk-v-leer" }, icon("fa-link-slash"), el("b", {}, t("gKeinGeraet")), el("small", {}, st.verbindet ? t("gVerbindet") : gemerkt().length ? t("gSuchtHintergrund") : t("gLeerText"))) : null,
   );
 
   // Umschalter als Filter: Alle · WLAN · Bluetooth · USB
@@ -232,13 +278,15 @@ function verbindungPanel() {
     ),
   );
 
-  const alle = geraeteListe(st).filter((x) => filter === "alle" || x.art === filter);
+  const bekannt = geraeteListe(st);
+  zeileSeit = new Map(bekannt.map((x) => [x.id, zeileSeit ? (zeileSeit.get(x.id) ?? Date.now()) : 0]));
+  const alle = bekannt.filter((x) => filter === "alle" || x.art === filter);
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
     const info = [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t("gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
     return el(
       "div",
-      { class: `tk-gz${x.verbunden ? " verb" : ""}` },
+      { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
       el(
         "button",
         { type: "button", class: "tk-gz-haupt", disabled: lauf, "aria-pressed": String(!!x.verbunden), onclick: () => (x.verbunden ? aktivSetzen(x.id) : verbindeEintrag(x)) },
@@ -249,7 +297,6 @@ function verbindungPanel() {
       x.gemerkt && !x.verbunden ? el("button", { type: "button", class: "tk-gz-weg", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(x.id), startSeite()) }, icon("fa-trash-can")) : null,
     );
   };
-  const sucheText = suche.laeuft ? t(kann().bluetooth && (suche.klick || !istPC()) ? "gSucheAlle" : "gSucheWlan") : t("gNochmal");
   // USB: keine Suche, sondern Auswahl des Anschlusses (Gerät per Kabel am PC)
   const sucher =
     filter === "serial"
@@ -268,6 +315,22 @@ function verbindungPanel() {
     el("div", { class: "tk-label" }, t("gGeraete").toUpperCase()),
     alle.length ? el("div", { class: "tk-gz-liste" }, alle.map(zeile)) : el("div", { class: "tk-hinweis" }, t(suche.laeuft ? "sucht" : "gLeerListe")),
     el("button", { type: "button", class: "tk-neu", onclick: manuellDialog }, icon("fa-plus"), ` ${t("gManuell")}`),
+  );
+}
+
+// Radar während der Suche: jeder Fund ist ein Punkt (fester Platz je Gerät, die Richtung ist nur Schmuck)
+function radar() {
+  return el(
+    "div",
+    { class: "tk-radar", style: takt(), "aria-hidden": "true" },
+    [...suche.wlan.map((d) => "wlan:" + d.host), ...suche.ble.map((d) => "ble:" + d.id)].slice(0, 8).map((id) => {
+      let h = 7;
+      for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      h = Math.imul(h, 2654435761) >>> 0; // ähnliche Adressen weit auseinander
+      const w = ((h % 360) * Math.PI) / 180,
+        r = 16 + ((h >>> 9) % 24);
+      return el("b", { style: `left:${46 + r * Math.cos(w)}%;top:${46 + r * Math.sin(w)}%;${seit(zeileSeit?.get(id) ?? Date.now())}` });
+    }),
   );
 }
 
@@ -302,7 +365,7 @@ function kopfStatus() {
     b.replaceChildren(icon("fa-usb"), el("span", {}, t(kabelBeschaeftigt() ? "gKabelLaeuft" : "gKabel")));
     return;
   }
-  b.className = `tk-kopfstatus${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
+  b.className = `tk-kopfstatus${st.verbunden && [...verbSeit.keys()].some(istFrisch) ? " frisch" : ""}${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
   const n = st.liste.filter((x) => x.verbunden).length;
   b.replaceChildren(
     icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"),
@@ -364,6 +427,7 @@ async function programmUpdateSuchen() {
 const appZeilen = () =>
   [
     { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheSetzen },
+    { id: "app:anim", titel: t("animationen"), ic: "fa-wand-magic-sparkles", an: animStufe(), optionen: [["voll", t("animVoll")], ["dezent", t("animDezent")], ["aus", t("animAus")]], setzen: animSetzen },
     appUpdateMoeglich() ? { id: "app:update", titel: t("auProgramm"), ic: "fa-circle-arrow-up", wert: t(auStand === "aktuell" ? "auAktuell" : "auNachsehen"), suche: ["Version"], aktion: programmUpdateSuchen } : null,
   ].filter(Boolean);
 
@@ -398,6 +462,7 @@ function startSeite() {
       ),
     ),
   );
+  einblenden(document.querySelectorAll("#tk-start :is(.tk-geraete, .tk-kacheln, .tk-status)"), seiteSeit);
   if (!suche.einmal) setTimeout(() => suchen(false), 0);
 }
 
@@ -408,7 +473,9 @@ function waehle(g) {
 }
 
 function oeffne(art) {
+  if (art !== seite) seiteSeit = Date.now();
   seite = art;
+  if (art !== "start") queueMicrotask(() => einblenden([$("#tk-werkzeugbereich")], seiteSeit)); // erst, wenn die Seite steht
   document.body.dataset.seite = art;
   kabelUebergeben(); // war „Mit Kabel“ offen: USB-Gerät wieder ans Programm (läuft gerade etwas, erst danach)
   menue();
@@ -591,6 +658,10 @@ function quelleWaehlen(box, teil, versuch = 0) {
 }
 
 async function start() {
+  animEinrichten(() => {
+    seiteSeit = Date.now();
+    if (seite === "start") startSeite();
+  });
   proxyEinrichten();
   await bleBrueckeEinrichten().catch((e) => console.warn("Bluetooth-Brücke:", e));
   waehlerEinrichten();
@@ -604,6 +675,7 @@ async function start() {
   hostEinrichten(verbindenZeigen, appZeilen);
   $("#tk-kopfstatus").addEventListener("click", verbindenZeigen);
   beiAenderung(() => {
+    funkZeigen();
     kopfStatus();
     const st = status();
     // Aktives Gerät ist ein anderer Typ (M5/SX/GAT): Werkzeug dieses Typs öffnen

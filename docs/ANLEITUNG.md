@@ -38,6 +38,7 @@ Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Rel
 3. Ändern und **Speichern**. Manche Einstellungen starten das Gerät kurz neu, das Programm verbindet sich von selbst wieder. Mit dem Pfeil oben links zurück zur Liste (am PC bleibt die Liste links stehen).
 4. **Töne** und **Blaue LED** schaltest du direkt in der Liste, ohne Speichern.
 5. **Einstellungen sichern** legt eine Datei an, **Sicherung einspielen** lädt sie wieder.
+6. **Animationen:** Gruppe **App** → **Animationen** → Voll, Dezent oder Aus.
 
 Der neue Aufbau braucht Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10 oder neuer.
 

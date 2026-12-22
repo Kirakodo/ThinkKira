@@ -71,6 +71,7 @@ Das geht erst nach Schritt 1 und 2.
 - **Karte:** Wegpunkte, Routen und Tracks (M5 und GAT), eigene Offline-Karten (nur M5, das GAT hat keinen Kartenspeicher).
 - **Einmal verbinden:** Gerät unter Start verbinden, das Programm merkt es sich, bis du es mit dem Papierkorb löschst, und verbindet im Hintergrund neu. Alle Werkzeuge nutzen diese eine Verbindung. WLAN ist Standard (Geräte im Netz werden gefunden), dazu Bluetooth (PC und Android) und USB (PC).
 - **Selbst-Update:** Das Programm meldet neue Versionen oben mit „Jetzt installieren“ (Android-App, installierte und portable PC-Version).
+- **Animationen:** HUD-Ring beim Start, Radar bei der Suche, Licht um das Gerät beim Verbinden, Sonar-Wellen beim Piepen, Datenfluss beim Update. Stufen **Voll**, **Dezent** und **Aus** unter Gerät → App.
 - **Deutsch und Englisch** (oben rechts umschalten).
 
 Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.de. Neues Firmware-Release = Programm automatisch aktuell.
@@ -132,6 +133,10 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-einstellungen.png" alt="Einstellungen am Handy: Suche und Karten mit aktuellem Wert" width="26%"> <img src="docs/bilder/pc-einstellungen.png" alt="Einstellungen am PC: Liste links, Bereich rechts" width="62%"></p>
 
+**Animationen:** Menü → **Gerät** → Gruppe **App** → **Animationen**: **Voll** (Standard), **Dezent** (nur wenn etwas passiert, spart Strom) oder **Aus**. Ist am Gerät „Bewegung verringern“ eingestellt, startet das Programm mit **Aus**.
+
+<p align="center"><img src="docs/bilder/handy-suche-radar.png" alt="Radar während der Gerätesuche" width="26%"></p>
+
 **App-Stil:** Firmware mit Versions-Kacheln und einem Hauptknopf, „Mit Kabel“ als Liste. Designer mit fester Vorschau und Bereichen als Chips. Karte groß mit Suche darüber.
 
 <p align="center"><img src="docs/bilder/handy-firmware-app.png" alt="Firmware im App-Stil" width="30%"> <img src="docs/bilder/handy-designer-app.png" alt="Designer mit fester Vorschau" width="30%"></p>
@@ -187,6 +192,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix Firmware → „Mit Kabel“: Am Handy überlappt der Text nicht mehr mit dem Schild „nur am PC“.
 - Fix **Update ohne Kabel**: Die Anzeige bleibt nach dem Update nicht mehr bei „Update läuft“ hängen. Das Programm meldet sich nach dem Neustart selbst wieder am Gerät an (auch wenn der M5 am USB-Kabel hängt) und zeigt „Fertig. v… ist installiert.“ oder dass es nicht geklappt hat. Per WLAN verbundene Geräte lassen sich auf der Seite Firmware wieder updaten.
 - Fix gemerkte Geräte: Ein neues Gerät verdrängt kein altes mehr. USB-Geräte bekommen eine eigene Kennung und verbinden sich nach dem Neustart von selbst, Bluetooth-Geräte am PC ebenfalls. PC und Android: keine Obergrenze mehr, und bekommt ein anderes Gerät dieselbe WLAN-Adresse, bleibt das alte in der Liste. Entfernt wird nur, was du mit dem Papierkorb löschst. Geräte, die schon verschwunden sind, einmal neu verbinden.
+- **Animationen** auf PC und Android: Programmstart, Menü, Suche (Radar), Verbinden, „Kein Gerät verbunden“, Piepen, Entfernung und Richtung, Firmware-Update. Umschaltbar unter Gerät → App (Voll, Dezent, Aus). Im Hintergrund pausiert die Dauerbewegung.
+- Suche: WLAN-Geräte erscheinen sofort in der Liste, nicht erst nach der Bluetooth-Suche. Fix: Lange Angaben in der Geräteliste laufen nicht mehr unter den Kreis, die rechte Spalte behält ihre Breite.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
