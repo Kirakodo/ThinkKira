@@ -7,7 +7,7 @@
 import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor deren Laden
 import { istAndroid } from "./plattform.js";
 import { t } from "./sprache.js";
-import { geraeteSuchen, wlanHost, wlanHostSetzen } from "./netz.js";
+import { geraeteSuchen, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
 
 const KEY = "tk-gemerkt";
 const KEY_AKTIV = "tk-aktiv";
@@ -314,6 +314,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
   if (art === "wlan") {
     ziel = { host: ziel.host || wlanHost() };
     if (!ziel.host) throw new Error(t("uKeineAdresse"));
+    if (!(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
     const id = "wlan:" + ziel.host;
     if (verbindungen.get(id)?.physisch) {
       if (aktiv) aktivSetzen(id);

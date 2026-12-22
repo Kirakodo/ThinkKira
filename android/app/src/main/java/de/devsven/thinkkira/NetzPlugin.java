@@ -11,7 +11,11 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import android.os.Build;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -33,13 +37,59 @@ import java.util.Map;
  * ThinkKira-Geräte im WLAN finden: mDNS-Dienst „_meshtastic._tcp“ (die Firmware meldet dazu tk_model und thinkkira-Version).
  * Aufruf aus der Oberfläche: Capacitor.Plugins.TkNetz.suche({ dauer: 4000 }) → { geraete: [{ name, host, port, model, version }] }
  */
-@CapacitorPlugin(name = "TkNetz")
+@CapacitorPlugin(
+    name = "TkNetz",
+    // Android 17 (API 37): Zugriff aufs lokale Netz braucht ACCESS_LOCAL_NETWORK. Ohne sie zeigt Android bei jeder mDNS-Suche
+    // ein Auswahlfenster „Gerät zum Verbinden auswählen“, und HTTP zu Geräten im WLAN ist gesperrt. Einmal erlauben reicht.
+    permissions = { @Permission(alias = "netz", strings = { "android.permission.ACCESS_LOCAL_NETWORK" }) }
+)
 public class NetzPlugin extends Plugin {
 
     private static final String TYP = "_meshtastic._tcp.";
 
+    private boolean brauchtErlaubnis() {
+        return Build.VERSION.SDK_INT >= 37 && getPermissionState("netz") != PermissionState.GRANTED;
+    }
+
+    // Erlaubnis für das lokale Netz einmal holen (gleiche Gruppe wie Bluetooth „Geräte in der Nähe“)
+    @PluginMethod
+    public void erlaubnis(PluginCall call) {
+        if (!brauchtErlaubnis()) {
+            JSObject r = new JSObject();
+            r.put("erlaubt", true);
+            call.resolve(r);
+            return;
+        }
+        requestPermissionForAlias("netz", call, "nachErlaubnis");
+    }
+
+    @PermissionCallback
+    private void nachErlaubnis(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("erlaubt", !brauchtErlaubnis());
+        call.resolve(r);
+    }
+
+    @PermissionCallback
+    private void nachErlaubnisSuche(PluginCall call) {
+        if (brauchtErlaubnis()) {
+            call.reject("Erlaubnis für das lokale Netzwerk fehlt (Einstellungen → Apps → ThinkKira → Berechtigungen → Geräte in der Nähe).", "KEINE_ERLAUBNIS");
+            return;
+        }
+        sucheStarten(call);
+    }
+
     @PluginMethod
     public void suche(PluginCall call) {
+        // Ohne Erlaubnis nie suchen: sonst erscheint das Auswahlfenster von Android
+        if (brauchtErlaubnis()) {
+            requestPermissionForAlias("netz", call, "nachErlaubnisSuche");
+            return;
+        }
+        sucheStarten(call);
+    }
+
+    private void sucheStarten(PluginCall call) {
         final int dauer = Math.max(1500, Math.min(15000, call.getInt("dauer", 4000)));
         final Context ctx = getContext();
         final NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
