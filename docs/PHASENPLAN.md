@@ -139,3 +139,8 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Ursache: Alle USB-Geräte teilten sich die Kennung `usb:undefined-undefined`, das neue überschrieb das alte. Bluetooth am PC: Chromium vergibt die id bei jedem Start neu.
 - Jetzt: USB `usb:<Knotennummer>`, Bluetooth am PC `ble:<Adresse>` (`thinkkira.bleGewaehlt()`), Neu-Verbinden am PC ohne Klick über `thinkkira.bleGeste(id)`. Alte Einträge werden beim nächsten Verbinden ersetzt.
 - Getestet mit nachgebauten Geräten (USB, WLAN, Bluetooth, PC und Android-Oberfläche). Mit echten Geräten noch nicht getestet.
+
+## Animationen (Sven 22.12.: „Voll einbauen“)
+
+- Acht Animationen in `app/src/animation.css` und `animation.js`, Stufe am `<html data-anim>` (`tk-anim`: voll, dezent, aus). Fertig, geprüft mit nachgebautem Gerät in PC- und Handy-Breite, mit echtem Gerät noch nicht.
+- Entwurf: https://claude.ai/artifact/W3xY6zMqk2eycomVeWZLns

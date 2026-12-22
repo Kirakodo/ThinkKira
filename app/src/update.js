@@ -3,6 +3,7 @@
 //        Das Gerät lädt die neue Firmware dann selbst per WLAN aus dem GitHub-Release (braucht Internet im WLAN).
 // GAT:   Bluetooth-Update (Nordic-DFU) mit thinkkira-gat-ota.zip, nur in der Android-App. Am PC per USB im Werkzeug.
 import { t } from "./sprache.js";
+import { haken } from "./animation.js";
 import { kann, istAndroid } from "./plattform.js";
 import { wlanHost } from "./netz.js";
 import { holeBytes } from "./quelle.js";
@@ -37,6 +38,9 @@ function kopf(text, offen = false) {
   return [el("div", { class: "tk-u-kopf" }, el("div", { class: "tk-label" }, t("uTitel").toUpperCase()), i), hilfe];
 }
 
+// Daten fließen zum Gerät: sichtbar, solange der Status davor „sendet“ hat (animation.css)
+const fluss = () => el("div", { class: "tk-fluss", "aria-hidden": "true" }, icon("fa-cloud-arrow-down"), el("span"), icon("fa-microchip"));
+
 const bereiche = new Map(); // Gerät -> Element (bleibt beim Seitenwechsel erhalten)
 
 export function updateBereich(g, neueste) {
@@ -58,6 +62,7 @@ function espBereich(g) {
   const zeig = (text, art = "") => {
     status.className = `tk-u-status ${art}`;
     status.textContent = text;
+    if (/fertig/.test(art)) status.prepend(haken());
   };
   const infoZeigen = () =>
     info.replaceChildren(
@@ -117,7 +122,7 @@ function espBereich(g) {
     if (version !== lauf.alt || (lauf.weg && version === letzte)) {
       geraetVersion = version;
       infoZeigen();
-      return laufEnde(t("uInstalliert").replace("{v}", version), "gut");
+      return laufEnde(t("uInstalliert").replace("{v}", version), "gut fertig");
     }
     if (!lauf.weg) return;
     // Nach dem Neustart noch die alte Version: M5 hat nicht installiert; SX lädt im laufenden Betrieb, mehr Zeit geben
@@ -131,12 +136,12 @@ function espBereich(g) {
     if (!link?.connected) return verbindenKnoepfe();
     if (!confirm(t("uSicher"))) return;
     setze(aktionen);
-    zeig(t("uLaedt"), "laeuft");
+    zeig(t("uLaedt"), "laeuft sendet");
     try {
       const name = g.dateien.update;
       const b = await bereitstellen({ quelle: `https://github.com/${g.repo}/releases/latest/download/${name}`, name, geraet: wlanHost() });
       lanLaeuft = true;
-      zeig(t("uLanSende"), "laeuft");
+      zeig(t("uLanSende"), "laeuft sendet");
       link.send(`upd|lan|${b.url}`);
       clearInterval(beobachter);
       beobachter = setInterval(async () => {
@@ -145,7 +150,7 @@ function espBereich(g) {
         if (st.fertig > 0) {
           clearInterval(beobachter);
           zeig(t("uLanFertig"), "gut");
-        } else if (st.abrufe > 0) zeig(t("uLanHolt"), "laeuft");
+        } else if (st.abrufe > 0) zeig(t("uLanHolt"), "laeuft sendet");
       }, 2000);
       setTimeout(() => clearInterval(beobachter), 15 * 60 * 1000);
     } catch (e) {
@@ -176,7 +181,7 @@ function espBereich(g) {
       checking: [t("uSucht"), "laeuft"],
       none: [t("uAktuell"), "gut"],
       available: [t("uVerfuegbar"), "hinweis"],
-      start: [lanLaeuft ? t("uLanStart") : t("uStartet"), "laeuft"],
+      start: [lanLaeuft ? t("uLanStart") : t("uStartet"), "laeuft sendet"],
       error: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
       err: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
     }[zustand] || [text, ""];
@@ -239,6 +244,7 @@ function espBereich(g) {
     ...kopf(t("uEspText")),
     info,
     status,
+    fluss(),
     aktionen,
   );
   box.neueste = (v) => {
@@ -256,6 +262,7 @@ function gatBereich(g) {
   const zeig = (text, art = "") => {
     status.className = `tk-u-status ${art}`;
     status.textContent = text;
+    if (/fertig/.test(art)) status.prepend(haken());
   };
   const SCHRITT = { verbinden: "uVerbinde", koppeln: "uKoppeln", neustart: "uNeustart", bootloader: "uBootloader", start: "uLoeschen", senden: "uSenden", pruefen: "uPruefen", fertig: "uFertig" };
 
@@ -265,11 +272,11 @@ function gatBereich(g) {
       const { gatWaehlen, gatUpdate } = await import("./geraet/ble-dfu.js");
       const geraet = await gatWaehlen();
       if (!confirm(t("uSicher"))) return knoepfe();
-      zeig(t("uLaedt"), "laeuft");
+      zeig(t("uLaedt"), "laeuft sendet");
       const zip = await holeBytes(`https://github.com/${g.repo}/releases/latest/download/${g.dateien.update}`);
       balken.hidden = false;
       await gatUpdate(geraet, zip, (schritt, anteil) => {
-        zeig(t(SCHRITT[schritt] || schritt) + (schritt === "senden" ? ` ${Math.round(anteil * 100)} %` : ""), schritt === "fertig" ? "gut" : "laeuft");
+        zeig(t(SCHRITT[schritt] || schritt) + (schritt === "senden" ? ` ${Math.round(anteil * 100)} %` : ""), schritt === "fertig" ? "gut fertig" : /start|senden|pruefen/.test(schritt) ? "laeuft sendet" : "laeuft");
         balken.firstChild.style.width = `${Math.round(anteil * 100)}%`;
       });
     } catch (e) {
@@ -287,6 +294,7 @@ function gatBereich(g) {
     { class: "tk-panel tk-update" },
     ...kopf(t(istAndroid() ? "uGatText" : "uGatPC"), !istAndroid()),
     status,
+    fluss(),
     balken,
     aktionen,
   );

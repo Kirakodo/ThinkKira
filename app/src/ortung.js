@@ -6,6 +6,7 @@
 // Gemerkte, aber nicht verbundene Geräte stehen mit ihrer letzten Position grau in der Liste.
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { zaehle, zaehleStopp, takt } from "./animation.js";
 import { t } from "./sprache.js";
 import { istAndroid } from "./plattform.js";
 import { alle, gemerkt, beiAenderung } from "./verbindung.js";
@@ -70,6 +71,7 @@ function baue() {
   let ersteAnsicht = true;
 
   // Karte
+  let dreh = null; // Winkel des Pfeils, läuft über 360° weiter, damit er immer den kurzen Weg nimmt
   const kartenBox = el("div", { class: "tk-o-karte" });
   const knopfZentrieren = el("button", { type: "button", class: "tk-o-rund", title: t("oZentrieren"), onclick: () => ansicht(true) }, icon("fa-crosshairs"));
   const kartenRahmen = el("div", { class: "tk-o-rahmen" }, kartenBox, el("div", { class: "tk-o-schwebe" }, knopfZentrieren));
@@ -273,7 +275,7 @@ function baue() {
     knoepfe.replaceChildren(
       ...[
         tr?.link?.connected
-          ? knopf(tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), tr.findIcon(), tr.piepen, tr.findAktiv ? "btn-warning" : "btn-primary")
+          ? knopf(tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), tr.findIcon(), tr.piepen, tr.findAktiv ? "btn-warning piept" : "btn-primary")
           : knopf(t("gZumStart"), "fa-link", () => host()?.verbindenZeigen(), "btn-outline-primary"),
         knopf(t("oHinfuehren"), "fa-route", hinfuehren, "btn-outline-primary", { disabled: !ok }),
         knopf(t("oTeilen"), "fa-share-nodes", teilen, "btn-outline-primary", { disabled: !ok }),
@@ -287,6 +289,7 @@ function baue() {
     titel.replaceChildren(...(tr ? [el("b", {}, tr.name), el("span", { class: "tk-chip" }, kurz(tr.geraet) || "?")] : []));
     titel.hidden = !tr;
     const p = tr?.pos;
+    if (!p || !meinPos) zaehleStopp(gross);
     if (!p) {
       gross.textContent = "–";
       unter.textContent = tr?.link?.connected ? t("oSucht") : t("oKeinePos");
@@ -296,10 +299,17 @@ function baue() {
       if (meinPos) {
         const d = entfernung(meinPos, p),
           r = richtung(meinPos, p);
-        gross.textContent = meter(d);
+        zaehle(gross, tr.id, d, meter);
         unter.textContent = `${himmel(r)} · ${Math.round(r)}°`;
         pfeil.hidden = false;
-        pfeil.firstChild.style.transform = `rotate(${r - 45}deg)`; // Symbol zeigt von Haus aus nach Nordost
+        const ziel = r - 45; // Symbol zeigt von Haus aus nach Nordost
+        if (dreh === null) {
+          dreh = ziel - 150; // erstes Mal: schwingt ein
+          pfeil.firstChild.style.transform = `rotate(${dreh}deg)`;
+          void pfeil.offsetWidth;
+        }
+        dreh += ((((ziel - dreh + 180) % 360) + 360) % 360) - 180;
+        pfeil.firstChild.style.transform = `rotate(${dreh}deg)`;
       } else {
         gross.textContent = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
         unter.textContent = t(gps === "fehler" ? "oKeinStandort" : "oStandortSucht");
@@ -338,9 +348,9 @@ function baue() {
         continue;
       }
       const ll = [tr.pos.lat, tr.pos.lon];
-      const klasse = `tk-o-mgeraet${tr.pos.fix && tr.verbunden ? "" : " alt"}${tr.id === auswahl ? " gewaehlt" : ""}`;
+      const klasse = `tk-o-mgeraet${tr.pos.fix && tr.verbunden ? "" : " alt"}${tr.id === auswahl ? " gewaehlt" : ""}${tr.findAktiv ? " piept" : ""}`;
       const name = tracker.size > 1 ? `<span class="tk-o-mname">${tr.name.replace(/[<>&"]/g, "")}</span>` : "";
-      const ic = L.divIcon({ className: "", html: `<div class="${klasse}"><i class="fa-solid fa-microchip"></i>${name}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+      const ic = L.divIcon({ className: "", html: `<div class="${klasse}" style="${takt()}"><i class="fa-solid fa-microchip"></i>${name}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
       if (!tr.marker) tr.marker = L.marker(ll, { icon: ic, title: tr.name }).addTo(karte).on("click", () => waehlen(tr.id));
       else tr.marker.setLatLng(ll).setIcon(ic);
       tr.marker.setZIndexOffset(tr.id === auswahl ? 1000 : 0);
