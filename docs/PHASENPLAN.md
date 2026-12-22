@@ -121,7 +121,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 | 1 | Liste mit Suche, Gruppen, Werten und Schaltern (M5, SX, GAT) | fertig |
 | 2 | Unterseiten als Karten, ohne Gerät ausgegraut, Gruppe „App“ | fertig |
 | 3 | Test PC/Handy-Breite, README, Bilder, Programm-Release | fertig |
-| 4 | Firmware-Release M5 0.9.8 / SX 0.8.6 / GAT 0.9.10 | offen (nach Svens „raus“) |
+| 4 | Firmware-Release M5 0.9.8 / SX 0.8.6 / GAT 0.9.10 | fertig (22.12.) |
 
 - Firmware-Repos: `einstellungen.js` (gleich in M5 `web/config/src`, SX `web/config/m5`, GAT `web/config/src`) baut die Liste, `gruppen()` im Konfigurator liefert die Zeilen. Ersetzt `appSeiten()`. Nur mit `window.ThinkKiraHost`, devsven.de bleibt unverändert.
 - Programm: Aussehen `tk-e-*` in `app/src/style.css`, Gruppe „App“ über `ThinkKiraHost.appZeilen()`. Die Klassen `tk-a-kachel*`/`tk-a-liste` bleiben für ältere Firmware.
