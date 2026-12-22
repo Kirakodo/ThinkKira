@@ -133,7 +133,7 @@ function baue() {
       } else if (art === "F") {
         clearTimeout(tr.findTimer);
         tr.findAktiv = Number(w[0]) || 0;
-        if (tr.id === auswahl) zeig(tr.findAktiv ? t("oPiept").replace("{n}", tr.findAktiv) : "", tr.findAktiv ? "laeuft" : "");
+        if (tr.id === auswahl) zeig(tr.findAktiv ? tr.text("oPiept").replace("{n}", tr.findAktiv) : "", tr.findAktiv ? "laeuft" : "");
         if (tr.findAktiv) tr.findTimer = setTimeout(() => ((tr.findAktiv = 0), tr.id === auswahl && zeig(""), allesZeigen()), tr.findAktiv * 1000);
         allesZeigen();
       }
@@ -156,6 +156,9 @@ function baue() {
       tr.link.send("pos");
       tr.knotenPos();
     };
+    // Das SX hat keinen Tongeber: dort „Blinken“ statt „Piepen“
+    tr.text = (key) => t(tr.geraet === "sx" ? key + "Sx" : key);
+    tr.findIcon = () => (tr.geraet === "sx" ? "fa-lightbulb" : tr.findAktiv ? "fa-volume-xmark" : "fa-volume-high");
     tr.piepen = () => {
       if (!tr.link?.connected) return;
       const sek = tr.findAktiv ? 0 : 30;
@@ -257,7 +260,7 @@ function baue() {
             el("span", { class: "tk-v-text" }, el("b", {}, tr.name), el("small", {}, [kurz(tr.geraet), abstand(tr)].filter(Boolean).join(" · "))),
           ),
           tr.link?.connected
-            ? el("button", { type: "button", class: `btn btn-sm ${tr.findAktiv ? "btn-warning" : "btn-outline-primary"}`, title: t(tr.findAktiv ? "oPiepenAus" : "oPiepen"), "aria-label": t(tr.findAktiv ? "oPiepenAus" : "oPiepen"), onclick: () => ((auswahl = tr.id), tr.piepen(), allesZeigen()) }, icon(tr.findAktiv ? "fa-volume-xmark" : "fa-volume-high"))
+            ? el("button", { type: "button", class: `btn btn-sm ${tr.findAktiv ? "btn-warning" : "btn-outline-primary"}`, title: tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), "aria-label": tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), onclick: () => ((auswahl = tr.id), tr.piepen(), allesZeigen()) }, icon(tr.findIcon()))
             : null,
         ),
       ),
@@ -270,7 +273,7 @@ function baue() {
     knoepfe.replaceChildren(
       ...[
         tr?.link?.connected
-          ? knopf(tr.findAktiv ? t("oPiepenAus") : t("oPiepen"), tr.findAktiv ? "fa-volume-xmark" : "fa-volume-high", tr.piepen, tr.findAktiv ? "btn-warning" : "btn-primary")
+          ? knopf(tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), tr.findIcon(), tr.piepen, tr.findAktiv ? "btn-warning" : "btn-primary")
           : knopf(t("gZumStart"), "fa-link", () => host()?.verbindenZeigen(), "btn-outline-primary"),
         knopf(t("oHinfuehren"), "fa-route", hinfuehren, "btn-outline-primary", { disabled: !ok }),
         knopf(t("oTeilen"), "fa-share-nodes", teilen, "btn-outline-primary", { disabled: !ok }),
