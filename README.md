@@ -183,6 +183,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Nach dem Speichern startet das Gerät neu, das Programm verbindet sich jetzt schneller wieder. Fix: Vorschau im Designer passt am Handy in die Breite (SX, GAT).
 - Ortung: Beim SX heißt der Knopf „Blinken“ statt „Piepen“ (kein Tongeber).
 - README: alle Bilder neu mit dem heutigen Menü (Start, Karte, Gerät, Designer, Firmware), Texte zu Offline-Karten, Updates und Ortung richtiggestellt.
+- Einstellungen zeigen nur noch, was das jeweilige Gerät kann (SX ohne GPS, Töne und Sensoren, GAT ohne wirkungslose Module). Neuer Schalter **Geräte-Telemetrie ins Netz senden** (ab Firmware M5 0.9.11, SX 0.8.9, GAT 0.9.13).
 - Fix Firmware → „Mit Kabel“: Am Handy überlappt der Text nicht mehr mit dem Schild „nur am PC“.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
