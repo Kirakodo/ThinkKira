@@ -79,3 +79,15 @@ Name: "{userdesktop}\ThinkKira"; Filename: "{app}\ThinkKira.exe"; Tasks: desktop
 Filename: "{app}\ThinkKira.exe"; Description: "{cm:LaunchProgram,ThinkKira}"; Flags: nowait postinstall skipifsilent
 ; Selbst-Update aus dem Programm (still): danach wieder starten
 Filename: "{app}\ThinkKira.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
+
+[Code]
+// Vor dem Kopieren: laufendes ThinkKira beenden (Selbst-Update startet den Installer aus dem Programm heraus;
+// sonst sind Dateien belegt und der stille Installer bricht ab). Ohne /T, damit der Installer selbst weiterläuft.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  R: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ThinkKira.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Sleep(1500);
+  Result := '';
+end;

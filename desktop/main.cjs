@@ -231,7 +231,7 @@ ipcMain.handle("tk-pc-update", async (e) => {
   if (art === "installiert") {
     const ziel = path.join(tmp, "thinkkira-setup-update.exe");
     fs.writeFileSync(ziel, await ladeMitFortschritt("https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe", e.sender));
-    spawn(ziel, ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], { detached: true, stdio: "ignore" }).unref();
+    spawn(ziel, ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", `/LOG=${path.join(tmp, "thinkkira-update.log")}`], { detached: true, stdio: "ignore" }).unref();
   } else {
     const alt = process.env.PORTABLE_EXECUTABLE_FILE;
     const neu = path.join(tmp, "thinkkira-portable-update.exe");
@@ -244,7 +244,7 @@ ipcMain.handle("tk-pc-update", async (e) => {
     );
     spawn("cmd.exe", ["/c", skript], { detached: true, stdio: "ignore", windowsHide: true }).unref();
   }
-  setTimeout(() => app.quit(), 800);
+  setTimeout(() => app.quit(), 300); // Installer beendet ThinkKira sonst selbst (PrepareToInstall)
   return true;
 });
 ipcMain.handle("tk-datei", async (_e, url) => (await hole(url)).arrayBuffer());
