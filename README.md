@@ -185,6 +185,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - README: alle Bilder neu mit dem heutigen Menü (Start, Karte, Gerät, Designer, Firmware), Texte zu Offline-Karten, Updates und Ortung richtiggestellt.
 - Einstellungen zeigen nur noch, was das jeweilige Gerät kann (SX ohne GPS, Töne und Sensoren, GAT ohne wirkungslose Module). Neuer Schalter **Geräte-Telemetrie ins Netz senden** (ab Firmware M5 0.9.11, SX 0.8.9, GAT 0.9.13).
 - Fix Firmware → „Mit Kabel“: Am Handy überlappt der Text nicht mehr mit dem Schild „nur am PC“.
+- Fix **Update ohne Kabel**: Die Anzeige bleibt nach dem Update nicht mehr bei „Update läuft“ hängen. Das Programm meldet sich nach dem Neustart selbst wieder am Gerät an (auch wenn der M5 am USB-Kabel hängt) und zeigt „Fertig. v… ist installiert.“ oder dass es nicht geklappt hat. Per WLAN verbundene Geräte lassen sich auf der Seite Firmware wieder updaten.
 - Fix gemerkte Geräte: Ein neues Gerät verdrängt kein altes mehr. USB-Geräte bekommen eine eigene Kennung und verbinden sich nach dem Neustart von selbst, Bluetooth-Geräte am PC ebenfalls. PC und Android: keine Obergrenze mehr, und bekommt ein anderes Gerät dieselbe WLAN-Adresse, bleibt das alte in der Liste. Entfernt wird nur, was du mit dem Papierkorb löschst. Geräte, die schon verschwunden sind, einmal neu verbinden.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 

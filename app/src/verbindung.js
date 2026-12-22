@@ -170,6 +170,12 @@ class Verbindung {
     }
   }
 
+  // Alle virtuellen Transporte lösen (Gerät weg oder neu gestartet)
+  alleLoesen() {
+    this.verteilen({ type: "status", data: { status: S.GETRENNT, reason: "verloren" } });
+    this.virtuelle.clear();
+  }
+
   // Schreiben in die eine Verbindung, nacheinander
   senden(daten) {
     const p = this.physisch;
@@ -218,11 +224,13 @@ class Verbindung {
 
   verloren() {
     clearInterval(this.puls);
+    // Alten Transport beenden: die WLAN-Abfrage liefe sonst weiter und nähme der neuen Verbindung die Antworten weg
+    const alt = this.physisch;
+    (async () => alt?.disconnect())().catch(() => {});
     this.physisch = null;
     this.leser = null;
     this.bereit = false;
-    this.verteilen({ type: "status", data: { status: S.GETRENNT, reason: "verloren" } });
-    this.virtuelle.clear();
+    this.alleLoesen();
     if (verbindungen.get(this.id) === this) verbindungen.delete(this.id);
     if (aktivId === this.id) naechstesAktiv(this.id);
     melden();
@@ -250,7 +258,9 @@ class Verbindung {
 
   // Name, Gerätetyp, Firmware-Version und WLAN-Adresse über eine eigene kleine Sitzung lesen.
   // Gerätetyp aus der hwModel-Nummer: M5 = THINKNODE_M5 (107), SX = HELTEC_V4 (110, R8 = 132), GAT = PRIVATE_HW (255)
+  // Rückgabe: true, wenn das Gerät vollständig geantwortet hat
   async erkennen() {
+    let geantwortet = false;
     const { MeshDevice } = await import("@meshtastic/core");
     const v = this.virtuell(false);
     const device = new MeshDevice(v);
@@ -273,7 +283,7 @@ class Verbindung {
       }
     });
     const fertig = new Promise((ok) => {
-      device.events.onDeviceStatus.subscribe((s) => s === S.KONFIGURIERT && ok());
+      device.events.onDeviceStatus.subscribe((s) => s === S.KONFIGURIERT && ((geantwortet = true), ok()));
       setTimeout(ok, 15000);
     });
     device.configure().catch(() => {});
@@ -286,6 +296,7 @@ class Verbindung {
     this.kurz = n?.user?.shortName || "";
     device.complete?.();
     await v.disconnect();
+    return geantwortet;
   }
 }
 
@@ -459,6 +470,28 @@ export async function trennen(id = aktivId) {
   melden();
 }
 
+// Gerät hat neu gestartet, ohne dass die Verbindung abgebrochen ist (USB-Chip des M5 bleibt am PC angemeldet):
+// über dieselbe Leitung neu anmelden, bis es wieder antwortet. Der Anschluss bleibt offen, damit ein Update nicht gestört wird.
+export async function neuAnmelden(id = aktivId, dauer = 10 * 60 * 1000) {
+  const v = verbindungen.get(id);
+  if (!v?.physisch || !v.bereit) return;
+  const p = v.physisch;
+  v.bereit = false;
+  v.alleLoesen();
+  melden();
+  const ende = Date.now() + dauer;
+  while (v.physisch === p) {
+    const da = await v.erkennen().catch(() => false);
+    if (v.physisch !== p) return; // inzwischen getrennt oder verloren: läuft über neuVerbinden
+    if (da) {
+      v.bereit = true;
+      return melden();
+    }
+    if (Date.now() > ende) return trennen(id);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
 // ---------- USB kurz freigeben (Aufspielen mit Kabel) ----------
 // Kein „Trennen“: das Gerät bleibt gemerkt und verbindet sich nach usbZurueck() von selbst wieder.
 let usbPause = false;
@@ -592,6 +625,7 @@ export function hostEinrichten(zeigeVerbinden, appZeilen) {
     beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
     verbindenZeigen: () => zeigeVerbinden?.(),
     aktivSetzen,
+    neuAnmelden,
     // Zeilen der Gruppe „App“ in den Einstellungen (Aufbau: einstellungen.js in den Firmware-Repos)
     appZeilen: () => appZeilen?.() ?? [],
     // Loader braucht den USB-Anschluss für sich (nur „Mit Kabel“): USB kurz freigeben, danach von selbst neu verbinden

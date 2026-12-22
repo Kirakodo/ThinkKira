@@ -70,6 +70,7 @@ function espBereich(g) {
   const host = () => window.ThinkKiraHost;
   const verbindenKnoepfe = () => {
     if (host()?.verbunden) return void verbinden("host");
+    if (lauf) return; // Gerät startet gerade neu: „Update läuft“ stehen lassen
     zeig(t("uNichtVerbunden"));
     setze(aktionen, knopf(t("gZumStart"), "fa-link", () => host()?.verbindenZeigen(), "btn-outline-primary tk-u-haupt"));
   };
@@ -79,6 +80,50 @@ function espBereich(g) {
       verfuegbar ? knopf(t("uSuchen"), "fa-rotate", () => senden("upd|check"), "btn-outline-secondary") : null,
       kannBereitstellen() ? knopf(t("uOhneInternet"), "fa-house-signal", ohneInternet, "btn-outline-secondary") : null,
     );
+
+  // Laufendes Update: das Gerät startet neu und meldet sich nicht von selbst zurück. Deshalb regelmäßig nach der
+  // Version fragen; bleibt es stumm, meldet sich das Programm neu an. Fertig, sobald die neue Version antwortet.
+  let lauf = null; // { name, alt, seit, gehoert, weg, zurueck }
+  let laufTimer = null;
+  function laufStarten() {
+    const jetzt = Date.now();
+    lauf = { name: host()?.name, alt: geraetVersion, seit: jetzt, gehoert: jetzt, weg: false, zurueck: 0 };
+    clearInterval(laufTimer);
+    laufTimer = setInterval(laufPruefen, 5000);
+  }
+  function laufEnde(text, art) {
+    lauf = null;
+    lanLaeuft = false;
+    clearInterval(laufTimer);
+    clearInterval(beobachter);
+    zeig(text, art);
+    if (link?.connected) updateKnoepfe(!!letzte && !!geraetVersion && letzte !== geraetVersion);
+    else verbindenKnoepfe();
+  }
+  function laufPruefen() {
+    const jetzt = Date.now();
+    if (jetzt - lauf.seit > 12 * 60 * 1000) return laufEnde(t("uKeineAntwort"), "schlecht");
+    if (jetzt - lauf.seit < 9000 || !host()?.verbunden || host().name !== lauf.name) return; // Neustart kommt erst nach 4 s
+    if (jetzt - lauf.gehoert > 20000) {
+      lauf.weg = true;
+      lauf.gehoert = jetzt;
+      host().neuAnmelden?.();
+    } else if (link?.connected) link.send("upd");
+  }
+  function laufAntwort(version) {
+    if (host()?.name !== lauf.name) return;
+    const jetzt = Date.now();
+    lauf.gehoert = jetzt;
+    if (version !== lauf.alt || (lauf.weg && version === letzte)) {
+      geraetVersion = version;
+      infoZeigen();
+      return laufEnde(t("uInstalliert").replace("{v}", version), "gut");
+    }
+    if (!lauf.weg) return;
+    // Nach dem Neustart noch die alte Version: M5 hat nicht installiert; SX lädt im laufenden Betrieb, mehr Zeit geben
+    lauf.zurueck ||= jetzt;
+    if (jetzt - lauf.zurueck > (g.id === "m5" ? 30000 : 180000)) laufEnde(t("uNichtInstalliert").replace("{v}", version), "schlecht");
+  }
 
   let lanLaeuft = false;
   let beobachter = null;
@@ -113,6 +158,11 @@ function espBereich(g) {
     if (!text.startsWith("u|")) return;
     const [, zustand, version, neu, ...rest] = text.split("|");
     let fehler = rest.join("|");
+    if (lauf && !["start", "err", "error"].includes(zustand)) return laufAntwort(vNorm(version));
+    if (lauf && zustand !== "start") {
+      lauf = null;
+      clearInterval(laufTimer);
+    }
     if (lanLaeuft && zustand === "err") {
       lanLaeuft = false;
       clearInterval(beobachter);
@@ -131,28 +181,31 @@ function espBereich(g) {
       err: [`${t("uFehler")} ${fehler || ""}`, "schlecht"],
     }[zustand] || [text, ""];
     zeig(...texte);
-    if (zustand === "start") aktionen.replaceChildren();
-    else if (zustand !== "checking") updateKnoepfe(zustand === "available" || (zustand === "idle" && letzte && letzte !== geraetVersion));
+    if (zustand === "start") {
+      aktionen.replaceChildren();
+      if (!lauf) laufStarten();
+    } else if (zustand !== "checking") updateKnoepfe(zustand === "available" || (zustand === "idle" && letzte && letzte !== geraetVersion));
   }
 
   async function verbinden(art) {
     if (link?.connected || verbindet) return;
     verbindet = true;
     aktionen.replaceChildren();
-    zeig(t("uVerbinde"), "laeuft");
+    if (!lauf) zeig(t("uVerbinde"), "laeuft");
     try {
       const { KiraLink } = await import("./geraet/live.js");
       link = new KiraLink(antwort, (txt, verbunden) => {
         if (verbunden) {
-          zeig(t("uVerbunden"), "gut");
+          if (!lauf) zeig(t("uVerbunden"), "gut");
           link.send("upd");
-        } else if (!/verbinde/.test(txt)) {
+        } else if (!lauf && !/verbinde/.test(txt)) {
           if (!status.classList.contains("laeuft")) zeig(t("uNichtVerbunden"));
           verbindenKnoepfe();
         }
       });
-      await link.connect(art, wlanHost());
+      await link.connect(art); // ohne Adresse: immer das aktive Gerät des Programms
     } catch (e) {
+      if (lauf) return; // laufPruefen versucht es weiter
       zeig(`${t("uFehler")} ${e?.message || e}`, "schlecht");
       setze(aktionen, knopf(t("gZumStart"), "fa-link", () => host()?.verbindenZeigen(), "btn-outline-primary"));
     } finally {
@@ -167,6 +220,10 @@ function espBereich(g) {
   let verbindet = false;
   // Programm verbindet/trennt: hier automatisch folgen
   host()?.beiAenderung?.((s) => {
+    if (lauf) {
+      if (s.verbunden && !link?.connected) lauf.gehoert = Date.now();
+      else if (!s.verbunden) lauf.weg = true;
+    }
     if (s.verbunden && !link?.connected) verbinden("host");
     else if (!s.verbunden && link) {
       link.disconnect().catch(() => {});
