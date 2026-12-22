@@ -11,6 +11,8 @@ const open = new Map(); // SerialPort → TransportSerial (offene Verbindungen d
 // Port öffnen; ist er von einer früheren Verbindung dieser Seite noch offen, diese zuerst sauber schließen
 async function openPort(port, baudRate) {
   if (port.readable || port.writable) {
+    // Von „Mit Kabel“ (Loader) geöffnet: nicht anfassen, sonst bricht dort Auslesen/Aufspielen ab
+    if (!open.has(port)) throw Object.assign(new Error("USB-Anschluss belegt (already open)"), { name: "InvalidStateError" });
     await open.get(port)?.disconnect();
     await closePort(port);
   }

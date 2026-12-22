@@ -82,6 +82,10 @@ let filter = localStorage.getItem("tk-verb-filter") || "alle";
 
 async function verbindeMit(art, ziel, geraetId, id = null) {
   verbFehler = "";
+  if (art === "serial" && kabelVerbunden() && !kabelBeschaeftigt()) {
+    kabelLoesen(); // Loader hält den Anschluss noch: freigeben
+    await new Promise((r) => setTimeout(r, 1200));
+  }
   laeuftId = id;
   if (seite === "start") startSeite();
   try {
@@ -89,7 +93,8 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
     const g = geraet(status().geraet);
     if (g && g !== gewaehlt) waehle(g);
   } catch (e) {
-    if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(String(e?.message || e) + e?.name)) verbFehler = e?.message || String(e);
+    const m = String(e?.message || e);
+    if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(m + e?.name)) verbFehler = /already open|Failed to open/i.test(m) ? t("gUsbBelegt") : m;
   }
   laeuftId = null;
   if (seite === "start") startSeite();
@@ -286,8 +291,15 @@ function kopfStatus() {
   const st = status();
   const b = $("#tk-kopfstatus");
   document.body.dataset.verbunden = st.verbunden ? "1" : "0";
-  document.body.dataset.geraete = st.anzahl || st.liste.some((x) => x.verbunden) ? "1" : "0"; // beim Umschalten kein Flackern
+  const kabel = kabelVerbunden();
+  document.body.dataset.geraete = st.anzahl || st.liste.some((x) => x.verbunden) || kabel ? "1" : "0"; // beim Umschalten kein Flackern
   if (!b) return;
+  // Per Kabel (Firmware → Mit Kabel) verbunden und sonst nichts: das zeigen statt „Nicht verbunden“
+  if (kabel && !st.verbunden) {
+    b.className = "tk-kopfstatus gut";
+    b.replaceChildren(icon("fa-usb"), el("span", {}, t(kabelBeschaeftigt() ? "gKabelLaeuft" : "gKabel")));
+    return;
+  }
   b.className = `tk-kopfstatus${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
   const n = st.liste.filter((x) => x.verbunden).length;
   b.replaceChildren(
@@ -396,8 +408,7 @@ function waehle(g) {
 function oeffne(art) {
   seite = art;
   document.body.dataset.seite = art;
-  kabelLoesen();
-  usbZurueck(); // war „Mit Kabel“ offen: USB-Gerät wieder verbinden
+  kabelUebergeben(); // war „Mit Kabel“ offen: USB-Gerät wieder ans Programm (läuft gerade etwas, erst danach)
   menue();
   ortungVerstecken();
   document.querySelectorAll(".tk-ortung").forEach((o) => (o.hidden = true));
@@ -458,11 +469,10 @@ function oeffne(art) {
       if (!box) return;
       box.querySelector(".tk-kabel-schritt")?.remove();
       if (offen) {
-        kabelLoesen();
         delete box.dataset.kabel;
         bereich.classList.add("tk-kabel-zu");
         bereich.append(box);
-        usbZurueck();
+        kabelUebergeben();
         return;
       }
       // Aufspielen mit Kabel braucht den USB-Anschluss selbst: zentrale USB-Verbindung kurz freigeben,
@@ -519,11 +529,36 @@ function oeffne(art) {
 
 // „Mit Kabel“ verlassen: Loader trennt seine USB-Verbindung, damit das Programm das Gerät wieder übernehmen kann
 // (sonst hält der versteckte Loader den Anschluss offen und das Gerät bleibt getrennt)
+const loaderBar = () => document.querySelector(".tk-werkzeug .tk-loader .tk-devbar, .tk-werkzeug:has(.tk-loader) .tk-devbar");
+// Der Loader („Mit Kabel“) hält gerade den USB-Anschluss
+function kabelVerbunden() {
+  return !!loaderBar()?.querySelector(".badge.text-bg-success");
+}
+// Auslesen, Aufspielen, Backup oder Zurückspielen läuft gerade (Fortschrittsbalken aktiv)
+function kabelBeschaeftigt() {
+  return !!document.querySelector(".tk-loader .progress:not(.d-none) .progress-bar-animated");
+}
+// Loader trennt seine USB-Verbindung, damit das Programm das Gerät wieder übernehmen kann
 function kabelLoesen() {
-  for (const box of document.querySelectorAll(".tk-werkzeug[data-kabel]")) {
-    if (box.querySelector(".progress:not(.d-none) .progress-bar-animated")) continue; // Aufspielen läuft: nicht stören
-    box.querySelector(".tk-devbar > .d-flex:first-child button:has(> .fa-times)")?.click();
+  loaderBar()?.querySelector(":scope > .d-flex:first-child button:has(> .fa-times)")?.click();
+}
+// „Mit Kabel“ verlassen: läuft nichts, USB sofort zurück ans Programm; sonst warten, bis der Vorgang fertig ist
+// (Seitenwechsel bricht nie ab, Sven 22.12.: „was gemacht wird soll weiterlaufen“)
+let kabelWarten = null;
+function kabelUebergeben() {
+  clearInterval(kabelWarten);
+  if (kabelBeschaeftigt()) {
+    kabelWarten = setInterval(() => {
+      kopfStatus();
+      if (document.querySelector(".tk-werkzeug[data-kabel]") || kabelBeschaeftigt()) return;
+      clearInterval(kabelWarten);
+      kabelLoesen();
+      usbZurueck();
+    }, 2000);
+    return;
   }
+  kabelLoesen();
+  usbZurueck();
 }
 
 // Mit Kabel: Gerät vorwählen (gemerktes USB-Gerät dieses Typs, sonst der einzige Anschluss) und den Loader verbinden lassen.
@@ -580,6 +615,7 @@ async function start() {
     else werkzeugKopf();
   });
   kopfStatus();
+  setInterval(() => document.querySelector(".tk-loader") && kopfStatus(), 2000); // „Per Kabel verbunden“ aktuell halten
   menue();
   startSeite();
   appUpdateEinrichten();

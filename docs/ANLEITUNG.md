@@ -76,6 +76,12 @@ Sprache: oben rechts **DE / EN**.
 - **Firmware:** kommt immer aus dem neuesten Release des Firmware-Repos (ThinkKiraM5, ThinkKiraSX, ThinkKiraGAT).
 - **Programm und App:** neue Version über dieselben Download-Links. Einstellungen bleiben erhalten.
 
+## Im Hintergrund
+
+- Verbindungen bleiben bestehen, wenn du die Seite wechselst, das Fenster minimierst oder am Handy in eine andere App gehst.
+- Android zeigt dafür eine Benachrichtigung „ThinkKira: … ist verbunden“. Antippen öffnet die App. Beim ersten Mal fragt Android nach „Geräte in der Nähe“ (gilt für WLAN und Bluetooth).
+- Läuft unter Firmware → Mit Kabel gerade etwas (Auslesen, Aufspielen, Backup), läuft es auch beim Seitenwechsel weiter. Danach verbindet sich das Gerät von selbst wieder mit dem Programm.
+
 ## Fehlersuche
 
 - **Kein Anschluss in der Liste:** anderes USB-Kabel (Datenkabel) probieren, Treiber für CP210x/CH340 installieren.

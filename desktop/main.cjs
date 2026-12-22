@@ -18,6 +18,7 @@ function fenster() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      backgroundThrottling: false, // minimiert oder im Hintergrund: Verbindungen, Aufspielen und Neu-Verbinden laufen weiter
     },
   });
   const ses = win.webContents.session;

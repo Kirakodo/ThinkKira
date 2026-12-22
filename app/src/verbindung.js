@@ -69,7 +69,20 @@ export function beiAenderung(fn) {
   hoerer.add(fn);
   return () => hoerer.delete(fn);
 }
+// Android: Hintergrund-Dienst mit Benachrichtigung, solange etwas verbunden ist (App läuft dann weiter)
+let dienstText = "";
+function dienstMelden() {
+  const plug = istAndroid() && window.Capacitor?.Plugins?.TkNetz;
+  if (!plug?.dienst) return;
+  const verb = [...verbindungen.values()].filter((v) => v.physisch && v.bereit);
+  const text = verb.length ? (verb.length === 1 ? `${verb[0].name || t("gVerbunden")} ${t("gDienstVerbunden")}` : t("gAnzahl").replace("{n}", verb.length)) : "";
+  if (text === dienstText) return;
+  dienstText = text;
+  plug.dienst({ an: !!text, text }).catch(() => {});
+}
+
 function melden() {
+  dienstMelden();
   const s = status();
   for (const fn of hoerer) {
     try {
@@ -438,6 +451,7 @@ async function einVersuch(e) {
       const i = x.getInfo?.() || {};
       return e.usb && i.usbVendorId === e.usb.vendorId && i.usbProductId === e.usb.productId;
     });
+    if (p && (p.readable || p.writable)) throw new Error("belegt"); // gerade von „Mit Kabel“ benutzt: später wieder
     if (p) return verbinden("serial", { port: p }, e.geraet, { hintergrund: true });
   }
   if (e.art === "ble" && e.bleId && istAndroid() && navigator.bluetooth?.tkGeraet) return verbinden("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet, { hintergrund: true });
@@ -447,7 +461,7 @@ async function einVersuch(e) {
 const istVerbunden = (e) => verbindungen.has(e.id) || (e.ip && verbindungen.has("wlan:" + e.ip)) || [...verbindungen.values()].some((v) => v.name && v.name === e.name && v.geraet === e.geraet);
 
 async function neuVerbinden() {
-  if (laeuft || document.hidden) return planeNeuVerbinden(15000);
+  if (laeuft) return planeNeuVerbinden(15000); // auch im Hintergrund (Sven 22.12.: Verbindungen laufen weiter)
   laeuft = true;
   let offen = 0;
   try {

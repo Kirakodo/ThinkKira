@@ -35,6 +35,11 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
         <receiver android:name=".UpdatePlugin$Status" android:exported="false" />
+        <!-- Verbindungen laufen im Hintergrund weiter (Benachrichtigung „ThinkKira: verbunden“) -->
+        <service
+            android:name=".VerbindungsDienst"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
     </application>
 
     <!-- Permissions -->
@@ -52,6 +57,9 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- WLAN: Geräte im Netz finden (mDNS, _meshtastic._tcp) und per HTTP verbinden -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />

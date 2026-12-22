@@ -79,6 +79,17 @@ public class NetzPlugin extends Plugin {
         sucheStarten(call);
     }
 
+    // Hintergrund-Dienst an/aus (an = Geräte verbunden oder Vorgang läuft)
+    @PluginMethod
+    public void dienst(PluginCall call) {
+        try {
+            if (Boolean.TRUE.equals(call.getBoolean("an", false))) VerbindungsDienst.zeigen(getContext(), call.getString("text", "Gerät verbunden"));
+            else VerbindungsDienst.stoppen(getContext());
+        } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
     @PluginMethod
     public void suche(PluginCall call) {
         // Ohne Erlaubnis nie suchen: sonst erscheint das Auswahlfenster von Android
