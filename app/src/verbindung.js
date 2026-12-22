@@ -17,6 +17,7 @@ const verbindungen = new Map(); // id -> Verbindung (verbunden oder gerade verbi
 const hoerer = new Set();
 let aktivId = localStorage.getItem(KEY_AKTIV) || null;
 let wechselt = false; // beim Umschalten kurz „nicht verbunden“ melden, damit die Werkzeuge neu verbinden
+let usbZaehler = 0;
 let verbindetGerade = null; // laufender Verbindungsaufbau ohne bekannte id (Auswahlfenster)
 let letzterFehler = "";
 const getrenntVomNutzer = new Set(); // ids, die Sven selbst getrennt hat (kein Neu-Verbinden)
@@ -29,11 +30,21 @@ export const gemerkt = () => {
     return [];
   }
 };
+// Einträge verschwinden nur, wenn Sven sie löscht (22.12.2026): keine Obergrenze, nie ein anderes Gerät überschreiben
 function merken(e) {
-  const liste = gemerkt().filter((x) => x.id !== e.id);
+  const liste = gemerkt()
+    .filter((x) => !ersetzt(x, e) && (x.id !== e.id || anderes(x, e)))
+    // Gleiche WLAN-Adresse, aber anderes Gerät (Router hat neu verteilt): altes Gerät unter seiner Nummer behalten
+    .map((x) => (x.id === e.id ? { ...x, id: `${x.art}:nr-${x.num.toString(16)}` } : x));
   liste.unshift({ ...e, zuletzt: Date.now() });
-  localStorage.setItem(KEY, JSON.stringify(liste.slice(0, 10)));
+  localStorage.setItem(KEY, JSON.stringify(liste));
 }
+const anderes = (x, e) => !!x.num && !!e.num && x.num !== e.num;
+const istAdresse = (id) => /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(id || "");
+// Bis 0.1.x gespeicherte Einträge ohne brauchbare Kennung: USB ohne Hersteller-Nummer, Bluetooth am PC mit Zufalls-id
+export const altEintrag = (x) => (x.art === "serial" && !x.usb?.vendorId) || (x.art === "ble" && !!window.thinkkira && !istAdresse(x.bleId));
+// Alter Eintrag x ist dasselbe Gerät wie der neue e: gleiche Knotennummer oder (bei alten Einträgen) gleicher Name
+const ersetzt = (x, e) => x.art === e.art && ((!!x.num && x.num === e.num) || (altEintrag(x) && !!x.name && x.name === e.name && x.geraet === e.geraet));
 export function vergessen(id) {
   localStorage.setItem(KEY, JSON.stringify(gemerkt().filter((x) => x.id !== id)));
   trennen(id).catch(() => {});
@@ -107,6 +118,8 @@ class Verbindung {
     this.geraet = null;
     this.version = "";
     this.ip = "";
+    this.kurz = "";
+    this.num = 0; // Knotennummer des Geräts (0 = hat nicht geantwortet)
     this.wunschGetrennt = false;
   }
 
@@ -267,8 +280,10 @@ class Verbindung {
     await fertig;
     device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
+    this.num = ich;
     const n = knoten.get(ich);
     if (n?.user?.longName) this.name = n.user.longName;
+    this.kurz = n?.user?.shortName || "";
     device.complete?.();
     await v.disconnect();
   }
@@ -284,21 +299,33 @@ async function transportOeffnen(art, ziel) {
     return ziel.port ? TransportSerial.createFromPort(ziel.port, 115200) : TransportSerial.create(115200);
   }
   const { TransportWebBluetooth } = await import("@meshtastic/transport-web-bluetooth");
-  return ziel.ble ? TransportWebBluetooth.createFromDevice(ziel.ble) : TransportWebBluetooth.create();
+  if (ziel.ble) return TransportWebBluetooth.createFromDevice(ziel.ble);
+  const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [TransportWebBluetooth.ServiceUuid] }] });
+  // PC: Chromium vergibt d.id bei jedem Start neu, deshalb gleich nach der Auswahl die Adresse vom Hauptprogramm holen
+  const adresse = await window.thinkkira?.bleGewaehlt?.();
+  return Object.assign(await TransportWebBluetooth.createFromDevice(d), { tkAdresse: adresse || "" });
 }
 
-const usbInfo = (p) => {
-  try {
-    const i = p.port?.getInfo?.() || {};
-    return { vendorId: i.usbVendorId, productId: i.usbProductId };
-  } catch {
-    return null;
-  }
+const usbVonPort = (port) => {
+  const i = port?.getInfo?.() || {};
+  return { vendorId: i.usbVendorId, productId: i.usbProductId };
 };
+const usbInfo = (p) => usbVonPort(p.connection); // TransportSerial (geraet/serial.js) hält den Port in „connection“
 const usbKennung = (p) => {
   const i = usbInfo(p);
-  return i ? `${i.vendorId}-${i.productId}` : "port";
+  return `${i.vendorId}-${i.productId}`;
 };
+// Angesteckte, freie USB-Anschlüsse, die zu einem gemerkten Gerät passen. M5 und SX können die gleichen Nummern haben:
+// welches Gerät dranhängt, zeigt erst die Knotennummer nach dem Verbinden.
+const usbNummer = new WeakMap(); // Anschluss -> Knotennummer des Geräts, das zuletzt daran war
+const usbStumm = new WeakMap(); // Anschluss -> Versuche ohne Antwort (fremdes Gerät mit gleicher Nummer: nicht ewig öffnen)
+export async function usbFrei(usb) {
+  if (!usb?.vendorId || !("serial" in navigator)) return [];
+  return (await navigator.serial.getPorts()).filter((p) => {
+    const i = usbVonPort(p);
+    return i.vendorId === usb.vendorId && i.productId === usb.productId && !p.readable && !p.writable;
+  });
+}
 
 // ---------- Aktives Gerät ----------
 function aktivSpeichern(id) {
@@ -346,7 +373,8 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
   }
   try {
     const p = await transportOeffnen(art, ziel);
-    const id = art === "wlan" ? "wlan:" + ziel.host : art === "ble" ? "ble:" + (p.gattServer?.device?.id || ziel.ble?.id || "") : "usb:" + usbKennung(p);
+    const bleId = art === "ble" ? p.tkAdresse || p.gattServer?.device?.id || ziel.ble?.id || "" : "";
+    let id = art === "wlan" ? "wlan:" + ziel.host : art === "ble" ? "ble:" + bleId : `usb:${usbKennung(p)}:${++usbZaehler}`; // USB: vorläufig, bis die Knotennummer da ist
     // Schon verbunden (z. B. gleiches Gerät noch einmal gewählt): alte Verbindung ersetzen
     const alt = verbindungen.get(id);
     if (alt) await alt.schliessen();
@@ -355,18 +383,43 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     verbindungen.set(id, v);
     v.lesen(p);
     await v.erkennen();
-    const gm = gemerkt().find((x) => x.id === id);
+    if (art === "serial") {
+      // Im Hintergrund geöffnet und keine Antwort: startet gerade neu oder ist kein ThinkKira-Gerät → später noch einmal
+      if (hintergrund && !v.num) {
+        usbStumm.set(ziel.port, (usbStumm.get(ziel.port) || 0) + 1);
+        throw new Error("antwortet nicht");
+      }
+      usbStumm.delete(p.connection);
+      if (v.num) usbNummer.set(p.connection, v.num);
+      if (!v.physisch) throw new Error(t("gNicht")); // beim Erkennen abgezogen
+      id = "usb:" + (v.num ? v.num.toString(16) : usbKennung(p));
+      if (hintergrund && getrenntVomNutzer.has(id)) throw new Error("getrennt"); // hat Sven selbst getrennt: so lassen
+      const doppelt = verbindungen.get(id);
+      if (doppelt) await doppelt.schliessen();
+      verbindungen.delete(v.id);
+      v.id = id;
+      verbindungen.set(id, v);
+    }
+    const gm = gemerkt().find((x) => x.id === id && !anderes(x, v));
     // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
     v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
     v.geraet = v.geraet || gm?.geraet || geraetId;
     v.bereit = true;
     v.pulsStarten();
     getrenntVomNutzer.delete(id);
-    merken({
+    const vorher = gemerkt().find((x) => ersetzt(x, { art, num: v.num, name: v.name, geraet: v.geraet }) && x.id !== id);
+    if (vorher && localStorage.getItem(KEY_AKTIV) === vorher.id) {
+      localStorage.setItem(KEY_AKTIV, id); // Eintrag bekommt eine neue Kennung: Wahl des aktiven Geräts mitnehmen
+      if (aktivId === vorher.id) aktivId = id;
+    }
+    // USB ohne Antwort: verbunden, aber nicht merken (es gibt keine eindeutige Kennung)
+    if (art !== "serial" || v.num) merken({
       id,
+      kurz: v.kurz || gm?.kurz || "",
+      num: v.num || gm?.num || 0,
       art,
       host: ziel.host || "",
-      bleId: art === "ble" ? p.gattServer?.device?.id || "" : "",
+      bleId,
       usb: art === "serial" ? usbInfo(p) : null,
       name: v.name,
       ip: v.ip || (art === "wlan" ? ziel.host : ""),
@@ -381,6 +434,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       else aktivSpeichern(id);
     }
   } catch (e) {
+    if (hintergrund) v.wunschGetrennt = true; // neuVerbinden() plant den nächsten Versuch selbst
     if (v.id && verbindungen.get(v.id) === v) verbindungen.delete(v.id);
     try {
       await v.physisch?.disconnect();
@@ -438,7 +492,7 @@ async function einVersuch(e) {
     // Adresse kann sich geändert haben: per Suche den gleichen Namen finden
     let host = e.host;
     if (versuche % 3 === 2) {
-      const f = (await geraeteSuchen(3000).catch(() => [])).find((d) => d.kurzname && e.name && (d.kurzname === e.name || d.name === e.name));
+      const f = (await geraeteSuchen(3000).catch(() => [])).find((d) => d.kurzname && ((e.kurz && d.kurzname === e.kurz && (!d.model || d.model === e.geraet)) || (e.name && (d.kurzname === e.name || d.name === e.name))));
       if (f) host = f.host;
     }
     return verbinden("wlan", { host }, e.geraet, { hintergrund: true });
@@ -448,20 +502,27 @@ async function einVersuch(e) {
       return await verbinden("wlan", { host: e.ip }, e.geraet, { hintergrund: true });
     } catch {}
   }
-  if (e.art === "serial" && "serial" in navigator) {
-    const ports = await navigator.serial.getPorts();
-    const p = ports.find((x) => {
-      const i = x.getInfo?.() || {};
-      return e.usb && i.usbVendorId === e.usb.vendorId && i.usbProductId === e.usb.productId;
-    });
-    if (p && (p.readable || p.writable)) throw new Error("belegt"); // gerade von „Mit Kabel“ benutzt: später wieder
-    if (p) return verbinden("serial", { port: p }, e.geraet, { hintergrund: true });
+  if (e.art === "serial") {
+    // Belegte Anschlüsse („Mit Kabel“ oder schon verbunden) sind nicht dabei
+    const p = (await usbFrei(e.usb)).find((x) => (usbStumm.get(x) || 0) < 6 && (!e.num || !usbNummer.has(x) || usbNummer.get(x) === e.num));
+    if (p) {
+      await verbinden("serial", { port: p }, null, { hintergrund: true });
+      if (istVerbunden(e)) return;
+    }
   }
   if (e.art === "ble" && e.bleId && istAndroid() && navigator.bluetooth?.tkGeraet) return verbinden("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet, { hintergrund: true });
+  if (e.art === "ble" && window.thinkkira?.bleGeste && navigator.bluetooth && !altEintrag(e)) {
+    // PC: Chromium verlangt für Bluetooth einen Klick, das Hauptprogramm ersetzt ihn und wählt das gemerkte Gerät aus
+    if (await window.thinkkira.bleGeste(e.bleId)) return verbinden("ble", {}, e.geraet, { hintergrund: true });
+  }
   throw new Error("nicht erreichbar");
 }
 
-const istVerbunden = (e) => verbindungen.has(e.id) || (e.ip && verbindungen.has("wlan:" + e.ip)) || [...verbindungen.values()].some((v) => v.name && v.name === e.name && v.geraet === e.geraet);
+const istVerbunden = (e) =>
+  [...verbindungen.values()].some((v) => {
+    if (v.num && e.num) return v.num === e.num; // sicher: Knotennummer
+    return v.id === e.id || (e.ip && v.id === "wlan:" + e.ip) || (v.name && v.name === e.name && v.geraet === e.geraet);
+  });
 
 async function neuVerbinden() {
   if (laeuft) return planeNeuVerbinden(15000); // auch im Hintergrund (Sven 22.12.: Verbindungen laufen weiter)
@@ -472,6 +533,7 @@ async function neuVerbinden() {
       if (istVerbunden(e) || getrenntVomNutzer.has(e.id) || (usbPause && e.art === "serial")) continue;
       try {
         await einVersuch(e);
+        if (!istVerbunden(e)) offen++; // unter der Adresse war ein anderes Gerät
       } catch {
         offen++;
       }
