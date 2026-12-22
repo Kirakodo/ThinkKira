@@ -7,13 +7,49 @@
 <p align="center">
   <a href="https://github.com/Kirakodo/ThinkKira/releases/download/pc-programm/thinkkira-setup.exe"><img src="https://img.shields.io/badge/Windows-herunterladen-3B82F6?style=for-the-badge&logo=windows&logoColor=white" alt="Für Windows herunterladen"></a>
   <a href="https://github.com/Kirakodo/ThinkKira/releases/download/android-app/thinkkira.apk"><img src="https://img.shields.io/badge/Android-APK%20laden-2DD4BF?style=for-the-badge&logo=android&logoColor=white" alt="Android-App herunterladen"></a>
+  <a href="#-testversion-holen-google-play"><img src="https://img.shields.io/badge/Google%20Play-Testversion%20(bald)-6B7280?style=for-the-badge&logo=googleplay&logoColor=white" alt="Testversion über Google Play, in Vorbereitung"></a>
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
 > **Stand: v0.1 (alle 8 Phasen fertig).** Werkzeuge, einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB) und Update ohne Kabel (auch ohne Internet am Gerät) sind drin. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
+## 📲 Testversion holen (Google Play)
+
+> [!IMPORTANT]
+> **ThinkKira ist noch nicht bei Google Play. Die Testversion ist in Vorbereitung.**
+> Schritt 1 geht schon jetzt, Schritt 2 und 3 schalten wir frei, sobald der Test startet.
+> Du brauchst ein **Android-Handy** und ein **Google-Konto (Gmail)**.
+> Nutze bei allen 3 Schritten **dasselbe Google-Konto**, mit dem du auch im Play Store angemeldet bist.
+>
+> **Nicht warten?** Die App gibt es schon als [APK](#download), für Windows das [PC-Programm](#download).
+
+### Schritt 1 von 3: Google-Gruppe beitreten
+
+<a href="https://groups.google.com/g/devsven"><img src="https://img.shields.io/badge/Schritt%201-Gruppe%20beitreten-3B82F6?style=for-the-badge&logo=google&logoColor=white" alt="Schritt 1: Google-Gruppe beitreten"></a>
+
+Knopf antippen → mit deinem Google-Konto anmelden → **„Gruppe beitreten“** antippen → bestätigen.
+Damit bist du für den Test vorgemerkt. Du bekommst keine Werbung und keine Rundmails.
+
+### Schritt 2 von 3: Tester werden (noch nicht verfügbar)
+
+<p><img src="https://img.shields.io/badge/Schritt%202-Tester%20werden%20(bald)-6B7280?style=for-the-badge&logo=googleplay&logoColor=white" alt="Schritt 2: Tester werden, noch nicht verfügbar"></p>
+
+Sobald der Test startet, steht hier der Link: Knopf antippen → **„Tester werden“** antippen.
+
+### Schritt 3 von 3: App installieren (noch nicht verfügbar)
+
+<p><img src="https://img.shields.io/badge/Schritt%203-Im%20Play%20Store%20installieren%20(bald)-6B7280?style=for-the-badge&logo=googleplay&logoColor=white" alt="Schritt 3: Im Play Store installieren, noch nicht verfügbar"></p>
+
+Sobald der Test startet: Knopf **auf dem Android-Handy** antippen → im Play Store **„Installieren“**.
+Das geht erst nach Schritt 1 und 2.
+
+> [!NOTE]
+> Für den Test gilt dann: die App bitte **mindestens 14 Tage installiert lassen**, das verlangt Google für die Freigabe.
+> **Klappt etwas nicht?** Meist war ein anderes Google-Konto aktiv. Schreib ein [Issue](https://github.com/Kirakodo/ThinkKira/issues).
+
 ## Inhalt
 
+- [Testversion (Google Play)](#-testversion-holen-google-play)
 - [Funktionen](#funktionen)
 - [Download](#download)
 - [Installation](#installation)
@@ -142,6 +178,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Einstellungen neu, aufgebaut wie in der Meshtastic-App: Suche, Gruppen, Karten mit aktuellem Wert, Schalter direkt in der Liste, Gruppe **App** mit Sprache und Programm-Update (ab Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10).
 - Fix: Meldungen wie „Gespeichert“ stehen über der Menüleiste statt dahinter.
 - Programm-Update im Programm: Leiste oben „Jetzt installieren“ lädt mit Fortschritt und startet neu, jetzt auch bei der Portable-Version. Unter Start → Status: **Programm aktualisieren** prüft von Hand.
+- README: Bereich **Testversion holen (Google Play)** mit 3 Schritten wie bei WeatherNow. Schritt 1 (Google-Gruppe) geht schon, Schritt 2 und 3 folgen mit dem Start bei Google Play.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler
