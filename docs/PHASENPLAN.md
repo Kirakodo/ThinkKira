@@ -133,3 +133,9 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 ## Karte + Ortung (Sven 22.12.: Entwurf A „Umschalter oben“)
 
 - Ein Menüpunkt **Karte**; oben Umschalter Orten / Karten & Routen (`karteUmschalter()` in `app/src/main.js`, letzter Teil in `tk-karte-teil`). Intern bleiben die Seiten `ortung` und `karte`. Fertig, Entwürfe: https://claude.ai/artifact/LcD8wpacdAweRYufAFqZHT
+
+## Gemerkte Geräte bleiben (Sven 22.12.: „nie vergessen, außer ich lösche gewollt“)
+
+- Ursache: Alle USB-Geräte teilten sich die Kennung `usb:undefined-undefined`, das neue überschrieb das alte. Bluetooth am PC: Chromium vergibt die id bei jedem Start neu.
+- Jetzt: USB `usb:<Knotennummer>`, Bluetooth am PC `ble:<Adresse>` (`thinkkira.bleGewaehlt()`), Neu-Verbinden am PC ohne Klick über `thinkkira.bleGeste(id)`. Alte Einträge werden beim nächsten Verbinden ersetzt.
+- Getestet mit nachgebauten Geräten (USB, WLAN, Bluetooth, PC und Android-Oberfläche). Mit echten Geräten noch nicht getestet.

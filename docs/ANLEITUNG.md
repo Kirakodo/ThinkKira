@@ -12,7 +12,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 1. Unter **Start** das Gerät wählen (M5, SX oder GAT).
 2. Unter **Start** steht **Verbunden** (oben) und **Geräte** (darunter). Das Programm sucht beim Öffnen von selbst (WLAN, am Handy auch Bluetooth; am PC Bluetooth nach Tipp auf **Nochmal suchen**).
-   - Gerät in der Liste antippen: Kreis dreht sich, teal = verbunden. Gemerkte Geräte stehen immer in der Liste.
+   - Gerät in der Liste antippen: Kreis dreht sich, teal = verbunden. Gemerkte Geräte stehen immer in der Liste, bis du sie mit dem Papierkorb löschst.
    - Umschalter **Alle · WLAN · Bluetooth · USB** zeigt nur Geräte dieser Art.
    - **Gerät manuell hinzufügen …:** WLAN-Adresse eintippen (steht am Gerät unter Menü → WLAN & Web), oder **Bluetooth** / **USB** (nur PC) über das Auswahlfenster. Bluetooth beim ersten Mal: PIN vom Gerät eingeben.
 3. Fertig. Das Programm merkt sich das Gerät und verbindet sich beim nächsten Start und nach Abbrüchen im Hintergrund von selbst neu. Oben rechts steht, womit es verbunden ist (antippen = zur Verbindung).

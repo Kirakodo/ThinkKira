@@ -51,6 +51,7 @@ function fenster() {
         const id = bleVorwahl.id;
         bleVorwahl = null;
         clearTimeout(bleVorwahlZeit);
+        bleGewaehlt = id;
         return callback(id);
       }
       clearTimeout(bleVorwahlZeit);
@@ -60,7 +61,10 @@ function fenster() {
       }, Math.max(0, bleVorwahl.bis - Date.now()));
       return;
     }
-    waehle(win, "bluetooth", liste, callback);
+    waehle(win, "bluetooth", liste, (id) => {
+      bleGewaehlt = id;
+      callback(id);
+    });
   });
   // Bluetooth-Kopplung mit PIN (Meshtastic-Geräte verlangen sie): Abfrage in der Oberfläche
   ses.setBluetoothPairingHandler?.((details, callback) => {
@@ -127,7 +131,22 @@ ipcMain.handle("tk-ble-suche", (_e, dauer) => {
     }, Math.min(Number(dauer) || 5000, 15000)),
   );
 });
-ipcMain.on("tk-ble-vorwahl", (_e, id) => (bleVorwahl = id ? { id: String(id), bis: Date.now() + 12000 } : null));
+const bleVorwaehlen = (id) => {
+  clearTimeout(bleVorwahlZeit);
+  bleVorwahl = id ? { id: String(id), bis: Date.now() + 12000 } : null;
+};
+ipcMain.on("tk-ble-vorwahl", (_e, id) => bleVorwaehlen(id));
+// Bluetooth-Adresse des zuletzt gewählten Geräts (Chromium gibt der Oberfläche nur eine id, die bei jedem Start anders ist)
+let bleGewaehlt = "";
+ipcMain.handle("tk-ble-gewaehlt", () => bleGewaehlt);
+// Gemerktes Gerät im Hintergrund neu verbinden: requestDevice() verlangt einen Klick, userGesture ersetzt ihn.
+// Läuft gerade eine Suche, ist das Auswahlfenster offen oder wird schon verbunden: nicht dazwischenfunken.
+ipcMain.handle("tk-ble-geste", async (e, id) => {
+  if (!id || bleSuche || (bleVorwahl && Date.now() < bleVorwahl.bis) || offen?.art === "bluetooth") return false;
+  bleVorwaehlen(id);
+  await e.sender.executeJavaScript("0", true);
+  return true;
+});
 let usbVorwahl = null; // { vendorId, productId, bis }
 ipcMain.on("tk-usb-vorwahl", (_e, v) => (usbVorwahl = v ? { vendorId: v.vendorId || 0, productId: v.productId || 0, bis: Date.now() + 15000 } : null));
 

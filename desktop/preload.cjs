@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld("thinkkira", {
   pcUpdate: () => ipcRenderer.invoke("tk-pc-update"),
   bleSuche: (dauer) => ipcRenderer.invoke("tk-ble-suche", dauer),
   bleVorwahl: (id) => ipcRenderer.send("tk-ble-vorwahl", id),
+  bleGeste: (id) => ipcRenderer.invoke("tk-ble-geste", id),
+  bleGewaehlt: () => ipcRenderer.invoke("tk-ble-gewaehlt"),
   usbVorwahl: (v) => ipcRenderer.send("tk-usb-vorwahl", v),
   beiPcUpdate: (fn) => ipcRenderer.on("tk-pc-update-fortschritt", (_e, d) => fn(d)),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),

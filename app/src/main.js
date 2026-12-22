@@ -7,7 +7,7 @@ import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbFreigeben, usbZurueck } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbFreigeben, usbZurueck, usbFrei, altEintrag } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
@@ -134,7 +134,7 @@ function geraeteListe(st) {
   for (const e of gemerkt()) dazu(e.id, { id: e.id, art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId });
   for (const d of suche.wlan) dazu("wlan:" + d.host, { id: "wlan:" + d.host, art: "wlan", name: d.kurzname || d.name, host: d.host, info: [d.host, d.version].filter(Boolean).join(" · "), geraet: GERAETE.find((g) => g.id === d.model)?.id, gefunden: true });
   for (const d of suche.ble) dazu("ble:" + d.id, { id: "ble:" + d.id, art: "ble", name: d.name, bleId: d.id, gefunden: true });
-  for (const x of st.liste) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
+  for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
   return [...m.values()].sort((a, b) => (b.verbunden ? 1 : 0) - (a.verbunden ? 1 : 0) || (b.gefunden ? 1 : 0) - (a.gefunden ? 1 : 0) || (b.zuletzt || 0) - (a.zuletzt || 0));
 }
 
@@ -147,20 +147,22 @@ function zeitText(ms) {
 }
 
 // Ein Gerät aus der Liste verbinden (Tipp auf die Zeile)
-function verbindeEintrag(x) {
+async function verbindeEintrag(x) {
   const gid = x.geraet || gewaehlt.id;
   if (x.art === "wlan") return verbindeMit("wlan", { host: x.host }, gid, x.id);
   if (x.art === "ble") {
     if (window.thinkkira?.bleVorwahl) {
-      window.thinkkira.bleVorwahl(x.bleId);
+      window.thinkkira.bleVorwahl(x.gemerkt && altEintrag(x.gemerkt) && !x.gefunden ? null : x.bleId); // alter Eintrag ohne Adresse: Auswahlfenster
       return verbindeMit("ble", {}, gid, x.id);
     }
     if (navigator.bluetooth?.tkGeraet && x.bleId) return verbindeMit("ble", { ble: navigator.bluetooth.tkGeraet(x.bleId, x.name) }, gid, x.id);
     return verbindeMit("ble", {}, gid, x.id);
   }
+  // USB: genau ein passender freier Anschluss → direkt nehmen, sonst Auswahlfenster
   const u = x.gemerkt?.usb;
-  window.thinkkira?.usbVorwahl?.(u ? { vendorId: u.vendorId, productId: u.productId } : null);
-  return verbindeMit("serial", {}, gid, x.id);
+  const frei = await usbFrei(u);
+  window.thinkkira?.usbVorwahl?.(kabelVerbunden() && u?.vendorId ? { vendorId: u.vendorId, productId: u.productId } : null); // Loader gibt den Anschluss gleich erst frei
+  return verbindeMit("serial", frei.length === 1 ? { port: frei[0] } : {}, gid, x.id);
 }
 
 // Gerät manuell hinzufügen: WLAN-Adresse, Bluetooth- oder USB-Auswahlfenster
@@ -178,7 +180,7 @@ function manuellDialog() {
     el(
       "div",
       { class: "tk-m-knoepfe" },
-      k.bluetooth ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), verbindeMit("ble", {}, gewaehlt.id)) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
+      k.bluetooth ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.bleVorwahl?.(null), verbindeMit("ble", {}, gewaehlt.id)) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
       k.usb ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.usbVorwahl?.(null), verbindeMit("serial", {}, gewaehlt.id)) }, icon("fa-usb"), ` ${t("usb")}`) : null,
     ),
     el("small", { class: "tk-hinweis" }, t("gManuellText")),
