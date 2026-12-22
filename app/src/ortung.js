@@ -271,7 +271,7 @@ function baue() {
       ...[
         tr?.link?.connected
           ? knopf(tr.findAktiv ? t("oPiepenAus") : t("oPiepen"), tr.findAktiv ? "fa-volume-xmark" : "fa-volume-high", tr.piepen, tr.findAktiv ? "btn-warning" : "btn-primary")
-          : knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen(), "btn-primary"),
+          : knopf(t("gZumStart"), "fa-house", () => host()?.verbindenZeigen(), "btn-outline-primary"),
         knopf(t("oHinfuehren"), "fa-route", hinfuehren, "btn-outline-primary", { disabled: !ok }),
         knopf(t("oTeilen"), "fa-share-nodes", teilen, "btn-outline-primary", { disabled: !ok }),
         tr?.link?.connected ? knopf(t("oAktualisieren"), "fa-rotate", tr.abfragen, "btn-outline-secondary") : null,

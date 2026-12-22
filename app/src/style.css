@@ -1323,3 +1323,24 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 .tk-werkzeug[data-kabel="sicher"] div:has(> select[id$="-lang"]) + .form-text {
   display: none !important;
 }
+.tk-kabel-schritt {
+  flex-wrap: wrap;
+}
+.tk-kabel-schritt span {
+  flex: 1 1 14rem;
+}
+.tk-kabel-suchen {
+  white-space: nowrap;
+}
+.tk-werkzeug:has(.tk-devbar .text-bg-success) .tk-kabel-suchen {
+  display: none;
+}
+/* Mit Kabel: kein eigenes Verbinden im Loader (USB/Trennen, Hinweis, Aufklapp-Titel weg; Status + Aktionen bleiben) */
+.tk-kabel .tk-devbar .d-flex > button,
+.tk-kabel .tk-devbar > .form-text,
+.tk-kabel .tk-devbar .btn-link {
+  display: none !important;
+}
+.tk-kabel .tk-devbar .border-top {
+  border-top: 0 !important;
+}

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("thinkkira", {
   bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),
   programm: () => ipcRenderer.invoke("tk-programm"),
   pcUpdate: () => ipcRenderer.invoke("tk-pc-update"),
+  usbVorwahl: (v) => ipcRenderer.send("tk-usb-vorwahl", v),
   beiPcUpdate: (fn) => ipcRenderer.on("tk-pc-update-fortschritt", (_e, d) => fn(d)),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
 });

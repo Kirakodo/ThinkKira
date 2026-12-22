@@ -71,7 +71,7 @@ function espBereich(g) {
   const verbindenKnoepfe = () => {
     if (host()?.verbunden) return void verbinden("host");
     zeig(t("uNichtVerbunden"));
-    setze(aktionen, knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen(), "btn-primary tk-u-haupt"));
+    setze(aktionen, knopf(t("gZumStart"), "fa-house", () => host()?.verbindenZeigen(), "btn-outline-primary tk-u-haupt"));
   };
   const updateKnoepfe = (verfuegbar) =>
     setze(aktionen,
@@ -154,7 +154,7 @@ function espBereich(g) {
       await link.connect(art, wlanHost());
     } catch (e) {
       zeig(`${t("uFehler")} ${e?.message || e}`, "schlecht");
-      setze(aktionen, knopf(t("gVerbinden"), "fa-link", () => host()?.verbindenZeigen()));
+      setze(aktionen, knopf(t("gZumStart"), "fa-house", () => host()?.verbindenZeigen(), "btn-outline-primary"));
     } finally {
       verbindet = false;
     }

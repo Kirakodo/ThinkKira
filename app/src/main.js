@@ -346,7 +346,7 @@ function oeffne(art) {
   bereich.querySelector(".tk-nichtverb")?.remove();
   // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
   if (["config", "designer", "karte"].includes(art))
-    kopf.after(el("div", { class: "tk-nichtverb" }, icon("fa-link-slash"), el("span", {}, t("gNicht")), el("button", { type: "button", class: "btn btn-sm btn-primary", onclick: verbindenZeigen }, icon("fa-link"), ` ${t("gVerbinden")}`)));
+    kopf.after(el("div", { class: "tk-nichtverb" }, icon("fa-link-slash"), el("span", {}, t("gNicht")), el("button", { type: "button", class: "btn btn-sm btn-outline-primary", onclick: verbindenZeigen }, icon("fa-house"), ` ${t("gZumStart")}`)));
   // Werkzeug-Kästen, die unter einer „Mit Kabel“-Zeile hängen, zurück in den Bereich (sonst gehen sie mit der Liste weg)
   bereich.querySelectorAll(".tk-kabel .tk-werkzeug").forEach((b) => (delete b.dataset.kabel, b.querySelector(".tk-kabel-schritt")?.remove(), bereich.append(b)));
   bereich.querySelector(".tk-kabel")?.remove();
@@ -368,13 +368,23 @@ function oeffne(art) {
         usbZurueck();
         return;
       }
-      // Aufspielen mit Kabel braucht den USB-Anschluss selbst: nur dann kurz freigeben, zu = wieder verbinden
-      usbFreigeben();
+      // Aufspielen mit Kabel braucht den USB-Anschluss selbst: zentrale USB-Verbindung kurz freigeben,
+      // dann verbindet der Bereich von selbst mit dem Gerät (kein eigenes „USB“-Verbinden; zu = wieder zentral verbinden)
+      const frei = usbFreigeben();
+      kabelVerbinden(box, frei);
       box.dataset.kabel = teil;
       bereich.classList.remove("tk-kabel-zu");
       zeileEl.setAttribute("aria-expanded", "true");
       zeileEl.after(box);
-      box.prepend(el("div", { class: "tk-kabel-schritt" }, icon("fa-circle-info"), el("span", {}, t({ neu: "kabelSchrittNeu", alt: "kabelSchrittAlt", sicher: "kabelSchrittSicher" }[teil]))));
+      box.prepend(
+        el(
+          "div",
+          { class: "tk-kabel-schritt" },
+          icon("fa-circle-info"),
+          el("span", {}, t({ neu: "kabelSchrittNeu", alt: "kabelSchrittAlt", sicher: "kabelSchrittSicher" }[teil])),
+          el("button", { type: "button", class: "btn btn-sm btn-outline-info tk-kabel-suchen", onclick: () => kabelVerbinden(box) }, icon("fa-rotate"), ` ${t("kabelSuchen")}`),
+        ),
+      );
       quelleWaehlen(box, teil);
       requestAnimationFrame(() => zeileEl.scrollIntoView({ behavior: "smooth", block: "start" }));
     };
@@ -408,6 +418,21 @@ function oeffne(art) {
   }
   if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
+}
+
+// Mit Kabel: Gerät vorwählen (gemerktes USB-Gerät dieses Typs, sonst der einzige Anschluss) und den Loader verbinden lassen.
+// Läuft noch im Tipp auf die Zeile (Browser verlangt einen Klick für USB).
+async function kabelVerbinden(box, frei) {
+  const e = gemerkt().find((x) => x.art === "serial" && x.geraet === gewaehlt.id && x.usb) || gemerkt().find((x) => x.art === "serial" && x.usb);
+  window.thinkkira?.usbVorwahl?.(e?.usb ? { vendorId: e.usb.vendorId, productId: e.usb.productId } : {});
+  await frei;
+  if (box.querySelector(".tk-devbar .text-bg-success")) return;
+  for (let i = 0; i < 30; i++) {
+    const usb = box.querySelector(".tk-devbar button:has(> .fa-plug)");
+    if (usb) return void usb.click();
+    if (box.querySelector(".tk-devbar .text-bg-success")) return; // schon verbunden
+    await new Promise((r) => setTimeout(r, 100));
+  }
 }
 
 // „Neu aufspielen“ = neueste Version, „Ältere Version“ = erste ältere aus der Liste (Liste lädt evtl. noch)
