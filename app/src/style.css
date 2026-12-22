@@ -1893,7 +1893,7 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 body[data-geraete="0"] .tk-leer {
   display: flex;
 }
-body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug,
+body[data-geraete="0"]:not([data-seite="loader"]) #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug,
 body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-ortung {
   display: none !important;
 }
@@ -1954,4 +1954,13 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   flex-direction: row;
   gap: 0.45rem;
   font-size: 0.9rem;
+}
+
+/* Firmware ohne Gerät: „Kein Gerät verbunden“ statt Update-Karte, „Mit Kabel“ bleibt darunter */
+body[data-geraete="0"][data-seite="loader"] .tk-update {
+  display: none;
+}
+.tk-leer.klein {
+  min-height: 0;
+  padding: 2.2rem 1rem 1.6rem;
 }

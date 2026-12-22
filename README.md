@@ -76,7 +76,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 3. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
 4. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Konfigurator), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
-<p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"></p>
+<p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät, darunter Mit Kabel" width="26%"></p>
 
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
@@ -131,6 +131,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix: Geräte bleiben verbunden, auch auf der Seite Firmware (vorher wurde ein per USB verbundenes Gerät dort getrennt und nicht wieder verbunden). USB wird nur noch kurz freigegeben, solange „Mit Kabel“ offen ist, danach verbindet es sich von selbst wieder. Umschalter jetzt auch auf der Seite Firmware.
 - Firmware → „Mit Kabel“: Jede Zeile (Neu aufspielen, Ältere Version, Sicherung) klappt nur ihren eigenen Bereich direkt darunter auf, mit den passenden Aktionen und einem kurzen Schritt-Hinweis.
 - Verbinden nur noch unter Start: Unterseiten haben keinen eigenen Verbinden-Knopf mehr (ohne Gerät: „Unter Start verbinden“). „Mit Kabel“ verbindet von selbst mit dem angesteckten Gerät (gemerktes USB-Gerät oder das einzige angesteckte), ohne Auswahlfenster.
+- Firmware ohne Gerät: „Kein Gerät verbunden“ mit **Verbindung einrichten** wie auf den anderen Seiten, darunter weiter **Mit Kabel (USB)** für neue Geräte.
 - Karte und Ortung sind ein Menüpunkt **Karte** mit Umschalter oben (**Orten** · **Karten & Routen**). Menü jetzt: Start, Karte, Gerät, Designer, Firmware.
 - Verbinden neu (wie die Verbindungsseite der Meshtastic-App): oben die verbundenen Geräte, darunter Umschalter **Alle · WLAN · Bluetooth · USB** als Filter, Suche über WLAN und Bluetooth gleichzeitig und **eine** Liste mit gefundenen und gemerkten Geräten (Kreis antippen = verbinden). **Gerät manuell hinzufügen …** für Adresse, Bluetooth oder USB. Am Handy steht Verbinden ganz oben.
 - Unterseiten ohne Gerät: „Kein Gerät verbunden“ mit Knopf **Verbindung einrichten** (springt zum Verbinden).

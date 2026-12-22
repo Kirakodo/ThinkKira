@@ -265,10 +265,10 @@ function verbindungPanel() {
 }
 
 // Unterseite ohne Gerät (wie Meshtastic „Kein Gerät verbunden“): Symbol, Satz, Knopf springt zum Verbinden
-function leerSeite(art) {
+function leerSeite(art, extra = "") {
   return el(
     "div",
-    { class: "tk-leer" },
+    { class: `tk-leer ${extra}`.trim() },
     el("span", { class: "tk-leer-sym" }, icon("fa-tower-broadcast"), el("span", { class: "tk-leer-strich" })),
     el("h3", {}, t("gKeinGeraet")),
     el("p", {}, t("gLeer_" + art)),
@@ -433,9 +433,13 @@ function oeffne(art) {
     window.scrollTo(0, 0);
     return;
   }
-  if (art === "loader") kopf.after(updateBereich(gewaehlt, versionen[gewaehlt.id]));
   bereich.querySelector(".tk-nichtverb")?.remove();
   bereich.querySelector(".tk-leer")?.remove();
+  if (art === "loader") {
+    const upd = updateBereich(gewaehlt, versionen[gewaehlt.id]);
+    kopf.after(upd);
+    upd.before(leerSeite("loader", "klein")); // ohne Gerät statt Update-Karte; „Mit Kabel“ bleibt darunter (neue Geräte)
+  }
   // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
   if (["config", "designer", "karte"].includes(art)) anker.after(leerSeite(art));
   // Werkzeug-Kästen, die unter einer „Mit Kabel“-Zeile hängen, zurück in den Bereich (sonst gehen sie mit der Liste weg)
