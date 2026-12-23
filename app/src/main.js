@@ -9,6 +9,7 @@ import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
 import { weiterleitenEinrichten, kannWeiterleiten, einstellung as liveEinstellung, stand as liveStand } from "./weiterleiten.js";
+import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog } from "./livedialog.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
@@ -619,7 +620,8 @@ async function start() {
     b.addEventListener("click", () => b.dataset.lang !== sprache() && spracheWechseln(b.dataset.lang));
   });
   if (istPC()) document.body.classList.add("tk-pc");
-  hostEinrichten(verbindenZeigen, appZeilen);
+  mqttEinrichten();
+  hostEinrichten(verbindenZeigen, appZeilen, mqttStand);
   $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
   weiterleitenEinrichten();
   let aktivWar = "";

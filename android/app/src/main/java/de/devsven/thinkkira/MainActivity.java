@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(NetzPlugin.class); // Geräte im WLAN finden (mDNS), Firmware im WLAN bereitstellen
         registerPlugin(UpdatePlugin.class); // App-Update in der App (wie Jarvis)
+        registerPlugin(MqttPlugin.class); // MQTT des GAT: Leitung zum Server
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

@@ -73,6 +73,18 @@ M5 und SX zeigen die anderen Geräte und deren SOS über WLAN nur mit einer Adre
 
 Beim GAT muss das Programm offen und das Gerät verbunden bleiben. Nach einem Neustart des Programms ist das Senden aus, Adresse und Name bleiben.
 
+## MQTT
+
+Braucht die nächste Firmware (M5, SX, GAT). Vorher gibt es die Seite nicht.
+
+1. Gerät verbinden → **Gerät** → **MQTT**.
+2. **Server**: Adresse (z. B. `mqtt.example.com:8883`), Benutzer und Passwort eintragen, **TLS** passend zum Port. Leere Adresse = öffentlicher Meshtastic-Server, dort können Fremde mitlesen.
+3. **Senden** und **Holen**: einschalten, was du willst.
+4. **Kanäle**: mindestens einen Kanal auf senden oder holen stellen.
+5. **MQTT einschalten** → **Speichern**. Das Gerät startet neu.
+
+M5 und SX brauchen WLAN. Beim GAT muss das Programm oder die App offen und das Gerät verbunden bleiben. Die Zeile **Status** zeigt, ob es klappt.
+
 ## Firmware
 
 1. Seite **Firmware** öffnen. Alle Geräte stehen untereinander, mit installierter und neuer Version.

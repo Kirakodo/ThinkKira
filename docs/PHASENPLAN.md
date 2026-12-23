@@ -167,3 +167,9 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Fenster in `app/src/livedialog.js`, geöffnet über Karte → Orten und über Gerät → App (`appZeilen` in `main.js`; `bei` nennt die Zeile, hinter der eine neuere Firmware den Eintrag einsortieren kann).
 - Adressfeld bleibt leer (Sven), auch bei M5 und SX. Nach Programmstart ist das Senden aus.
 - Getestet mit nachgebautem GAT in PC- und Handy-Breite gegen die Live-Seite auf einem Testserver. **Offen:** echtes GAT, der Versand über Electron und Android selbst, Android im Hintergrund.
+
+## MQTT für alle Geräte (Sven 23.12.: „baue MQTT für alle Geräte ein“, auswählen, was gesendet und geholt wird)
+
+- Firmware (M5, SX, GAT): `KiraMqtt.h` filtert je Datenart, Befehl `mqtt|maske`. Seite im Konfigurator: `mqtt.js`, in allen drei Repos gleich.
+- `app/src/mqtt.js`: MQTT 3.1.1 für Geräte ohne WLAN (Meshtastic „MQTT Client Proxy“). Server, Kanäle und Thema liest es beim Verbinden mit (`beiErkennen` in `verbindung.js`). Leitung: `tk-mqtt-…` in `desktop/main.cjs`, `MqttPlugin.java` auf Android, beide nur für MQTT und mit Prüfung des TLS-Zertifikats.
+- Getestet mit nachgebautem GAT gegen einen echten MQTT-Server (Senden, Holen, falsches Passwort, Abbruch, Ausschalten). **Offen:** echtes GAT, TLS, Android selbst, Hintergrund.

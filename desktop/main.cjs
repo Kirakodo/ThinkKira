@@ -304,5 +304,40 @@ ipcMain.handle("tk-pc-update", async (e) => {
 });
 ipcMain.handle("tk-datei", async (_e, url) => (await hole(url)).arrayBuffer());
 
+// MQTT des GAT (app/src/mqtt.js): Leitung zum Server aus den Geräte-Einstellungen. Nur für MQTT: Die ersten Daten müssen
+// ein MQTT-Anmeldepaket sein. TLS immer mit Prüfung des Zertifikats.
+const mqttLeitungen = new Map(); // id -> { socket, angemeldet }
+ipcMain.handle("tk-mqtt-auf", (e, { id, host, port, tls }) => {
+  if (typeof host !== "string" || !/^[\w.:-]{1,63}$/.test(host) || !(port > 0 && port < 65536)) throw new Error("Adresse nicht erlaubt");
+  if (mqttLeitungen.size >= 16) throw new Error("zu viele Verbindungen");
+  const nodeNet = require("node:net");
+  return new Promise((ok, fehler) => {
+    const s = tls ? require("node:tls").connect({ host, port, servername: nodeNet.isIP(host) ? undefined : host }) : nodeNet.connect({ host, port });
+    const melden = (d) => !e.sender.isDestroyed() && e.sender.send("tk-mqtt", { id, ...d });
+    let offen = false;
+    let grund = "";
+    mqttLeitungen.set(id, { socket: s, angemeldet: false });
+    s.setNoDelay(true);
+    s.setTimeout(15000, () => !offen && s.destroy(new Error("Zeit abgelaufen")));
+    s.once(tls ? "secureConnect" : "connect", () => ((offen = true), ok(true)));
+    s.on("data", (d) => melden({ daten: d }));
+    s.on("error", (x) => (grund = `${x.code || ""} ${x.message}`));
+    s.on("close", () => {
+      mqttLeitungen.delete(id);
+      if (offen) melden({ ende: true });
+      else fehler(new Error(grund || "geschlossen"));
+    });
+  });
+});
+ipcMain.handle("tk-mqtt-senden", (_e, id, daten) => {
+  const l = mqttLeitungen.get(id);
+  if (!l) throw new Error("nicht verbunden");
+  const b = Buffer.from(daten);
+  if (!l.angemeldet && b[0] !== 0x10) throw new Error("nur MQTT");
+  l.angemeldet = true;
+  l.socket.write(b);
+});
+ipcMain.handle("tk-mqtt-zu", (_e, id) => void mqttLeitungen.get(id)?.socket.destroy());
+
 app.whenReady().then(fenster);
 app.on("window-all-closed", () => app.quit());
