@@ -270,6 +270,7 @@ class Verbindung {
     const device = new MeshDevice(v);
     let ich = 0;
     let hw = "";
+    let abbruch = () => {};
     const knoten = new Map();
     device.events.onMyNodeInfo.subscribe((i) => {
       ich = i.myNodeNum;
@@ -295,7 +296,15 @@ class Verbindung {
       setTimeout(ok, 15000);
     });
     device.configure().catch(() => {});
-    await fertig;
+    // Startet das Gerät gerade, geht die erste Anfrage verloren: noch einmal fragen, solange gar nichts kam. Anschluss weg: nicht warten
+    let takte = 0;
+    const nochmal = setInterval(() => {
+      if (!this.physisch) return abbruch();
+      if (!ich && ++takte % 8 === 0) device.configure().catch(() => {});
+    }, 500);
+    await Promise.race([fertig, new Promise((ok) => (abbruch = ok))]);
+    clearInterval(nochmal);
+    if (!this.physisch) return false;
     device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
     this.num = ich;
@@ -366,8 +375,43 @@ export async function usbListe(nurThinkKira, ports) {
     .map((port) => ({ port, chip: chip(port), typ: usbGeraet.get(port)?.geraet || USB_CHIPS[chip(port)] || "", name: usbGeraet.get(port)?.name || "", verbunden: [...verbindungen.values()].some((v) => v.bereit && v.physisch?.connection === port) }));
 }
 
+// Angesteckt, frei und nicht in der Liste der gemerkten Geräte: zeigt die Geräteliste sofort an, ohne Suche
+export const usbNeue = async () =>
+  (await usbListe(true)).filter((x) => {
+    const g = usbGeraet.get(x.port);
+    return x.typ && usbFrei(x.port) && !(g && gemerkt().some((e) => gleich(g, e)));
+  });
+
+// SX und GAT hängen direkt am USB: Starten sie neu (auch beim Öffnen möglich), verschwindet der Anschluss und kommt als
+// neuer wieder. Dann bis zu 20 s darauf warten und dort weitermachen.
+const usbBelegt = new Set();
+async function usbOeffnen(port, opt) {
+  const c = chip(port);
+  const ende = Date.now() + 40000;
+  for (;;) {
+    usbBelegt.add(port);
+    try {
+      return await verbinden("serial", { port }, null, opt);
+    } catch (e) {
+      if (!e?.weg || Date.now() > ende) throw e;
+      usbBelegt.delete(port);
+      const bis = Date.now() + 20000;
+      let neu = null;
+      while (!neu && Date.now() < bis) {
+        await new Promise((r) => setTimeout(r, 1000));
+        neu = (await usbPorts()).find((p) => chip(p) === c && usbFrei(p) && !usbGeraet.has(p) && !usbBelegt.has(p));
+      }
+      if (!neu) throw e;
+      port = neu;
+    } finally {
+      usbBelegt.delete(port);
+    }
+  }
+}
+
 // Alle angesteckten ThinkKira-Geräte verbinden, oder mit nur = gemerkter Eintrag genau dieses, egal an welchem Anschluss.
-export async function usbVerbinden(nur = null) {
+export async function usbVerbinden(nur = null, port = null) {
+  if (port) return usbOeffnen(port, {});
   const alle = await usbPorts();
   if (!alle.length) return verbinden("serial", {}); // Anschlüsse nicht lesbar: Auswahlfenster
   const ports = alle.filter((p) => usbFrei(p) && usbPasst(p));
@@ -376,15 +420,18 @@ export async function usbVerbinden(nur = null) {
     for (const p of ports.sort((a, b) => da(b) - da(a))) {
       if (usbGeraet.has(p) && !da(p) && (nur.hw || nur.num)) continue; // dort steckt ein anderes Gerät
       try {
-        return await verbinden("serial", { port: p }, null, { nur });
+        return await usbOeffnen(p, { nur });
       } catch (e) {
         if (!e?.anderes && !e?.stumm) throw e;
       }
     }
     throw new Error(t("gUsbNichtDa").replace("{name}", nur.name || t("usb")));
   }
-  if (!ports.length) throw new Error(t("gUsbKeins"));
-  const erg = await Promise.allSettled(ports.map((port) => verbinden("serial", { port }, null, { aktiv: false })));
+  if (!ports.length) {
+    const fremd = alle.filter((p) => usbFrei(p) && chip(p)).map(chip); // Kennung nennen, falls ein Board einen unbekannten USB-Chip hat
+    throw new Error(t("gUsbKeins") + (fremd.length ? ` ${t("gUsbFremd")} ${fremd.join(", ")}` : ""));
+  }
+  const erg = await Promise.allSettled(ports.map((port) => usbOeffnen(port, { aktiv: false })));
   const fehler = erg.filter((x) => x.status === "rejected");
   if (fehler.length === erg.length) throw fehler[0].reason;
   if (fehler.length) throw new Error(t("gUsbTeil").replace("{n}", erg.length - fehler.length).replace("{m}", erg.length));
@@ -453,7 +500,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
         usbStumm.set(ziel.port, (usbStumm.get(ziel.port) || 0) + 1);
         throw new Error("antwortet nicht");
       }
-      if (!v.physisch) throw new Error(t("gNicht")); // beim Erkennen abgezogen
+      if (!v.physisch) throw Object.assign(new Error(t("gUsbWeg")), { weg: true }); // beim Erkennen abgezogen oder neu gestartet
       if (!v.num) throw Object.assign(new Error(t("gUsbStumm")), { stumm: true });
       usbStumm.delete(p.connection);
       usbGeraet.set(p.connection, { hw: v.hw, num: v.num, name: v.name, geraet: v.geraet });

@@ -110,7 +110,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 1. **Start** öffnen. Oben steht, was verbunden ist, darunter sucht das Programm von selbst über WLAN und Bluetooth.
 2. In der Liste **Geräte** das Gerät antippen: Der Kreis dreht sich, wird er teal, ist das Gerät verbunden. Der Umschalter **Alle · WLAN · Bluetooth · USB** filtert die Liste.
-3. Per Kabel (PC): Umschalter **USB** → **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte, egal an welchem Anschluss.
+3. Per Kabel (PC): Ein neu angestecktes Gerät steht nach etwa 2 Sekunden in der Liste, einfach antippen. Umschalter **USB** → **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte, egal an welchem Anschluss.
 4. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
 5. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
@@ -200,6 +200,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 - Doppelte Mesh-Nummer: Knopf „Neue Mesh-Nummer“ unter Gerät → Sicherheit, Sicherungen kopieren den Schlüssel nicht mehr auf ein anderes Gerät (Firmware ab M5 0.9.12, SX 0.8.10, GAT 0.9.14).
 - Geräteliste unter Start breiter, lange Gerätenamen sind immer ganz zu lesen.
+- USB: Neu angesteckte ThinkKira-Geräte (M5, SX, GAT) stehen sofort in der Geräteliste, auch unter „Alle“ und ohne Suche. Startet ein SX oder GAT beim Verbinden neu, wartet das Programm darauf und macht weiter.
 
 ## Für Entwickler
 
