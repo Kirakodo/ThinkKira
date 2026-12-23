@@ -16,6 +16,7 @@ const S = { GETRENNT: 2, VERBINDE: 3, VERBUNDEN: 5, KONFIGURIERT: 7 };
 
 const verbindungen = new Map(); // id -> Verbindung (verbunden oder gerade verbindend)
 const hoerer = new Set();
+export const beiErkennen = new Set(); // fn(verbindung), sobald eine Leitung steht und bevor das Gerät seine Einstellungen schickt (mqtt.js)
 let aktivId = localStorage.getItem(KEY_AKTIV) || null;
 let aktivKey = ""; // Gerät (siehe keyVon) zu aktivId; bleibt aktiv, solange es neu startet oder Firmware bekommt
 let usbZaehler = 0;
@@ -287,6 +288,7 @@ class Verbindung {
   // Rückgabe: true, wenn das Gerät vollständig geantwortet hat
   async erkennen() {
     let geantwortet = false;
+    for (const fn of beiErkennen) fn(this);
     const { MeshDevice } = await import("@meshtastic/core");
     const v = this.virtuell();
     const device = new MeshDevice(v);
@@ -819,10 +821,14 @@ function hostBauen(eigen, version, melde) {
     neuAnmelden: (id) => neuAnmelden(id ?? eigen()?.id),
     // Zeilen der Gruppe „App“ in den Einstellungen (Aufbau: einstellungen.js in den Firmware-Repos)
     appZeilen: () => appZeilenVon?.(eigen()) ?? [],
+    // Stand der MQTT-Verbindung über das Programm als Text, leer = läuft nicht hierüber (mqtt.js)
+    mqttStand: () => mqttStandVon?.(eigen()) ?? "",
     freigeben: async () => {}, // macht firmware.js je Gerät (reservieren)
   };
 }
-export function hostEinrichten(zeigeVerbinden, appZeilen) {
+let mqttStandVon = null;
+export function hostEinrichten(zeigeVerbinden, appZeilen, mqttStand) {
+  mqttStandVon = mqttStand;
   verbindenZeigenVon = zeigeVerbinden;
   appZeilenVon = appZeilen;
   aktivKey = keyVon(gemerkt().find((x) => x.id === aktivId)) || aktivId || "";

@@ -26,4 +26,9 @@ contextBridge.exposeInMainWorld("thinkkira", {
   bleGewaehlt: () => ipcRenderer.invoke("tk-ble-gewaehlt"),
   beiPcUpdate: (fn) => ipcRenderer.on("tk-pc-update-fortschritt", (_e, d) => fn(d)),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
+  // MQTT des GAT: Leitung zum eingetragenen Server
+  mqttAuf: (ziel) => ipcRenderer.invoke("tk-mqtt-auf", ziel),
+  mqttSenden: (id, daten) => ipcRenderer.invoke("tk-mqtt-senden", id, daten),
+  mqttZu: (id) => ipcRenderer.invoke("tk-mqtt-zu", id),
+  beiMqtt: (fn) => ipcRenderer.on("tk-mqtt", (_e, d) => fn(d)),
 });
