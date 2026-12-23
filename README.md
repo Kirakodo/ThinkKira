@@ -64,7 +64,7 @@ Das geht erst nach Schritt 1 und 2.
 
 - **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, jedes behält seine offene Seite. Während eines Firmware bekommt, arbeitest du an den anderen weiter. **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
 - **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt, das SX hat keinen Ton und blinkt nur), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
-- **Live-Standort für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, schickt das Programm seine Position an deine Webhook-Adresse (Karte → Orten → **Live-Standort**). M5 und SX senden selbst per WLAN. SOS meldet das GAT nicht an die Live-Seite. Beim Verbinden bekommt das GAT auch die Uhrzeit vom PC oder Handy.
+- **Live-Standort für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, schickt das Programm seine Position an deine Webhook-Adresse (Gerät → App → **Live-Standort** oder Karte → Orten → **Live-Standort**). M5 und SX senden selbst per WLAN. SOS meldet das GAT nicht an die Live-Seite. Beim Verbinden bekommt das GAT auch die Uhrzeit vom PC oder Handy.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
@@ -168,7 +168,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Update ohne Internet am Gerät: Programm lädt die Firmware und gibt sie im WLAN weiter (M5 ab 0.9.4, SX ab 0.8.2).
 - Selbst-Update: „Update verfügbar“ oben, ein Tipp installiert (Android: Paket-Installer, PC: still, startet neu).
 - Einmal verbinden: Gerät unter Start verbinden, Geräte werden gemerkt, Neu-Verbinden im Hintergrund, Anzeige oben rechts. Konfigurator, Designer, Karte und Update nutzen diese Verbindung (ab Firmware M5 0.9.5, SX 0.8.3, GAT 0.9.7).
-- **Live-Standort für das GAT:** Das Programm schickt die Position über die bestehende Verbindung (Bluetooth, USB) an deine Live-Seite.
+- **Live-Standort für das GAT:** Das Programm schickt die Position über die bestehende Verbindung (Bluetooth, USB) an deine Live-Seite. Die Einstellung steht auch unter **Gerät** → **App**, mit klarer Meldung beim Speichern.
 - Alle Texte des Programms auf Deutsch und Englisch (auch Bluetooth-Kopplung und GAT-Update).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 - Neue Seite **Ortung**: Gerät auf der Karte, Entfernung und Richtung vom Handy, Piepen + Blinken (Firmware-Befehl `find`, ab M5 0.9.6, SX 0.8.4, GAT 0.9.8), Hinführen, Teilen. Menü jetzt: Start, Ortung, Karte, Gerät, Designer, Firmware.

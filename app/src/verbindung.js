@@ -818,7 +818,7 @@ function hostBauen(eigen, version, melde) {
     aktivSetzen,
     neuAnmelden: (id) => neuAnmelden(id ?? eigen()?.id),
     // Zeilen der Gruppe „App“ in den Einstellungen (Aufbau: einstellungen.js in den Firmware-Repos)
-    appZeilen: () => appZeilenVon?.() ?? [],
+    appZeilen: () => appZeilenVon?.(eigen()) ?? [],
     freigeben: async () => {}, // macht firmware.js je Gerät (reservieren)
   };
 }

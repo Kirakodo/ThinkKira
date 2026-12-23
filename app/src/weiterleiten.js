@@ -10,6 +10,8 @@ const KEY = "tk-live-weiter";
 export const ZEITEN = [15, 30, 60, 120, 300, 600, 1800]; // wie im Konfigurator des M5
 export const kannWeiterleiten = (geraet) => geraet === "gat";
 export const adresseGueltig = (u) => /^https?:\/\/[^\s|]+$/.test(u) && URL.canParse(u);
+// „devsven.de/…“ ohne https:// ist beim Eintippen normal: ergänzen
+export const adresseErgaenzen = (u) => (u && !/^[a-z]+:\/\//i.test(u) && /^[^\s/]+\.[^\s/]+/.test(u) ? "https://" + u : u);
 
 const laden = () => {
   try {
@@ -40,7 +42,7 @@ export function speichern(key, { url, name, every, an: ein }) {
   else an.delete(key);
   const l = laeufer.get(key);
   if (l) l.faellig = 0;
-  melden(key, "");
+  melden(key, an.has(key) ? t("lWartet") : "");
   pruefen();
 }
 
@@ -86,7 +88,7 @@ async function antwort(key, l, text) {
   try {
     const code = await post(e.url, m);
     const zeit = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    melden(key, code >= 200 && code < 300 ? `${t("lGesendet")} ${zeit}` : `${t("lAbgelehnt")} (${code}) ${zeit}`);
+    melden(key, code >= 200 && code < 300 ? `${t("lGesendet")} ${zeit}` : code === 403 ? `${t("lFreigeben")} ${zeit}` : `${t("lAbgelehnt")} (${code}) ${zeit}`);
   } catch {
     melden(key, t("lNichtErreichbar"));
   } finally {

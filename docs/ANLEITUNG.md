@@ -64,9 +64,12 @@ Hat das Gerät keinen GPS-Fix, zeigt die Seite die letzte bekannte Position (gra
 
 ## Live-Standort
 
-1. Auf der Live-Seite **Adresse anlegen** tippen und die Adresse kopieren. Für alle Geräte dieselbe nehmen.
+1. Adresse für alle Geräte: `https://devsven.de/ThinkKira/Live`. Adressen mit `?k=…` gehen weiter.
 2. **M5, SX** (senden selbst per WLAN): **Gerät** → **GPS** (M5) oder **Standort** (SX) → **Live-Standort** → Adresse einfügen, einschalten, speichern.
-3. **GAT** (sendet über das Programm): GAT verbinden → **Karte** → **Orten** → GAT wählen → **Live-Standort** → Adresse einfügen, einschalten, **Speichern**.
+3. **GAT** (sendet über das Programm): GAT verbinden → **Gerät** → ganz unten bei **App** → **Live-Standort** (oder **Karte** → **Orten** → **Live-Standort**) → Adresse einfügen, einschalten, **Speichern**.
+4. Neues Gerät einmal erlauben: auf devsven.de anmelden → **Zugänge & Einstellungen** → **ThinkKira Live** → **Freigeben**. Ab der nächsten Meldung steht es auf der Karte.
+
+M5 und SX zeigen die anderen Geräte und deren SOS über WLAN nur mit einer Adresse mit `?k=…`, denn ohne sie kann niemand Positionen abrufen.
 
 Beim GAT muss das Programm offen und das Gerät verbunden bleiben. Nach einem Neustart des Programms ist das Senden aus, Adresse und Name bleiben.
 
