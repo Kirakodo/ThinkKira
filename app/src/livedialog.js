@@ -1,6 +1,6 @@
 // Fenster „Live-Standort“ für das GAT: Adresse, Name, Abstand. Geöffnet über Karte → Orten und über Gerät → Live-Standort.
 import { t } from "./sprache.js";
-import { ZEITEN, adresseGueltig, adresseErgaenzen, ohneSchluessel, einstellung, stand as liveStand, speichern as liveSpeichern, beiStand } from "./weiterleiten.js";
+import { ZEITEN, adresseGueltig, adresseErgaenzen, einstellung, stand as liveStand, speichern as liveSpeichern, beiStand } from "./weiterleiten.js";
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -33,7 +33,6 @@ export function liveDialog(tr, danach) {
     const u = (url.value = adresseErgaenzen(url.value.trim()));
     if (ein.checked && !u) return sagen(t("lFehlt"), "danger"), url.focus();
     if (u && !adresseGueltig(u)) return sagen(t("lUngueltig"), "danger"), url.focus();
-    if (u && ohneSchluessel(u)) return sagen(t("lOhneK"), "danger"), url.focus();
     liveSpeichern(tr.key, { an: ein.checked, url: u, name: name.value.trim(), every: Number(alleSek.value) });
     danach?.();
     sagen(t(ein.checked ? (tr.pos ? "lGespeichertAn" : "lGespeichertOhnePos") : "lGespeichertAus"), "success");

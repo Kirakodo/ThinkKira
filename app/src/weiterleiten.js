@@ -12,12 +12,6 @@ export const kannWeiterleiten = (geraet) => geraet === "gat";
 export const adresseGueltig = (u) => /^https?:\/\/[^\s|]+$/.test(u) && URL.canParse(u);
 // „devsven.de/…“ ohne https:// ist beim Eintippen normal: ergänzen
 export const adresseErgaenzen = (u) => (u && !/^[a-z]+:\/\//i.test(u) && /^[^\s/]+\.[^\s/]+/.test(u) ? "https://" + u : u);
-// Die Live-Seite nimmt nur Meldungen mit dem geheimen Teil ?k=… an, die Adresse aus der Browserzeile hat ihn nicht
-export const ohneSchluessel = (u) => {
-  if (!URL.canParse(u)) return false;
-  const x = new URL(u);
-  return /(^|\.)devsven\.de$/i.test(x.hostname) && /\/live\/?$/i.test(x.pathname) && !x.searchParams.get("k");
-};
 
 const laden = () => {
   try {
@@ -94,7 +88,7 @@ async function antwort(key, l, text) {
   try {
     const code = await post(e.url, m);
     const zeit = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    melden(key, code >= 200 && code < 300 ? `${t("lGesendet")} ${zeit}` : `${t("lAbgelehnt")} (${code}) ${zeit}`);
+    melden(key, code >= 200 && code < 300 ? `${t("lGesendet")} ${zeit}` : code === 403 ? `${t("lFreigeben")} ${zeit}` : `${t("lAbgelehnt")} (${code}) ${zeit}`);
   } catch {
     melden(key, t("lNichtErreichbar"));
   } finally {
