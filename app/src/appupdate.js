@@ -4,6 +4,7 @@
 import { t } from "./sprache.js";
 import { istAndroid, istPC } from "./plattform.js";
 import { holeBytes } from "./quelle.js";
+import { laufende } from "./firmware.js";
 
 const REL = "https://github.com/Kirakodo/ThinkKira/releases/download/";
 const plugin = () => window.Capacitor?.Plugins?.TkUpdate;
@@ -61,6 +62,7 @@ function zeigen(neu) {
   };
   const status = (s) => (text.innerHTML = s);
   los.onclick = async () => {
+    if (laufende().length) return alert(t("pWarten")); // Neustart würde das Aufspielen abbrechen
     los.disabled = true;
     try {
       if (istPC()) {

@@ -3,14 +3,14 @@ import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./style.css";
 import "./animation.css";
 import { GERAETE, geraet } from "./geraete.js";
-import { proxyEinrichten, neuesteVersion } from "./quelle.js";
+import { proxyEinrichten } from "./quelle.js";
 import { plattformName, kann, istPC } from "./plattform.js";
-import { waehlerEinrichten, usbWunsch } from "./waehler.js";
-import { zeigen, alleVerstecken } from "./werkzeuge.js";
+import { waehlerEinrichten } from "./waehler.js";
+import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbFreigeben, usbZurueck, usbVerbinden, altEintrag } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
-import { updateBereich } from "./update.js";
+import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
 import { appUpdateEinrichten, appUpdateSuchen, appUpdateMoeglich } from "./appupdate.js";
 import { animEinrichten, animStufe, animSetzen, einblenden, takt, seit } from "./animation.js";
@@ -24,7 +24,6 @@ const MENUE = [
   { art: "designer", icon: "fa-pen-ruler" },
   { art: "loader", icon: "fa-microchip", text: "firmware" },
 ];
-const versionen = {};
 let gewaehlt = geraet(localStorage.getItem("tk-geraet")) || GERAETE[0];
 let seite = "start";
 
@@ -121,17 +120,13 @@ let filter = localStorage.getItem("tk-verb-filter") || "alle";
 
 async function verbindeMit(art, ziel, geraetId, id = null) {
   verbFehler = "";
-  if (art === "serial" && kabelVerbunden() && !kabelBeschaeftigt()) {
-    kabelLoesen(); // Loader hält den Anschluss noch: freigeben
-    await new Promise((r) => setTimeout(r, 1200));
-  }
   laeuftId = id;
   funkZeigen();
   if (seite === "start") startSeite();
   try {
     await (art === "serial" && !ziel.fenster ? usbVerbinden(ziel.nur) : verbinden(art, ziel, geraetId));
     const g = geraet(status().geraet);
-    if (g && g !== gewaehlt) waehle(g);
+    if (g && g !== gewaehlt) typSetzen(g);
   } catch (e) {
     const m = String(e?.message || e);
     if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(m + e?.name)) verbFehler = /already open|Failed to open/i.test(m) ? t("gUsbBelegt") : m;
@@ -173,8 +168,8 @@ const kurzName = (id) => (geraet(id)?.name || "").replace(/^ThinkKira\s*/i, "");
 // Alle bekannten Geräte zusammen: verbunden, gemerkt, gefunden (WLAN/Bluetooth)
 function geraeteListe(st) {
   const m = new Map();
-  const dazu = (id, x) => m.set(id, { ...(m.get(id) || {}), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== "")) });
-  for (const e of gemerkt()) dazu(e.id, { id: e.id, art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId });
+  const dazu = (id, x) => m.set(id, { key: id, ...(m.get(id) || {}), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== "")) });
+  for (const e of gemerkt()) dazu(e.id, { id: e.id, key: keyVon(e), art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId });
   for (const d of suche.wlan) dazu("wlan:" + d.host, { id: "wlan:" + d.host, art: "wlan", name: d.kurzname || d.name, host: d.host, info: [d.host, d.version].filter(Boolean).join(" · "), geraet: GERAETE.find((g) => g.id === d.model)?.id, gefunden: true });
   for (const d of suche.ble) dazu("ble:" + d.id, { id: "ble:" + d.id, art: "ble", name: d.name, bleId: d.id, gefunden: true });
   for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
@@ -280,18 +275,19 @@ function verbindungPanel() {
   const alle = bekannt.filter((x) => filter === "alle" || x.art === filter);
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
-    const info = [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t("gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
+    const v = laufend(x.key);
+    const info = v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t("gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
     return el(
       "div",
       { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
       el(
         "button",
-        { type: "button", class: "tk-gz-haupt", disabled: lauf, "aria-pressed": String(!!x.verbunden), onclick: () => (x.verbunden ? aktivSetzen(x.id) : verbindeEintrag(x)) },
+        { type: "button", class: "tk-gz-haupt", disabled: lauf || !!v, "aria-pressed": String(!!x.verbunden), onclick: () => (x.verbunden ? aktivSetzen(x.id) : verbindeEintrag(x)) },
         icon(ART_ICON[x.art] || "fa-microchip"),
-        el("span", { class: "tk-v-text" }, el("b", {}, x.name || x.host || x.id, x.geraet ? el("span", { class: "tk-art" }, kurzName(x.geraet)) : null), el("small", {}, info)),
+        el("span", { class: "tk-v-text" }, el("b", {}, x.name || x.host || x.id, x.geraet ? el("span", { class: "tk-art" }, kurzName(x.geraet)) : null), el("small", v ? { "data-vorgang": x.key } : {}, info)),
         el("span", { class: `tk-kreis${x.verbunden ? " voll" : lauf ? " lauf" : ""}`, "aria-hidden": "true" }),
       ),
-      x.gemerkt && !x.verbunden ? el("button", { type: "button", class: "tk-gz-weg", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(x.id), startSeite()) }, icon("fa-trash-can")) : null,
+      x.gemerkt && !x.verbunden && !v ? el("button", { type: "button", class: "tk-gz-weg", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(x.id), startSeite()) }, icon("fa-trash-can")) : null,
     );
   };
   // USB: keine Suche, sondern Auswahl des Anschlusses (Gerät per Kabel am PC)
@@ -353,13 +349,13 @@ function kopfStatus() {
   const st = status();
   const b = $("#tk-kopfstatus");
   document.body.dataset.verbunden = st.verbunden ? "1" : "0";
-  const kabel = kabelVerbunden();
-  document.body.dataset.geraete = st.anzahl || st.liste.some((x) => x.verbunden) || kabel ? "1" : "0"; // beim Umschalten kein Flackern
+  // Werkzeugseiten: gibt es ein Gerät zum Zeigen? Sonst „Kein Gerät verbunden“
+  document.body.dataset.geraete = (WERKZEUGE.includes(seite) ? ziel().key : geraeteStand().length) ? "1" : "0";
   if (!b) return;
-  // Per Kabel (Firmware → Mit Kabel) verbunden und sonst nichts: das zeigen statt „Nicht verbunden“
-  if (kabel && !st.verbunden) {
-    b.className = "tk-kopfstatus gut";
-    b.replaceChildren(icon("fa-usb"), el("span", {}, t(kabelBeschaeftigt() ? "gKabelLaeuft" : "gKabel")));
+  const lauf = laufende();
+  if (lauf.length) {
+    b.className = "tk-kopfstatus gut tk-ks-lauf";
+    b.replaceChildren(icon("fa-download"), el("span", {}, lauf.length === 1 ? t("pUpdate1") : t("pUpdates").replace("{n}", lauf.length)));
     return;
   }
   b.className = `tk-kopfstatus${st.verbunden && [...verbSeit.keys()].some(istFrisch) ? " frisch" : ""}${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
@@ -371,33 +367,44 @@ function kopfStatus() {
   );
 }
 
-// Umschalter oben in den Werkzeugen: alle verbundenen Geräte, eines ist aktiv
+// Umschalter oben in den Werkzeugen: alle Geräte, eines wird gezeigt. Läuft auf einem ein Update: mit Fortschritt
 function umschalter() {
-  const st = status();
-  const verb = st.liste.filter((x) => x.verbunden);
-  if (verb.length < 2) return null;
+  const liste = geraeteStand();
+  if (liste.length < 2) return null;
+  const key = ziel().key;
   return el(
     "div",
-    { class: "tk-umschalter", role: "tablist", "aria-label": t("gAnzahl").replace("{n}", verb.length) },
-    verb.map((x) =>
-      el(
+    { class: "tk-umschalter", role: "tablist", "aria-label": t("gGeraete") },
+    liste.map((x) => {
+      const v = laufend(x.key);
+      const an = x.key === key;
+      return el(
         "button",
-        { type: "button", role: "tab", class: `tk-u-chip${x.aktiv ? " aktiv" : ""}`, "aria-selected": String(!!x.aktiv), onclick: () => !x.aktiv && aktivSetzen(x.id) },
+        { type: "button", role: "tab", class: `tk-u-chip${an ? " aktiv" : ""}${x.verbunden || v ? "" : " weg"}`, "data-key": x.key, "aria-selected": String(an), onclick: () => !an && aktivSetzen(x.key) },
         el("span", { class: "tk-punkt" }),
         el("span", {}, x.name || geraet(x.geraet)?.name || x.id),
-        el("small", {}, (geraet(x.geraet)?.name || "").replace(/^ThinkKira\s*/i, "")),
-      ),
-    ),
+        v ? el("em", {}, kurzStand(v)) : seite === "config" && ungespeichert(x.key) ? el("em", { class: "offen" }, t("pUngespeichert")) : el("small", {}, kurzName(x.geraet)),
+        v?.prozent != null ? el("i", { class: "tk-u-lauf", style: `width:${v.prozent}%` }) : null,
+      );
+    }),
   );
 }
 
 function werkzeugKopf() {
   const kopf = document.querySelector("#tk-werkzeugbereich .tk-wkopf");
   if (!kopf) return;
-  kopf.replaceChildren(...[seite === "ortung" ? null : el("span", { class: "tk-chip" }, gewaehlt.name), el("span", {}, t({ loader: "firmware", config: "einstellungen", ortung: "karte" }[seite] || seite))].filter(Boolean));
-  kopf.parentNode.querySelector(".tk-umschalter")?.remove();
-  const u = seite !== "ortung" ? umschalter() : null;
-  if (u) kopf.after(u);
+  kopf.replaceChildren(...[WERKZEUGE.includes(seite) ? el("span", { class: "tk-chip" }, gewaehlt.name) : null, el("span", {}, t({ loader: "firmware", config: "einstellungen", ortung: "karte" }[seite] || seite))].filter(Boolean));
+  const alt = kopf.parentNode.querySelector(".tk-umschalter");
+  const u = WERKZEUGE.includes(seite) ? umschalter() : null;
+  if (alt && u) {
+    if (alt.outerHTML === u.outerHTML) return; // unverändert: Tastatur-Fokus und Rollposition behalten
+    const x = alt.scrollLeft;
+    const fokus = alt.contains(document.activeElement) && document.activeElement.dataset.key;
+    alt.replaceWith(u);
+    u.scrollLeft = x;
+    if (fokus) u.querySelector(`[data-key="${CSS.escape(fokus)}"]`)?.focus({ preventScroll: true });
+  } else if (alt) alt.remove();
+  else if (u) kopf.after(u);
 }
 
 // Programm selbst aktualisieren (ohne Installer neu herunterzuladen): Leiste oben übernimmt Laden + Installieren
@@ -420,10 +427,13 @@ async function programmUpdateSuchen() {
   if (neu) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// Umschalten lädt das Programm neu und würde laufendes Aufspielen abbrechen
+const spracheWechseln = (l) => (laufende().length ? alert(t("pWarten")) : spracheSetzen(l));
+
 // Gruppe „App“ in den Einstellungen (Menü „Gerät“), geht auch ohne verbundenes Gerät
 const appZeilen = () =>
   [
-    { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheSetzen },
+    { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheWechseln },
     { id: "app:anim", titel: t("animationen"), ic: "fa-wand-magic-sparkles", an: animStufe(), optionen: [["voll", t("animVoll")], ["dezent", t("animDezent")], ["aus", t("animAus")]], setzen: animSetzen },
     appUpdateMoeglich() ? { id: "app:update", titel: t("auProgramm"), ic: "fa-circle-arrow-up", wert: t(auStand === "aktuell" ? "auAktuell" : "auNachsehen"), suche: ["Version"], aktion: programmUpdateSuchen } : null,
   ].filter(Boolean);
@@ -463,23 +473,63 @@ function startSeite() {
   if (!suche.einmal) setTimeout(() => suchen(false), 0);
 }
 
-function waehle(g) {
+function typSetzen(g) {
   gewaehlt = g;
   localStorage.setItem("tk-geraet", g.id);
+}
+// Gerätetyp unter Start gewählt: ist so eins verbunden, gleich dieses bearbeiten
+function waehle(g) {
+  typSetzen(g);
+  const da = geraeteStand().find((x) => x.geraet === g.id && x.aktiv) || geraeteStand().find((x) => x.geraet === g.id);
+  if (da && !da.aktiv) aktivSetzen(da.key);
   startSeite();
+}
+
+const WERKZEUGE = ["config", "designer", "karte"];
+// Welches Gerät zeigen die Werkzeugseiten? Das aktive, wenn es zum gewählten Typ passt (key "" = keins)
+function ziel() {
+  const a = geraeteStand().find((x) => x.aktiv);
+  return a && a.geraet === gewaehlt.id ? a : { key: "", name: gewaehlt.name };
+}
+
+let gezeigt = ""; // Seite, Gerät und Zustand, die gerade zu sehen sind
+function werkzeugZeigen() {
+  const bereich = $("#tk-werkzeugbereich");
+  const z = ziel();
+  const v = laufend(z.key);
+  const gesperrt = !!v || !!z.reserviert;
+  let sperre = bereich.querySelector(".tk-fw-sperre");
+  const jetzt = [seite, gewaehlt.id, z.key, gesperrt, !!v].join("|");
+  if (gezeigt === jetzt) return void (v && sperre?.lauf?.zeigen(v));
+  gezeigt = jetzt;
+  sperre?.remove();
+  bereich.querySelector(".tk-fehlt")?.remove();
+  if (gesperrt) {
+    alleVerstecken();
+    sperre = el("div", { class: "tk-panel tk-fw-sperre" }, el("b", {}, t(v ? "pSperre" : "pKabelText").replace("{name}", z.name)));
+    if (v) {
+      sperre.lauf = fortschritt(v);
+      sperre.append(sperre.lauf, el("div", {}, t(geraeteStand().length > 1 ? "pSperreText" : "pSperreText1")));
+    }
+    bereich.append(sperre);
+    return;
+  }
+  if (!zeigen(gewaehlt, seite, bereich, z.key)) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
 }
 
 function oeffne(art) {
   if (art !== seite) seiteSeit = Date.now();
+  if (seite === "loader" && art !== "loader") firmwareVerlassen(); // „Mit Kabel“ offen: USB-Gerät wieder ans Programm (läuft gerade etwas, erst danach)
   seite = art;
   if (art !== "start") queueMicrotask(() => einblenden([$("#tk-werkzeugbereich")], seiteSeit)); // erst, wenn die Seite steht
   document.body.dataset.seite = art;
-  kabelUebergeben(); // war „Mit Kabel“ offen: USB-Gerät wieder ans Programm (läuft gerade etwas, erst danach)
+  kopfStatus();
   menue();
   ortungVerstecken();
   document.querySelectorAll(".tk-ortung").forEach((o) => (o.hidden = true));
   const start = $("#tk-start"),
     bereich = $("#tk-werkzeugbereich");
+  gezeigt = "";
   if (art === "start") {
     alleVerstecken();
     bereich.hidden = true;
@@ -489,12 +539,11 @@ function oeffne(art) {
   }
   start.hidden = true;
   bereich.hidden = false;
-  bereich.querySelector(".tk-fehlt")?.remove();
-  bereich.querySelector(".tk-update")?.remove();
   const kopf = bereich.querySelector(".tk-wkopf") || bereich.appendChild(el("div", { class: "tk-wkopf" }));
   werkzeugKopf();
-  bereich.querySelector(".tk-leer")?.remove();
-  bereich.querySelector(".tk-k-seg")?.remove();
+  for (const s of [":scope > .tk-leer", ".tk-k-seg", ".tk-fw-sperre", ".tk-fehlt"]) bereich.querySelector(s)?.remove();
+  const fw = bereich.querySelector(".tk-fw");
+  if (fw) fw.hidden = art !== "loader";
   let anker = kopf;
   if (art === "ortung" || art === "karte") {
     localStorage.setItem("tk-karte-teil", art);
@@ -508,150 +557,23 @@ function oeffne(art) {
     const o = ortungSeite();
     if (o.parentNode !== bereich) bereich.append(o);
     o.hidden = false;
-    window.scrollTo(0, 0);
-    return;
+  } else if (art === "loader") {
+    alleVerstecken();
+    const s = firmwareSeite(leerSeite("loader", "klein")); // ohne Gerät: Hinweis, „Neues Gerät mit Kabel“ bleibt darunter
+    if (s.parentNode !== bereich) bereich.append(s);
+  } else {
+    anker.after(leerSeite(art)); // ohne Gerät: verbunden wird zentral (Start)
+    werkzeugZeigen();
   }
-  bereich.querySelector(".tk-nichtverb")?.remove();
-  bereich.querySelector(".tk-leer")?.remove();
-  if (art === "loader") {
-    const upd = updateBereich(gewaehlt, versionen[gewaehlt.id]);
-    kopf.after(upd);
-    upd.before(leerSeite("loader", "klein")); // ohne Gerät statt Update-Karte; „Mit Kabel“ bleibt darunter (neue Geräte)
-  }
-  // Werkzeuge mit Gerät: nur ein schmaler Hinweis, verbunden wird zentral (Start)
-  if (["config", "designer", "karte"].includes(art)) anker.after(leerSeite(art));
-  // Werkzeug-Kästen, die unter einer „Mit Kabel“-Zeile hängen, zurück in den Bereich (sonst gehen sie mit der Liste weg)
-  bereich.querySelectorAll(".tk-kabel .tk-werkzeug").forEach((b) => (delete b.dataset.kabel, b.querySelector(".tk-kabel-schritt")?.remove(), bereich.append(b)));
-  bereich.querySelector(".tk-kabel")?.remove();
-  bereich.classList.remove("tk-kabel-zu");
-  if (art === "loader") {
-    const pc = kann().usb;
-    bereich.classList.add("tk-kabel-zu"); // immer zu: offen gibt USB frei (Gerät bleibt sonst verbunden)
-    // Jede Zeile klappt nur ihren eigenen Bereich direkt darunter auf, mit den Aktionen dazu (CSS: data-kabel)
-    const aufklappen = (teil, zeileEl) => {
-      const box = bereich.querySelector(".tk-werkzeug:not([hidden])");
-      const offen = box?.dataset.kabel === teil;
-      bereich.querySelectorAll(".tk-zeile").forEach((z) => z.setAttribute("aria-expanded", "false"));
-      if (!box) return;
-      box.querySelector(".tk-kabel-schritt")?.remove();
-      if (offen) {
-        delete box.dataset.kabel;
-        bereich.classList.add("tk-kabel-zu");
-        bereich.append(box);
-        kabelUebergeben();
-        return;
-      }
-      // Aufspielen mit Kabel braucht den USB-Anschluss selbst: zentrale USB-Verbindung kurz freigeben,
-      // dann verbindet der Bereich von selbst mit dem Gerät (kein eigenes „USB“-Verbinden; zu = wieder zentral verbinden)
-      const frei = usbFreigeben();
-      kabelVerbinden(box, frei);
-      box.dataset.kabel = teil;
-      bereich.classList.remove("tk-kabel-zu");
-      zeileEl.setAttribute("aria-expanded", "true");
-      zeileEl.after(box);
-      box.prepend(
-        el(
-          "div",
-          { class: "tk-kabel-schritt" },
-          icon("fa-circle-info"),
-          el("span", {}, t({ neu: "kabelSchrittNeu", alt: "kabelSchrittAlt", sicher: "kabelSchrittSicher" }[teil])),
-          el("button", { type: "button", class: "btn btn-sm btn-outline-info tk-kabel-suchen", onclick: () => kabelVerbinden(box) }, icon("fa-rotate"), ` ${t("kabelSuchen")}`),
-        ),
-      );
-      quelleWaehlen(box, teil);
-      requestAnimationFrame(() => zeileEl.scrollIntoView({ behavior: "smooth", block: "start" }));
-    };
-    const zeile = (ic, titel, text, teil) =>
-      el(
-        "button",
-        {
-          type: "button",
-          class: "tk-zeile",
-          disabled: !pc,
-          "aria-expanded": "false",
-          onclick: (e) => aufklappen(teil, e.currentTarget),
-        },
-        icon(ic),
-        el("span", { class: "tk-z-text" }, el("b", {}, t(titel)), el("small", {}, t(text))),
-        pc ? icon("fa-chevron-right tk-z-pfeil") : el("span", { class: "badge text-bg-secondary" }, t("kabelNurPC")),
-      );
-    bereich.querySelector(".tk-update").after(
-      el(
-        "div",
-        { class: "tk-kabel" },
-        el("div", { class: "tk-label" }, t("kabelTitel").toUpperCase()),
-        el("div", { class: "tk-liste" }, zeile("fa-microchip", "kabelNeu", "kabelNeuText", "neu"), zeile("fa-clock-rotate-left", "kabelAlt", "kabelAltText", "alt"), zeile("fa-floppy-disk", "kabelSicher", "kabelSicherText", "sicher")),
-      ),
-    );
-    if (!pc) {
-      alleVerstecken();
-      window.scrollTo(0, 0);
-      return;
-    }
-  }
-  if (!zeigen(gewaehlt, art, bereich, { laden: t("laden"), fehler: t("fehler") })) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
   window.scrollTo(0, 0);
 }
 
-// „Mit Kabel“ verlassen: Loader trennt seine USB-Verbindung, damit das Programm das Gerät wieder übernehmen kann
-// (sonst hält der versteckte Loader den Anschluss offen und das Gerät bleibt getrennt)
-const loaderBar = () => document.querySelector(".tk-werkzeug .tk-loader .tk-devbar, .tk-werkzeug:has(.tk-loader) .tk-devbar");
-// Der Loader („Mit Kabel“) hält gerade den USB-Anschluss
-function kabelVerbunden() {
-  return !!loaderBar()?.querySelector(".badge.text-bg-success");
-}
-// Auslesen, Aufspielen, Backup oder Zurückspielen läuft gerade (Fortschrittsbalken aktiv)
-function kabelBeschaeftigt() {
-  return !!document.querySelector(".tk-loader .progress:not(.d-none) .progress-bar-animated");
-}
-// Loader trennt seine USB-Verbindung, damit das Programm das Gerät wieder übernehmen kann
-function kabelLoesen() {
-  loaderBar()?.querySelector(":scope > .d-flex:first-child button:has(> .fa-times)")?.click();
-}
-// „Mit Kabel“ verlassen: läuft nichts, USB sofort zurück ans Programm; sonst warten, bis der Vorgang fertig ist
-// (Seitenwechsel bricht nie ab, Sven 22.12.: „was gemacht wird soll weiterlaufen“)
-let kabelWarten = null;
-function kabelUebergeben() {
-  clearInterval(kabelWarten);
-  if (kabelBeschaeftigt()) {
-    kabelWarten = setInterval(() => {
-      kopfStatus();
-      if (document.querySelector(".tk-werkzeug[data-kabel]") || kabelBeschaeftigt()) return;
-      clearInterval(kabelWarten);
-      kabelLoesen();
-      usbZurueck();
-    }, 2000);
-    return;
-  }
-  kabelLoesen();
-  usbZurueck();
-}
-
-// Mit Kabel: Gerät vorwählen (das einzige angesteckte dieses Typs, sonst Auswahl mit Namen) und den Loader verbinden lassen.
-// Läuft noch im Tipp auf die Zeile (Browser verlangt einen Klick für USB).
-async function kabelVerbinden(box, frei) {
-  usbWunsch(gewaehlt.id); // genau ein Gerät dieses Typs am Kabel: gleich nehmen; mehrere: fragen, welches
-  window.thinkkira?.usbVorwahl?.({});
-  await frei;
-  if (box.querySelector(".tk-devbar .text-bg-success")) return;
-  for (let i = 0; i < 30; i++) {
-    const usb = box.querySelector(".tk-devbar button:has(> .fa-plug)");
-    if (usb) return void usb.click();
-    if (box.querySelector(".tk-devbar .text-bg-success")) return; // schon verbunden
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
-
-// „Neu aufspielen“ = neueste Version, „Ältere Version“ = erste ältere aus der Liste (Liste lädt evtl. noch)
-function quelleWaehlen(box, teil, versuch = 0) {
-  const s = box.querySelector('select[id$="-src"]');
-  if (!s || teil === "sicher") return;
-  const opt = teil === "neu" ? s.options[0] : s.querySelector("optgroup option");
-  if (!opt) return void (versuch < 10 && setTimeout(() => box.dataset.kabel === teil && quelleWaehlen(box, teil, versuch + 1), 800));
-  if (s.value !== opt.value) {
-    s.value = opt.value;
-    s.dispatchEvent(new Event("change", { bubbles: true }));
-  }
+// Verbindung, Vorgang oder Eingabe hat sich geändert: nur auffrischen, was sich geändert hat
+function auffrischen() {
+  kopfStatus();
+  if (seite === "start") startSeite();
+  else werkzeugKopf();
+  if (WERKZEUGE.includes(seite)) werkzeugZeigen();
 }
 
 async function start() {
@@ -666,35 +588,39 @@ async function start() {
   $("#tk-version").textContent = `v${__TK_VERSION__}`;
   document.querySelectorAll("[data-lang]").forEach((b) => {
     b.classList.toggle("aktiv", b.dataset.lang === sprache());
-    b.addEventListener("click", () => b.dataset.lang !== sprache() && spracheSetzen(b.dataset.lang));
+    b.addEventListener("click", () => b.dataset.lang !== sprache() && spracheWechseln(b.dataset.lang));
   });
   if (istPC()) document.body.classList.add("tk-pc");
   hostEinrichten(verbindenZeigen, appZeilen);
-  $("#tk-kopfstatus").addEventListener("click", verbindenZeigen);
+  $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
+  let aktivWar = "";
   beiAenderung(() => {
     funkZeigen();
-    kopfStatus();
-    const st = status();
-    // Aktives Gerät ist ein anderer Typ (M5/SX/GAT): Werkzeug dieses Typs öffnen
-    const g = st.verbunden && geraet(st.geraet);
-    if (g && g !== gewaehlt) {
-      gewaehlt = g;
-      localStorage.setItem("tk-geraet", g.id);
-      return oeffne(seite);
-    }
-    if (seite === "start") startSeite();
-    else werkzeugKopf();
+    const stand = geraeteStand();
+    // Aktives Gerät ist ein anderer Typ (M5/SX/GAT): Werkzeuge dieses Typs öffnen
+    const a = stand.find((x) => x.aktiv);
+    if (a && a.key !== aktivWar && geraet(a.geraet)) typSetzen(geraet(a.geraet));
+    aktivWar = a?.key || "";
+    // Neu verbunden: Die Einstellungen lesen alles neu vom Gerät
+    for (const x of stand) if (!x.verbunden) setzeUngespeichert(x.key, false);
+    auffrischen();
   });
+  let laufWar = "";
+  beiVorgang(() => {
+    // Start: nur bei neuem oder beendetem Vorgang neu aufbauen, sonst nur die Zahl ändern
+    const jetzt = laufende().map((v) => v.key).join();
+    if (seite !== "start" || jetzt !== laufWar) {
+      laufWar = jetzt;
+      return auffrischen();
+    }
+    for (const v of laufende()) for (const s of document.querySelectorAll(`#tk-start [data-vorgang="${CSS.escape(v.key)}"]`)) s.textContent = `${t("pSperreKurz")} · ${kurzStand(v)}`;
+  });
+  beiUngespeichert(() => seite !== "start" && werkzeugKopf());
   kopfStatus();
-  setInterval(() => document.querySelector(".tk-loader") && kopfStatus(), 2000); // „Per Kabel verbunden“ aktuell halten
   menue();
   startSeite();
   appUpdateEinrichten();
-  for (const g of GERAETE)
-    neuesteVersion(g)
-      .then((v) => (versionen[g.id] = v))
-      .catch(() => (versionen[g.id] = t("offline")))
-      .finally(() => seite === "start" && startSeite());
+  versionenHolen(() => seite === "start" && startSeite());
 }
 
 start();

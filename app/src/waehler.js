@@ -1,38 +1,54 @@
 import { t } from "./sprache.js";
-import { usbListe } from "./verbindung.js";
+import { usbListe, usbPortsFuer, portNehmen, reservierung } from "./verbindung.js";
 import { geraet } from "./geraete.js";
 
-// USB-Auswahl mit Gerätenamen: Programm und Loader rufen navigator.serial.requestPort(), die Liste kommt von hier.
+// USB-Auswahl mit Gerätenamen, wenn das Programm navigator.serial.requestPort() ruft („Gerät manuell hinzufügen“).
 // Electron selbst kennt nur „USB Serial“ und kann zwei gleiche Geräte nicht unterscheiden.
-let wunsch = null; // { typ }: „Mit Kabel“ für diesen Gerätetyp, ohne Fenster, wenn genau ein passendes Gerät steckt
-export const usbWunsch = (typ) => (wunsch = typ ? { typ, bis: Date.now() + 15000 } : null);
+const passt = (x, filters) => !filters?.length || filters.some((f) => parseInt(x.chip.slice(0, 4), 16) === f.usbVendorId && (f.usbProductId == null || parseInt(x.chip.slice(5), 16) === f.usbProductId));
+let fenster = null; // Auswahlfenster des Browsers
 
 function usbEinrichten() {
   const serial = navigator.serial;
   if (!serial) return;
-  const fenster = serial.requestPort.bind(serial);
-  const anschluesse = serial.getPorts.bind(serial);
-  let gewaehlt = null;
+  fenster = serial.requestPort.bind(serial);
   serial.requestPort = async (opt = {}) => {
-    const w = wunsch && Date.now() < wunsch.bis ? wunsch : null;
-    wunsch = null;
-    const holen = async () =>
-      (await usbListe(!!w)).filter((x) => !opt.filters?.length || opt.filters.some((f) => parseInt(x.chip.slice(0, 4), 16) === f.usbVendorId && (f.usbProductId == null || parseInt(x.chip.slice(5), 16) === f.usbProductId)));
+    const holen = async () => (await usbListe(false)).filter((x) => passt(x, opt.filters));
     const liste = await holen();
     if (!liste.length) return fenster(opt);
-    const passend = w && liste.filter((x) => x.typ === w.typ);
-    const port = passend?.length === 1 ? passend[0].port : await usbDialog(liste, holen);
-    if (!port) throw new DOMException("No port selected by the user.", "NotFoundError");
-    return (gewaehlt = port);
+    const port = await usbDialog(liste, holen);
+    if (!port) throw keiner();
+    return port;
   };
-  // Der Loader nimmt nach einem Neustart den ersten Anschluss mit gleichem Chip. Bei zwei gleichen Geräten wäre das
-  // vielleicht das falsche: gewählten Anschluss zuerst, dann neu aufgetauchte, zuletzt die anderen erkannten Geräte.
-  serial.getPorts = async () => {
-    const ports = await anschluesse();
-    if (!gewaehlt || ports.length < 2) return ports;
-    const erkannt = new Set((await usbListe(false, ports)).filter((x) => x.name).map((x) => x.port));
-    const rang = (p) => (p === gewaehlt ? 0 : erkannt.has(p) ? 2 : 1);
-    return [...ports].sort((a, b) => rang(a) - rang(b));
+}
+const keiner = () => new DOMException("No port selected by the user.", "NotFoundError");
+
+// navigator.serial für das Werkzeug eines Geräts (werkzeuge.js): kennt nur den Anschluss dieses Geräts und solche, an
+// denen noch kein anderes erkannt ist. Fragt nur nach, wenn nicht klar ist, welcher Anschluss es ist.
+export function serialFuer(key, typ) {
+  const echt = navigator.serial;
+  if (!echt) return undefined;
+  return {
+    addEventListener: (...a) => echt.addEventListener(...a),
+    removeEventListener: (...a) => echt.removeEventListener(...a),
+    getPorts: () => usbPortsFuer(key),
+    async requestPort(opt = {}) {
+      const r = reservierung(key);
+      const eigene = await usbPortsFuer(key);
+      const liste = (await usbListe(false, eigene)).filter((x) => passt(x, opt.filters));
+      if (r?.port && liste.some((x) => x.port === r.port)) return r.port;
+      const passend = liste.filter((x) => x.typ === typ);
+      if (passend.length === 1) return portNehmen(key, passend[0].port);
+      if (!passend.length && r?.auto) {
+        r.fehlt = true;
+        throw keiner();
+      }
+      const holen = async () => (await usbListe(!opt.filters && !!passend.length, passend.length ? await usbPortsFuer(key) : undefined)).filter((x) => passt(x, opt.filters));
+      const alle = await holen();
+      const port = alle.length ? await usbDialog(alle, holen) : fenster ? await fenster(opt) : await echt.requestPort(opt);
+      if (port) return portNehmen(key, port);
+      if (r) r.fehlt = true;
+      throw keiner();
+    },
   };
 }
 

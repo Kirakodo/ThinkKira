@@ -193,13 +193,12 @@ body {
 .tk-fluss > span { flex: 1; height: 6px; border-radius: 3px; background: radial-gradient(circle, var(--tk-teal) 2.4px, transparent 3px) 0 0 / 22px 6px; opacity: 0.9; }
 :root:not([data-anim="aus"]) .tk-fluss > span { animation: tk-fluss 0.55s linear infinite; }
 @keyframes tk-fluss { to { background-position: 22px 0; } }
-.tk-u-status:not(.sendet) + .tk-fluss { display: none; }
 .tk-haken { width: 1.5rem; height: 1.5rem; vertical-align: -0.35rem; margin-right: 0.4rem; }
 .tk-haken path, .tk-haken circle { fill: none; stroke: var(--tk-teal); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; }
 :root:not([data-anim="aus"]) .tk-haken :is(path, circle) { animation: tk-zeichnen 0.5s ease-out both; }
 :root:not([data-anim="aus"]) .tk-haken path { animation-delay: 0.4s; }
 @keyframes tk-zeichnen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-:root:not([data-anim="aus"]) .tk-u-balken .progress-bar { transition: width 0.3s linear; }
+:root:not([data-anim="aus"]) :is(.tk-fw-balken i, .tk-u-lauf) { transition: width 0.3s linear; }
 
 /* Start: HUD-Ring baut sich auf (einmal je Programmstart, Tippen überspringt) */
 .tk-intro {

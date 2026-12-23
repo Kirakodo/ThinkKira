@@ -393,58 +393,7 @@ button,
   }
 }
 
-/* Update ohne Kabel */
-.tk-update {
-  margin-bottom: 1rem;
-}
-.tk-update p {
-  margin: 0;
-}
-.tk-update {
-  gap: 0.75rem;
-}
-.tk-u-kopf {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.tk-i {
-  border: 0;
-  background: none;
-  color: var(--tk-leise);
-  font-size: 1.1rem;
-  padding: 0.2rem 0.4rem;
-}
-.tk-i[aria-expanded="true"] {
-  color: var(--tk-teal);
-}
-.tk-u-info {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-}
-.tk-u-kachel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.7rem 0.9rem;
-  background: var(--tk-tief);
-  border: 1px solid var(--tk-rand);
-}
-.tk-u-kachel span {
-  font-size: 0.8rem;
-  color: var(--tk-leise);
-}
-.tk-u-kachel b {
-  font-family: ui-monospace, monospace;
-  font-size: 1.35rem;
-}
-.tk-u-kachel.neu {
-  border-color: var(--tk-teal);
-}
-.tk-u-kachel.neu b {
-  color: var(--tk-teal);
-}
+/* Status eines Vorgangs */
 .tk-u-status {
   padding: 0.55rem 0.8rem;
   border-left: 3px solid var(--tk-rand);
@@ -461,11 +410,6 @@ button,
 }
 .tk-u-status.schlecht {
   border-color: #f87171;
-}
-.tk-u-haupt {
-  flex: 1 1 100%;
-  padding: 0.65rem 1rem;
-  font-weight: 600;
 }
 
 /* Firmware: „Mit Kabel“ als Liste, das Werkzeug klappt darunter auf */
@@ -520,9 +464,6 @@ button,
 .tk-zeile .badge {
   white-space: nowrap;
 }
-body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
-  display: none;
-}
 .tk-u-status:empty {
   display: none;
 }
@@ -537,21 +478,6 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
 }
 .tk-u-status.schlecht {
   color: #f87171;
-}
-.tk-u-knoepfe {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.tk-u-knoepfe .btn {
-  white-space: nowrap;
-}
-.tk-u-balken {
-  height: 0.5rem;
-  background: var(--tk-grund);
-}
-.tk-u-balken .progress-bar {
-  background: var(--tk-blau);
 }
 
 /* App-Update-Leiste */
@@ -779,9 +705,6 @@ body[data-seite="loader"] .tk-kabel-zu .tk-werkzeug {
   .tk-o-karte {
     height: max(320px, calc(100vh - var(--tk-menue-h) - 190px));
   }
-}
-.tk-u-knoepfe .btn:not(.tk-u-haupt) {
-  flex: 1 1 0;
 }
 /* Werkzeuge im App-Stil: Anleitung eingeklappt (Firmware-Repos, nur im Programm) */
 .tk-hilfe {
@@ -1973,10 +1896,7 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   font-size: 0.9rem;
 }
 
-/* Firmware ohne Gerät: „Kein Gerät verbunden“ statt Update-Karte, „Mit Kabel“ bleibt darunter */
-body[data-geraete="0"][data-seite="loader"] .tk-update {
-  display: none;
-}
+/* Firmware ohne Gerät: „Kein Gerät verbunden“, „Neues Gerät mit Kabel“ bleibt darunter */
 .tk-leer.klein {
   min-height: 0;
   padding: 2.2rem 1rem 1.6rem;
@@ -2001,4 +1921,179 @@ body[data-geraete="0"][data-seite="loader"] .tk-update {
 .tk-verbunden > .btn-outline-primary {
   order: 2;
   margin-left: auto;
+}
+
+/* Firmware: alle Geräte untereinander, jedes mit eigenem Vorgang (Sven 23.12.2026, Entwurf B) */
+.tk-fw {
+  display: grid;
+  gap: 0.8rem;
+}
+.tk-fw[hidden],
+.tk-fw [hidden] {
+  display: none !important;
+}
+.tk-fw-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.tk-fw-kopf:empty,
+.tk-fw-liste:empty,
+.tk-fw-unten:empty {
+  display: none;
+}
+.tk-fw .btn {
+  white-space: nowrap;
+}
+.tk-fw-liste {
+  display: grid;
+  gap: 0.65rem;
+}
+.tk-fw-g {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.25rem 0.9rem;
+  align-items: center;
+  padding: 0.9rem;
+  background: var(--tk-panel);
+  border: 1px solid var(--tk-rand);
+  border-radius: 12px;
+}
+.tk-fw-g.lauf {
+  border-color: var(--tk-blau);
+}
+.tk-fw-g.fertig {
+  border-color: var(--tk-teal);
+}
+.tk-fw-g.fehler {
+  border-color: #f87171;
+}
+.tk-fw-ic {
+  width: 1.8rem;
+  font-size: 1.2rem;
+  text-align: center;
+  color: var(--tk-blau);
+}
+.tk-fw-text b {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.tk-fw-text small {
+  display: block;
+  color: var(--tk-leise);
+}
+.tk-fw-text .neu {
+  color: var(--tk-teal);
+  font-weight: 600;
+}
+.tk-fw-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.tk-fw-unten,
+.tk-fw-g > .tk-fw-mehr {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 0.5rem;
+}
+.tk-fw-mehr {
+  display: grid;
+  gap: 0.6rem;
+}
+.tk-fw-mehr > * {
+  min-width: 0;
+  margin: 0;
+}
+.tk-fw-mehr .tk-liste:empty {
+  display: none;
+}
+.tk-fw-zeile {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.92rem;
+  color: var(--tk-leise);
+  font-variant-numeric: tabular-nums;
+}
+.tk-fw-zeile span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tk-fw-zeile b {
+  white-space: nowrap;
+  color: var(--tk-text);
+}
+.tk-fw-balken {
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--tk-tief);
+}
+.tk-fw-balken i {
+  display: block;
+  height: 100%;
+  background: var(--tk-blau);
+}
+.tk-fw-neu .tk-fw-mehr {
+  margin-top: 0.7rem;
+  padding: 0.9rem;
+  background: var(--tk-panel);
+  border: 1px solid var(--tk-rand);
+  border-radius: 12px;
+}
+.tk-fw-sperre {
+  display: block;
+  padding: 2.2rem 1rem;
+  text-align: center;
+}
+.tk-fw-sperre .tk-fw-lauf {
+  max-width: 420px;
+  margin: 1rem auto;
+}
+.tk-u-chip {
+  position: relative;
+  overflow: hidden;
+}
+.tk-u-chip em {
+  font-style: normal;
+  font-size: 0.8rem;
+  color: var(--tk-teal);
+  font-variant-numeric: tabular-nums;
+}
+.tk-u-chip em.offen {
+  color: #ffc107;
+}
+.tk-u-chip.weg .tk-punkt {
+  background: var(--tk-leise);
+}
+.tk-u-lauf {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--tk-teal);
+}
+.tk-werkzeug[inert] {
+  opacity: 0.55;
+}
+@media (max-width: 560px) {
+  .tk-fw-g {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .tk-fw-knoepfe {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+  .tk-fw-knoepfe:empty {
+    display: none;
+  }
+  .tk-fw-knoepfe .btn,
+  .tk-fw-kopf .btn {
+    flex: 1;
+  }
 }
