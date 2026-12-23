@@ -214,6 +214,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Aktualisieren mit Kabel behält Bluetooth-Kopplung und Design auf dem Gerät (M5, SX). „Neu aufspielen“, „Ältere Version“ und „Sicherung“ stehen je Gerät unter **Mehr**, ein leeres Gerät unter **Neues Gerät mit Kabel aufspielen**.
 - GAT: Das Programm erkennt den Gerätetyp jetzt richtig (USB und Bluetooth). Einstellungen, Designer, Karte und Firmware-Update erscheinen damit auch beim GAT.
 - Einstellungen, Designer und Karte zeigen immer das verbundene Gerät, auch wenn unter Start ein anderer Typ angetippt ist.
+- PC: Das Fenster „Bluetooth-Gerät wählen“ öffnet sich nur noch, wenn du unter **Gerät manuell hinzufügen** auf Bluetooth klickst, nicht mehr beim Suchen oder Neuverbinden.
+- WLAN: In der Suche gefundene M5 und SX lassen sich wieder verbinden (PC und Android), auch wenn der Router ihnen eine neue Adresse gegeben hat. Vorher kam „nicht erreichbar“ mit einer Adresse, die auf `:4403` endet.
 
 ## Für Entwickler
 

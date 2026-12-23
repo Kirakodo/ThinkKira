@@ -7,6 +7,10 @@ export const ERLAUBNIS_FEHLT = "Erlaubnis „Geräte in der Nähe“ fehlt (Eins
 export const wlanHost = () => localStorage.getItem(KEY) ?? "";
 export const sucheMoeglich = () => !!window.thinkkira?.sucheGeraete || (istAndroid() && !!window.Capacitor?.Plugins?.TkNetz);
 
+// Die Geräte melden in der Suche Port 4403 (Meshtastic-TCP). Das Programm spricht HTTP, das läuft immer auf Port 80:
+// mit „:4403“ schlug jedes Verbinden aus der Suche fehl (Sven 23.12.2026)
+export const ohneApiPort = (h) => String(h || "").replace(/:4403$/, "");
+
 export function wlanHostSetzen(host) {
   const h = String(host || "")
     .trim()
@@ -26,7 +30,7 @@ export async function geraeteSuchen(dauer = 4000) {
   }
   const gesehen = new Set();
   return liste
-    .map((g) => ({ ...g, host: g.port && Number(g.port) !== 80 && g.host ? `${g.host}:${g.port}` : g.host }))
+    .map((g) => ({ ...g, host: ohneApiPort(g.host) }))
     .filter((g) => g.host && !gesehen.has(g.host) && gesehen.add(g.host))
     .map((g) => ({ ...g, model: String(g.model || "").toLowerCase(), version: g.version ? "v" + String(g.version).replace(/^v/, "") : "" }));
 }

@@ -44,7 +44,7 @@ function fenster() {
         const id = bleVorwahl.id;
         bleVorwahl = null;
         clearTimeout(bleVorwahlZeit);
-        bleGewaehlt = id;
+        bleNehmen(id);
         return callback(id);
       }
       clearTimeout(bleVorwahlZeit);
@@ -54,8 +54,15 @@ function fenster() {
       }, Math.max(0, bleVorwahl.bis - Date.now()));
       return;
     }
+    // Auswahlfenster nur, wenn es jemand selbst geöffnet hat („Gerät manuell hinzufügen“). Meldet Chromium sich erst nach
+    // dem Ende einer Suche oder eines Neuverbindens, still abbrechen (Sven 23.12.2026: Fenster ging unter „WLAN“ auf)
+    if (Date.now() > bleFenster && offen?.art !== "bluetooth") {
+      if (Date.now() - bleGewaehltZeit > 3000) callback(""); // eben gewählt: nicht wieder abbrechen
+      return;
+    }
     waehle(win, "bluetooth", liste, (id) => {
-      bleGewaehlt = id;
+      bleFenster = 0;
+      bleNehmen(id);
       callback(id);
     });
   });
@@ -110,32 +117,46 @@ ipcMain.on("tk-kopplung-antwort", (_e, { ok, pin }) => {
 });
 
 let offen = null;
-let bleSuche = null; // { liste, callback } während einer Suche
+let bleSuche = null; // { liste, callback, ende } während einer Suche
+let bleFenster = 0; // bis dahin darf das Auswahlfenster aufgehen
 let bleVorwahl = null; // { id, bis }
 let bleVorwahlZeit = null;
 ipcMain.handle("tk-ble-suche", (_e, dauer) => {
-  bleSuche = { liste: [], callback: null };
-  return new Promise((ok) =>
-    setTimeout(() => {
-      const s = bleSuche;
-      bleSuche = null;
-      s?.callback?.("");
-      ok(s?.liste || []);
-    }, Math.min(Number(dauer) || 5000, 15000)),
-  );
+  bleSucheBeenden();
+  return new Promise((ok) => {
+    const s = (bleSuche = { liste: [], callback: null });
+    s.ende = () => {
+      clearTimeout(zeit);
+      if (bleSuche === s) bleSuche = null;
+      s.callback?.("");
+      ok(s.liste);
+    };
+    const zeit = setTimeout(s.ende, Math.min(Number(dauer) || 5000, 15000));
+  });
 });
+const bleSucheBeenden = () => bleSuche?.ende();
 const bleVorwaehlen = (id) => {
   clearTimeout(bleVorwahlZeit);
   bleVorwahl = id ? { id: String(id), bis: Date.now() + 12000 } : null;
 };
-ipcMain.on("tk-ble-vorwahl", (_e, id) => bleVorwaehlen(id));
+// Klick in der Oberfläche: Gerät aus der Liste (id) oder Auswahlfenster (ohne id). Eine laufende Suche endet dafür
+ipcMain.on("tk-ble-vorwahl", (_e, id) => {
+  bleSucheBeenden();
+  bleVorwaehlen(id);
+  bleFenster = id ? 0 : Date.now() + 15000;
+});
 // Bluetooth-Adresse des zuletzt gewählten Geräts (Chromium gibt der Oberfläche nur eine id, die bei jedem Start anders ist)
 let bleGewaehlt = "";
+let bleGewaehltZeit = 0;
+const bleNehmen = (id) => {
+  bleGewaehlt = id;
+  if (id) bleGewaehltZeit = Date.now();
+};
 ipcMain.handle("tk-ble-gewaehlt", () => bleGewaehlt);
 // Gemerktes Gerät im Hintergrund neu verbinden: requestDevice() verlangt einen Klick, userGesture ersetzt ihn.
 // Läuft gerade eine Suche, ist das Auswahlfenster offen oder wird schon verbunden: nicht dazwischenfunken.
 ipcMain.handle("tk-ble-geste", async (e, id) => {
-  if (!id || bleSuche || (bleVorwahl && Date.now() < bleVorwahl.bis) || offen?.art === "bluetooth") return false;
+  if (!id || bleSuche || (bleVorwahl && Date.now() < bleVorwahl.bis) || Date.now() < bleFenster || offen?.art === "bluetooth") return false;
   bleVorwaehlen(id);
   await e.sender.executeJavaScript("0", true);
   return true;

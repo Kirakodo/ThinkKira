@@ -8,7 +8,7 @@
 import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor deren Laden
 import { istAndroid } from "./plattform.js";
 import { t } from "./sprache.js";
-import { geraeteSuchen, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
+import { geraeteSuchen, ohneApiPort, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
 
 const KEY = "tk-gemerkt";
 const KEY_AKTIV = "tk-aktiv";
@@ -506,7 +506,7 @@ export function aktivSetzen(x) {
 // Andere verbundene Geräte bleiben verbunden. Das neue Gerät wird aktiv, wenn noch keins aktiv ist oder aktiv = true.
 export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true, hintergrund = false, nur = null } = {}) {
   if (art === "wlan") {
-    ziel = { host: ziel.host || wlanHost() };
+    ziel = { host: ohneApiPort(ziel.host || wlanHost()) };
     if (!ziel.host) throw new Error(t("uKeineAdresse"));
     if (!(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
     const id = "wlan:" + ziel.host;
