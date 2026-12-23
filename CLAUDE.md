@@ -23,6 +23,7 @@
 - Design C „Platine“ (Grafit, Elektro-Blau #3B82F6, Teal #2DD4BF), Menü unten wie WeatherNow, auf PC und Android gleich. Logo: `assets/logo.svg` (HUD-Ring).
 - Firmware kommt immer aus den GitHub-Releases der Firmware-Repos (`releases/latest`), nie aus diesem Repo.
 - Fortschritt und offene Punkte: `docs/PHASENPLAN.md` nach jeder Phase aktualisieren. Bedienung: `docs/ANLEITUNG.md`.
+- USB-Anschlüsse nur über `app/src/geraet/anschluss.js` öffnen/schließen (ein direktes `port.close()` lässt den Anschluss offen). Ablauf der USB-Updates: `%APPDATA%\ThinkKira\firmware.log`.
 - Bewegung: `app/src/animation.css` + `animation.js`, Stufen voll/dezent/aus. Die Seiten werden oft neu aufgebaut: Animationen mit `takt()`/`seit()` weiterlaufen lassen, nur `transform`/`opacity`.
 - Oberflächen-Texte Deutsch, einfache Wörter. Knöpfe nie umbrechen (`white-space: nowrap`), Leisten mit `flex-wrap`.
 

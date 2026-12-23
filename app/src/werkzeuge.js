@@ -8,6 +8,7 @@ import { firmwareAdresse, werkzeugText } from "./quelle.js";
 import { hostFuer } from "./verbindung.js";
 import { serialFuer } from "./waehler.js";
 import { t } from "./sprache.js";
+import { protokoll } from "./protokoll.js";
 
 const offen = new Map(); // "<gerät>|m5:config" -> Eintrag { g, art, key, box, fertig, bereit, fehler, veraltet }
 const instanzen = (window.__tkInstanz = {});
@@ -43,11 +44,42 @@ function instanz(e) {
     qs: (s) => qsa(s)[0] ?? null,
     qsa,
     teile: flashTeile,
+    // M5: 460800 statt 921600, sein USB-Chip (CH340) verliert bei vollem Tempo offenbar Daten. SX hängt direkt am USB
+    tempo: () => e.tempo || (e.g.id === "m5" ? 460800 : 921600),
+    verbinden: (lader) => laderVerbinden(e, lader),
+    pruefen: (lader) => geraetPruefen(e, lader),
     ablage(x) {
       if (x.classList?.contains("tk-toast")) (e.meldung = x), (x.hidden = !!e.leise);
       document.body.append(x);
     },
   };
+}
+
+// Loader-Werkzeug mit dem Gerät verbinden. Beim automatischen Aufspielen nicht aus dem Flash lesen: Dabei kam am M5
+// (CH340, 921600 Baud) nichts mehr an, und esptool wartet 100 s (Svens M5, 24.12.2026). Es wären nur Infos zur Anzeige.
+function laderVerbinden(e, lader) {
+  lader.FLASH_READ_TIMEOUT = 8000;
+  const zeile = (x) => /baud|stub|chip is|unable|warning|reset|error/i.test(x) && protokoll("esptool:", x);
+  lader.terminal = { clean() {}, write() {}, writeLine: zeile };
+  if (e.auto) lader.readFlash = async (_adresse, laenge) => new Uint8Array(laenge).fill(255);
+  return lader.main();
+}
+
+// Letzte Prüfung direkt vor dem Löschen oder Schreiben: Ist das wirklich das Gerät aus der Liste? Verglichen wird die
+// Chip-Nummer (ESP32-S3: eFuse BLOCK2, 16 Bytes), die auch die Firmware als device_id meldet. Reihenfolge der Bytes egal.
+const EFUSE_ID = 0x6000705c;
+async function geraetPruefen(e, lader) {
+  if (!/^[0-9a-f]{32}$/.test(e.key)) return lader; // neues Gerät oder Chip-Nummer unbekannt
+  const ist = [];
+  for (let i = 0; i < 4; i++) {
+    const w = await lader.readReg(EFUSE_ID + 4 * i);
+    for (let k = 0; k < 4; k++) ist.push(((w >>> (8 * k)) & 255).toString(16).padStart(2, "0"));
+  }
+  if (ist.every((x) => x === ist[0])) return lader; // nicht gebrannt
+  if (ist.sort().join() === e.key.match(/../g).sort().join()) return lader;
+  e.falsch = true;
+  protokoll("Falsches Gerät am Anschluss, nichts geschrieben:", e.key.slice(0, 8));
+  throw Object.assign(new Error(t("pFalsch")), { de: true });
 }
 
 // Das komplette Abbild füllt auch den Bereich der gemerkten Werte (NVS: Bluetooth-Kopplung, SX-Design) mit 0xFF.
@@ -71,6 +103,9 @@ export function umlenken(js, id) {
       .replace(/\bdocument\.querySelectorAll\(/g, `${i}.qsa(`)
       .replace(/(\bwindow\.)?\blocalStorage\.(getItem|setItem|removeItem)\(/g, `${i}.speicher.$2(`)
       .replace(/\bdocument\.body\.append\(/g, `${i}.ablage(`)
+      .replace(/\bawait\s+(?!this\b)([\w$]+)\.(eraseFlash\(\)|writeFlash\(\{)/g, `await (await ${i}.pruefen($1)).$2`)
+      .replace(/\bawait\s+(?!this\b)([\w$]+)\.main\(\)/g, `await ${i}.verbinden($1)`)
+      .replace(/\bbaudrate:\s*(?:921600|921_600|921600\.0|9216e2)\b/g, `baudrate:${i}.tempo()`)
       .replace(/fileArray:\s*\[\s*\{\s*data(?::\s*([\w$]+))?,\s*address(?::\s*([\w$]+))?\s*\}\s*\]/g, (_, d, a) => `fileArray:${i}.teile(${d || "data"},${a || "address"})`)
   );
 }
@@ -104,6 +139,7 @@ async function laden(e) {
   if (art === "loader" && !js.includes("tk-devbar")) js = js.replace('"card card-body mb-3"', '"tk-devbar card card-body mb-3"'); // SX: Geräte-Leiste ohne eigene Klasse
   const id = String(++nr);
   instanzen[id] = instanz(e);
+  e.serial = instanzen[id].serial;
   const url = URL.createObjectURL(new Blob([umlenken(js, id)], { type: "text/javascript" }));
   try {
     await import(/* @vite-ignore */ url);
@@ -188,6 +224,14 @@ export function leise(e, an) {
   if (!e.meldung) return;
   if (!an) e.meldung.replaceChildren();
   e.meldung.hidden = an;
+}
+
+// Hängendes Werkzeug aufgeben: Es verliert seinen Anschluss, das Gerät startet neu. Beim nächsten Mal wird es frisch geladen.
+export async function verwerfen(e) {
+  for (const [k, x] of offen) if (x === e) offen.delete(k);
+  e.box.remove();
+  e.meldung?.remove();
+  await e.serial?.aufraeumen({ aufgeben: true, wecken: true });
 }
 
 export const loaderListe = () => [...offen.values()].filter((e) => e.art === "loader");
