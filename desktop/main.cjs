@@ -26,13 +26,6 @@ function fenster() {
   // USB: Liste an die Oberfläche, Antwort kommt über "tk-wahl"
   ses.on("select-serial-port", (event, ports, _wc, callback) => {
     event.preventDefault();
-    // Aufspielen mit Kabel: Programm hat das Gerät vorgewählt (gemerktes USB-Gerät oder nur ein Anschluss da) → ohne Auswahlfenster
-    if (usbVorwahl && Date.now() < usbVorwahl.bis) {
-      const v = usbVorwahl;
-      const passt = ports.find((p) => v.vendorId && Number.parseInt(p.vendorId, 16) === v.vendorId && Number.parseInt(p.productId, 16) === v.productId) || (ports.filter((p) => p.vendorId).length === 1 ? ports.find((p) => p.vendorId) : null); // sonst nur, wenn genau ein USB-Gerät steckt
-      usbVorwahl = null;
-      return callback(passt ? passt.portId : ""); // nichts angesteckt: kein Auswahlfenster, Bereich zeigt „Nochmal suchen“
-    }
     waehle(win, "usb", ports.map((p) => ({ id: p.portId, name: [p.portName, p.displayName].filter(Boolean).join(" · ") })), callback);
   });
   // Bluetooth: Chromium meldet die Liste mehrfach, die Oberfläche zeigt immer die neueste
@@ -147,8 +140,6 @@ ipcMain.handle("tk-ble-geste", async (e, id) => {
   await e.sender.executeJavaScript("0", true);
   return true;
 });
-let usbVorwahl = null; // { vendorId, productId, bis }
-ipcMain.on("tk-usb-vorwahl", (_e, v) => (usbVorwahl = v ? { vendorId: v.vendorId || 0, productId: v.productId || 0, bis: Date.now() + 15000 } : null));
 
 function waehle(win, art, liste, callback) {
   if (offen && offen.art === art) offen.callback = callback;

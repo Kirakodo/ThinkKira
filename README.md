@@ -11,7 +11,7 @@
   <a href="https://devsven.de/Key/ThinkKira"><img src="https://img.shields.io/badge/devsven.de-KeyLink-0E1116?style=for-the-badge&logo=googlechrome&logoColor=white" alt="KeyLink auf devsven.de"></a>
 </p>
 
-> **Stand: 0.1.x (22.12.2026).** Alle 8 Phasen sind fertig: einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB), mehrere Geräte gleichzeitig, Ortung, Einstellungen als Liste mit Suche und Update ohne Kabel (auch ohne Internet am Gerät). Deine genaue Version steht im Programm oben neben dem Namen. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
+> **Stand: 0.1.x (23.12.2026).** Alle 8 Phasen sind fertig: einmal verbinden mit gemerkten Geräten (WLAN, Bluetooth, USB), mehrere Geräte gleichzeitig, Ortung, Einstellungen als Liste mit Suche und Update ohne Kabel (auch ohne Internet am Gerät). Deine genaue Version steht im Programm oben neben dem Namen. Plan: [docs/PHASENPLAN.md](docs/PHASENPLAN.md).
 
 ## 📲 Testversion holen (Google Play)
 
@@ -62,9 +62,9 @@ Das geht erst nach Schritt 1 und 2.
 
 <p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
 
-- **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
+- **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, jedes behält seine offene Seite. Während eines Firmware bekommt, arbeitest du an den anderen weiter. **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
 - **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt, das SX hat keinen Ton und blinkt nur), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
-- **Firmware:** neueste Version aus dem GitHub-Release des Geräts aufspielen oder updaten. „Gerät komplett löschen“ nur auf Wunsch.
+- **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
@@ -114,11 +114,11 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 4. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
 5. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
-<p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät, darunter Mit Kabel" width="26%"></p>
+<p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät" width="26%"></p>
 
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
-<p align="center"><img src="docs/bilder/pc-mehrere-geraete.png" alt="Mehrere Geräte gleichzeitig verbunden" width="62%"> <img src="docs/bilder/handy-umschalter.png" alt="Umschalter oben im Werkzeug" width="26%"></p>
+<p align="center"><img src="docs/bilder/pc-mehrere-geraete.png" alt="Mehrere Geräte gleichzeitig verbunden" width="62%"> <img src="docs/bilder/handy-umschalter.png" alt="Umschalter oben im Werkzeug, ein Gerät bekommt gerade Firmware" width="26%"></p>
 
 <p align="center"><img src="docs/bilder/handy-fuer-alle.png" alt="Für alle übernehmen" width="30%"> <img src="docs/bilder/handy-ortung-alle.png" alt="Ortung mit allen Geräten" width="30%"></p>
 
@@ -126,9 +126,11 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 **Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
-**Update ohne Kabel:** Seite Firmware → „Update ohne Kabel“ → **Nach Update suchen** → **Jetzt updaten**. Hat das Gerät (M5, SX) kein Internet: **Ohne Internet** (das Programm gibt die Firmware im WLAN weiter). GAT: in der Android-App per Bluetooth, am PC mit Kabel.
+**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf und zeigt Prozent. GAT: am PC mit Kabel, in der Android-App per Bluetooth. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
 
-<p align="center"><img src="docs/bilder/pc-firmware.png" alt="Update ohne Kabel" width="80%"></p>
+Unter **Mehr**: **Ohne Internet** (M5, SX: das Programm gibt die Firmware im WLAN weiter) und am PC **Neu aufspielen**, **Ältere Version**, **Sicherung**. Einige Schritte gehen nur nacheinander, dann steht dort **wartet**: mehrere GAT oder mehrere SX am Kabel, GAT per Bluetooth, Ohne Internet.
+
+<p align="center"><img src="docs/bilder/pc-firmware.png" alt="Firmware: zwei Geräte bekommen gleichzeitig ein Update" width="80%"></p>
 
 **Einstellungen:** Menü → **Gerät**. Oben suchen (auch nach einzelnen Feldern, z. B. „Hops“), darunter Karten mit Gruppen: Einstellungen, Mesh und Alltag, Direkt schalten, Sichern und Wiederherstellen, Fortgeschritten, App. Antippen öffnet den Bereich, der Pfeil oben links führt zurück. Am PC steht die Liste links und der Bereich rechts. Ohne Gerät ist die Liste grau, nur die Gruppe **App** (Sprache, Programm-Update) geht. Neuer Aufbau ab Firmware M5 0.9.8, SX 0.8.6, GAT 0.9.10; ältere Firmware zeigt noch die Kacheln.
 
@@ -138,7 +140,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-suche-radar.png" alt="Radar während der Gerätesuche" width="26%"></p>
 
-**App-Stil:** Firmware mit Versions-Kacheln und einem Hauptknopf, „Mit Kabel“ als Liste. Designer mit fester Vorschau und Bereichen als Chips. Karte groß mit Suche darüber.
+**App-Stil:** Firmware als Liste aller Geräte. Designer mit fester Vorschau und Bereichen als Chips. Karte groß mit Suche darüber.
 
 <p align="center"><img src="docs/bilder/handy-firmware-app.png" alt="Firmware im App-Stil" width="30%"> <img src="docs/bilder/handy-designer-app.png" alt="Designer mit fester Vorschau" width="30%"></p>
 
@@ -201,6 +203,9 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Doppelte Mesh-Nummer: Knopf „Neue Mesh-Nummer“ unter Gerät → Sicherheit, Sicherungen kopieren den Schlüssel nicht mehr auf ein anderes Gerät (Firmware ab M5 0.9.12, SX 0.8.10, GAT 0.9.14).
 - Geräteliste unter Start breiter, lange Gerätenamen sind immer ganz zu lesen.
 - USB: Neu angesteckte ThinkKira-Geräte (M5, SX, GAT) stehen sofort in der Geräteliste, auch unter „Alle“ und ohne Suche. Startet ein SX oder GAT beim Verbinden neu, wartet das Programm darauf und macht weiter.
+- **Alle Geräte gleichzeitig:** Die Seite Firmware zeigt alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Aufspielen läuft auf mehreren Geräten gleichzeitig, auch auf zwei gleichen. Die anderen Geräte bleiben dabei verbunden und bedienbar, oben steht, wie viele Updates laufen.
+- Einstellungen, Designer und Karte bleiben je Gerät offen: Umschalten verliert keine Eingabe mehr. Am Umschalter steht, wo etwas **nicht gespeichert** ist und wie weit ein Update ist.
+- Aktualisieren mit Kabel behält Bluetooth-Kopplung und Design auf dem Gerät (M5, SX). „Neu aufspielen“, „Ältere Version“ und „Sicherung“ stehen je Gerät unter **Mehr**, ein leeres Gerät unter **Neues Gerät mit Kabel aufspielen**.
 
 ## Für Entwickler
 
@@ -208,6 +213,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 |---|---|
 | `app/` | gemeinsame Oberfläche (Vite, JavaScript). Geräte und Werkzeuge: `app/src/geraete.js` |
 | `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
+| `app/src/firmware.js` | Seite Firmware: ein Vorgang je Gerät (Kabel, ohne Kabel, Bluetooth) |
+| `app/src/werkzeuge.js` | baut die Werkzeuge ein, eine Ausgabe je Gerät |
 | `desktop/` | PC-Programm (Electron), Installer in `desktop/installer/` |
 | `android/` | Android-App (Capacitor) |
 | `assets/` | Logo und Symbole |

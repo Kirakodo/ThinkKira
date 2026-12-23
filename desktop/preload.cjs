@@ -20,7 +20,6 @@ contextBridge.exposeInMainWorld("thinkkira", {
   bleVorwahl: (id) => ipcRenderer.send("tk-ble-vorwahl", id),
   bleGeste: (id) => ipcRenderer.invoke("tk-ble-geste", id),
   bleGewaehlt: () => ipcRenderer.invoke("tk-ble-gewaehlt"),
-  usbVorwahl: (v) => ipcRenderer.send("tk-usb-vorwahl", v),
   beiPcUpdate: (fn) => ipcRenderer.on("tk-pc-update-fortschritt", (_e, d) => fn(d)),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
 });

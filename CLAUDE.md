@@ -19,7 +19,7 @@
 - `app/`: gemeinsame Oberfläche (Vite, reines JavaScript). Gerät hinzufügen = Eintrag in `app/src/geraete.js`.
 - `desktop/`: PC-Programm (Electron). Oberfläche bekommt keinen Node-Zugriff; alles läuft über `desktop/preload.cjs`. Downloads nur von GitHub-Adressen (Liste in `desktop/main.cjs`).
 - `android/`: Android-App (Capacitor). Nach Änderungen in `app/` reicht `npm run android:sync`. Capacitor-CLI braucht Node 24.
-- Werkzeuge (Loader, Konfigurator, Designer, Karte) kommen zur Laufzeit als Release-Assets aus den Firmware-Repos (`web/config`), eingebaut wie auf devsven.de (`app/src/werkzeuge.js`); `app/src/quelle.js` ersetzt `firmware.php`. Übernehmen, nicht neu schreiben. Änderungen am Werkzeug zuerst im Firmware-Repo.
+- Werkzeuge (Loader, Konfigurator, Designer, Karte) kommen zur Laufzeit als Release-Assets aus den Firmware-Repos (`web/config`), eingebaut wie auf devsven.de (`app/src/werkzeuge.js`); `app/src/quelle.js` ersetzt `firmware.php`. Übernehmen, nicht neu schreiben. Änderungen am Werkzeug zuerst im Firmware-Repo. Jedes Gerät hat seine eigene Ausgabe der Werkzeuge (`umlenken()` in `werkzeuge.js`).
 - Design C „Platine“ (Grafit, Elektro-Blau #3B82F6, Teal #2DD4BF), Menü unten wie WeatherNow, auf PC und Android gleich. Logo: `assets/logo.svg` (HUD-Ring).
 - Firmware kommt immer aus den GitHub-Releases der Firmware-Repos (`releases/latest`), nie aus diesem Repo.
 - Fortschritt und offene Punkte: `docs/PHASENPLAN.md` nach jeder Phase aktualisieren. Bedienung: `docs/ANLEITUNG.md`.

@@ -27,8 +27,9 @@ Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0
 1. Unter **Start → Gerät verbinden** einfach weitere Geräte verbinden. Alle bleiben verbunden, oben rechts steht die Anzahl.
 2. Welches Gerät du bearbeitest: unter Start **Bearbeiten** tippen, oder oben im Werkzeug auf den Chip des Geräts. Ist es ein anderer Typ (M5/SX/GAT), öffnet sich das passende Werkzeug.
 3. **Für alle übernehmen** (neben **Speichern** im Konfigurator, im Designer neben „Aufs Gerät übertragen“): Geräte ankreuzen → **An N Geräte senden**. Jedes Gerät bekommt einen Haken oder „Fehler“.
-4. Die Geräte bleiben verbunden, bis du sie trennst, auch beim Wechsel zwischen den Seiten. Nur wenn du auf der Seite Firmware „Mit Kabel“ öffnest, wird USB kurz freigegeben und danach von selbst wieder verbunden.
+4. Die Geräte bleiben verbunden, bis du sie trennst, auch beim Wechsel zwischen den Seiten. Jedes Gerät behält seine offene Seite: Umschalten verliert keine Eingabe, am Chip steht dann **nicht gespeichert**.
 5. WLAN und Sicherheit (Schlüssel) gehen nicht an andere Geräte. Ein Design geht nur an Geräte desselben Typs.
+6. Bekommt ein Gerät gerade Firmware, sind nur seine Seiten gesperrt. Die anderen kannst du weiter bearbeiten und auch dort Firmware aufspielen.
 
 Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Release).
 
@@ -61,11 +62,19 @@ Dann gelten sie im Funknetz als ein Gerät. Gib einem davon eine neue Nummer (Fi
 
 Hat das Gerät keinen GPS-Fix, zeigt die Seite die letzte bekannte Position (grau). Piepen braucht M5 0.9.6, SX 0.8.4 oder GAT 0.9.8.
 
-## Update ohne Kabel
+## Firmware
 
-- **M5 / SX:** Seite **Firmware** → oben „Update ohne Kabel“ (nutzt die Verbindung von Start) → **Nach Update suchen** → **Update installieren**. Das Gerät lädt die Firmware selbst und startet neu. Es muss in einem WLAN mit Internet sein.
-- **Ohne Internet am Gerät (M5/SX):** statt „Update installieren“ den Knopf **Ohne Internet** drücken. Das Programm lädt die Firmware und gibt sie dem Gerät im selben WLAN. Programm offen lassen. Am PC beim ersten Mal die Windows-Firewall-Frage mit „Zulassen“ beantworten.
-- **GAT:** in der Android-App Seite **Firmware** → **Per Bluetooth updaten** → Gerät wählen → beim ersten Mal PIN eingeben (steht am Gerät). Am PC per USB im Werkzeug darunter.
+1. Seite **Firmware** öffnen. Alle Geräte stehen untereinander, mit installierter und neuer Version.
+2. Beim Gerät **Aktualisieren** antippen, oder oben **Alle aktualisieren**. Mehrere Geräte laufen gleichzeitig.
+3. Warten, bis **Fertig** dasteht. Du kannst dabei die Seite wechseln und an den anderen Geräten weiterarbeiten. Programm nicht schließen, Kabel nicht abziehen.
+
+- **M5 / SX per WLAN oder Bluetooth:** Das Gerät lädt die Firmware selbst und startet neu. Es muss in einem WLAN mit Internet sein.
+- **Am USB-Kabel (PC):** Das Programm spielt auf und zeigt Prozent. Einstellungen, Bluetooth-Kopplung und Design bleiben erhalten.
+- **GAT:** am PC mit Kabel, in der Android-App per Bluetooth (beim ersten Mal PIN eingeben, steht am Gerät).
+- **Mehr → Ohne Internet (M5/SX):** Das Programm lädt die Firmware und gibt sie dem Gerät im selben WLAN. Programm offen lassen. Am PC beim ersten Mal die Windows-Firewall-Frage mit „Zulassen“ beantworten.
+- **Mehr → Mit Kabel (PC):** Neu aufspielen, Ältere Version, Sicherung (Backup erstellen und zurückspielen).
+- **Neues Gerät mit Kabel aufspielen (PC):** für ein Gerät, auf dem noch kein ThinkKira ist.
+- **wartet:** Mehrere GAT oder mehrere SX am Kabel, GAT per Bluetooth und „Ohne Internet“ gehen nur nacheinander. Das Programm macht von selbst weiter.
 
 ## Programm aktuell halten
 
@@ -77,7 +86,8 @@ Sprache: oben rechts **DE / EN**.
 
 | Funktion | PC | Android |
 |---|---|---|
-| Firmware installieren / updaten | ja | nein (Update per WLAN am Gerät) |
+| Firmware aktualisieren | ja (Kabel, WLAN, Bluetooth) | ja (WLAN, Bluetooth) |
+| Neu aufspielen, Sicherung | ja (Kabel) | nein |
 | Konfigurator, Designer | ja | ja |
 | Karten, Wegpunkte, Routen | ja | ja |
 
@@ -90,7 +100,7 @@ Sprache: oben rechts **DE / EN**.
 
 - Verbindungen bleiben bestehen, wenn du die Seite wechselst, das Fenster minimierst oder am Handy in eine andere App gehst.
 - Android zeigt dafür eine Benachrichtigung „ThinkKira: … ist verbunden“. Antippen öffnet die App. Beim ersten Mal fragt Android nach „Geräte in der Nähe“ (gilt für WLAN und Bluetooth).
-- Läuft unter Firmware → Mit Kabel gerade etwas (Auslesen, Aufspielen, Backup), läuft es auch beim Seitenwechsel weiter. Danach verbindet sich das Gerät von selbst wieder mit dem Programm.
+- Läuft unter Firmware gerade etwas (Aktualisieren, Auslesen, Backup), läuft es auch beim Seitenwechsel weiter. Danach verbindet sich das Gerät von selbst wieder mit dem Programm.
 
 ## Fehlersuche
 

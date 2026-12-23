@@ -1,7 +1,8 @@
 // Zentrale Geräte-Verbindungen des Programms (Sven 20.12.: einmal verbinden, Geräte merken, im Hintergrund neu verbinden;
 // später am 20.12.: alle Geräte gleichzeitig verbunden, oben umschalten, „Für alle übernehmen“).
-// Das Programm hält je Gerät EINE echte Verbindung (WLAN, Bluetooth oder USB). Eines davon ist „aktiv“: das bearbeiten
-// die Werkzeuge. Jedes Werkzeug bekommt über window.ThinkKiraHost.transport() einen eigenen „virtuellen“
+// Das Programm hält je Gerät EINE echte Verbindung (WLAN, Bluetooth oder USB). Eines davon ist „aktiv“: das zeigen
+// die Werkzeugseiten. Seit 23.12.2026 hat jedes Gerät seine eigenen Werkzeuge (werkzeuge.js) mit eigenem Host
+// (hostFuer): Beim Umschalten bleibt alles offen. Jedes Werkzeug bekommt über transport() einen eigenen „virtuellen“
 // Meshtastic-Transport (gleiche Form wie @meshtastic/transport-*: toDevice, fromDevice, disconnect). Pakete vom Gerät
 // gehen an alle virtuellen Transporte dieses Geräts, Pakete der Werkzeuge gehen über seine Verbindung raus.
 import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor deren Laden
@@ -16,7 +17,7 @@ const S = { GETRENNT: 2, VERBINDE: 3, VERBUNDEN: 5, KONFIGURIERT: 7 };
 const verbindungen = new Map(); // id -> Verbindung (verbunden oder gerade verbindend)
 const hoerer = new Set();
 let aktivId = localStorage.getItem(KEY_AKTIV) || null;
-let wechselt = false; // beim Umschalten kurz „nicht verbunden“ melden, damit die Werkzeuge neu verbinden
+let aktivKey = ""; // Gerät (siehe keyVon) zu aktivId; bleibt aktiv, solange es neu startet oder Firmware bekommt
 let usbZaehler = 0;
 let verbindetGerade = null; // laufender Verbindungsaufbau ohne bekannte id (Auswahlfenster)
 let letzterFehler = "";
@@ -54,6 +55,37 @@ export function vergessen(id) {
   melden();
 }
 
+// ---------- Geräte ----------
+// Kennung eines Geräts über alle Verbindungsarten: Chip-Nummer, sonst die Verbindungs-id
+export const keyVon = (x) => x?.hw || x?.id || "";
+const HALTEN = 60000; // so lange bleibt ein Gerät nach dem Abbruch sichtbar (Neustart nach Speichern oder Update)
+const bekannt = new Map(); // key -> letzter Zustand der Geräte dieser Sitzung (Reihenfolge = erste Verbindung)
+const reserviert = new Map(); // key -> { typ, port, auto, fehlt }: Firmware wird aufgespielt, Verbindung ruht
+const haelt = (key) => !!key && (reserviert.has(key) || Date.now() - (bekannt.get(key)?.weg || 0) < HALTEN);
+const verbVon = (key) => {
+  const l = [...verbindungen.values()].filter((v) => v.key === key && v.physisch);
+  return l.find((v) => v.bereit && v.id === aktivId) || l.find((v) => v.bereit) || l[0];
+};
+// Alle Geräte: verbunden, gerade im Neustart oder beim Aufspielen. Feste Reihenfolge.
+export function geraeteStand() {
+  const liste = [];
+  for (const [key, b] of bekannt) {
+    const v = verbVon(key);
+    if (v) liste.push({ ...zustandVon(v), key, aktiv: key === aktivKey, reserviert: reserviert.has(key) });
+    else if (haelt(key)) liste.push({ ...b, key, verbunden: false, verbindet: true, aktiv: key === aktivKey, reserviert: reserviert.has(key) });
+  }
+  return liste;
+}
+export const geraetStand = (key) => geraeteStand().find((x) => x.key === key);
+export const istReserviert = (key) => reserviert.has(key);
+// Nach dem Aufspielen: neue Version zeigen, auch bevor das Gerät wieder antwortet
+export function versionMerken(key, version) {
+  const v = verbVon(key);
+  if (v) v.version = version;
+  if (bekannt.has(key)) bekannt.get(key).version = version;
+  melden();
+}
+
 // ---------- Zustand ----------
 const zustandVon = (v) => ({
   id: v.id,
@@ -65,14 +97,15 @@ const zustandVon = (v) => ({
   version: v.version,
   ip: v.ip,
   aktiv: v.id === aktivId,
+  key: v.key,
 });
 export const alle = () => [...verbindungen.values()].filter((v) => v.physisch).map(zustandVon);
 // Status des aktiven Geräts (wie früher) + Anzahl und Liste aller Verbindungen
 export function status() {
   const a = verbindungen.get(aktivId);
   const liste = alle();
-  const s = a ? zustandVon(a) : { verbunden: false, verbindet: false, art: null, name: "", geraet: null, version: "" };
-  if (wechselt) s.verbunden = false;
+  const b = !a && haelt(aktivKey) ? bekannt.get(aktivKey) : null; // startet neu oder bekommt Firmware
+  const s = a ? zustandVon(a) : b ? { ...b, verbunden: false, verbindet: true } : { verbunden: false, verbindet: false, art: null, name: "", geraet: null, version: "" };
   s.verbindet = s.verbindet || !!verbindetGerade;
   s.anzahl = liste.filter((x) => x.verbunden).length;
   s.liste = liste;
@@ -111,6 +144,7 @@ function melden() {
 class Verbindung {
   constructor(art) {
     this.id = null;
+    this.key = ""; // Gerät (keyVon), sobald es erkannt ist
     this.art = art;
     this.physisch = null;
     this.leser = null;
@@ -128,9 +162,9 @@ class Verbindung {
   }
 
   // Virtueller Transport (für ein Werkzeug oder die Erkennung)
-  virtuell(werkzeug = true) {
+  virtuell() {
     // ReadableStream ruft start() sofort im Konstruktor auf: v deshalb vorher anlegen
-    const v = { ctrl: null, werkzeug };
+    const v = { ctrl: null };
     v.fromDevice = new ReadableStream({
       start: (c) => (v.ctrl = c),
       cancel: () => this.virtuelle.delete(v),
@@ -159,18 +193,6 @@ class Verbindung {
       } catch {
         this.virtuelle.delete(v);
       }
-    }
-  }
-
-  // Werkzeug-Transporte schließen (beim Umschalten auf ein anderes Gerät)
-  werkzeugeLoesen() {
-    for (const v of [...this.virtuelle]) {
-      if (!v.werkzeug) continue;
-      this.virtuelle.delete(v);
-      try {
-        v.ctrl.enqueue({ type: "status", data: { status: S.GETRENNT, reason: "wechsel" } });
-        v.ctrl.close();
-      } catch {}
     }
   }
 
@@ -236,7 +258,7 @@ class Verbindung {
     this.bereit = false;
     this.alleLoesen();
     if (verbindungen.get(this.id) === this) verbindungen.delete(this.id);
-    if (aktivId === this.id) naechstesAktiv(this.id);
+    wegMerken(this.key);
     melden();
     if (!this.wunschGetrennt) {
       versuche = 0; // meist nur ein Neustart nach dem Speichern: zuerst in kurzen Abständen versuchen
@@ -266,7 +288,7 @@ class Verbindung {
   async erkennen() {
     let geantwortet = false;
     const { MeshDevice } = await import("@meshtastic/core");
-    const v = this.virtuell(false);
+    const v = this.virtuell();
     const device = new MeshDevice(v);
     let ich = 0;
     let hw = "";
@@ -379,7 +401,7 @@ export async function usbListe(nurThinkKira, ports) {
 export const usbNeue = async () =>
   (await usbListe(true)).filter((x) => {
     const g = usbGeraet.get(x.port);
-    return x.typ && usbFrei(x.port) && !(g && gemerkt().some((e) => gleich(g, e)));
+    return x.typ && usbFrei(x.port) && portErlaubt(x.port) && !(g && gemerkt().some((e) => gleich(g, e)));
   });
 
 // SX und GAT hängen direkt am USB: Starten sie neu (auch beim Öffnen möglich), verschwindet der Anschluss und kommt als
@@ -399,7 +421,7 @@ async function usbOeffnen(port, opt) {
       let neu = null;
       while (!neu && Date.now() < bis) {
         await new Promise((r) => setTimeout(r, 1000));
-        neu = (await usbPorts()).find((p) => chip(p) === c && usbFrei(p) && !usbGeraet.has(p) && !usbBelegt.has(p));
+        neu = (await usbPorts()).find((p) => chip(p) === c && usbFrei(p) && portErlaubt(p) && !usbGeraet.has(p) && !usbBelegt.has(p));
       }
       if (!neu) throw e;
       port = neu;
@@ -414,7 +436,7 @@ export async function usbVerbinden(nur = null, port = null) {
   if (port) return usbOeffnen(port, {});
   const alle = await usbPorts();
   if (!alle.length) return verbinden("serial", {}); // Anschlüsse nicht lesbar: Auswahlfenster
-  const ports = alle.filter((p) => usbFrei(p) && usbPasst(p));
+  const ports = alle.filter((p) => usbFrei(p) && usbPasst(p) && portErlaubt(p));
   if (nur) {
     const da = (p) => usbGeraet.has(p) && gleich(usbGeraet.get(p), nur);
     for (const p of ports.sort((a, b) => da(b) - da(a))) {
@@ -438,26 +460,36 @@ export async function usbVerbinden(nur = null, port = null) {
 }
 
 // ---------- Aktives Gerät ----------
-function aktivSpeichern(id) {
+function aktivSpeichern(id, key) {
   aktivId = id;
+  aktivKey = key;
   if (id) localStorage.setItem(KEY_AKTIV, id);
 }
-function naechstesAktiv(altId) {
-  const naechste = [...verbindungen.values()].find((v) => v.id !== altId && v.bereit);
-  aktivId = naechste ? naechste.id : altId; // altId bleibt gemerkt: kommt es zurück, ist es wieder aktiv
+function naechstesAktiv() {
+  const naechste = [...verbindungen.values()].find((v) => v.key !== aktivKey && v.bereit);
+  if (naechste) (aktivId = naechste.id), (aktivKey = naechste.key); // sonst bleibt es gemerkt: kommt es zurück, ist es wieder aktiv
+}
+// Gerät ist weg: erst nach einer Weile auf ein anderes umschalten, meist startet es nur neu
+function wegMerken(key) {
+  if (!bekannt.has(key)) return;
+  bekannt.get(key).weg = Date.now();
+  setTimeout(() => {
+    if (haelt(key) || verbVon(key)) return;
+    if (aktivKey === key) naechstesAktiv();
+    melden();
+  }, HALTEN + 200);
 }
 
-// Auf ein anderes verbundenes Gerät umschalten: Werkzeuge lösen sich vom alten und verbinden neu
-export function aktivSetzen(id) {
-  if (id === aktivId || !verbindungen.get(id)?.bereit) return;
-  verbindungen.get(aktivId)?.werkzeugeLoesen();
-  wechselt = true;
-  melden(); // Werkzeuge sehen „nicht verbunden“ und trennen
-  aktivSpeichern(id);
-  setTimeout(() => {
-    wechselt = false;
-    melden(); // … und verbinden mit dem neuen aktiven Gerät
-  }, 300);
+// Ein anderes Gerät bearbeiten (id einer Verbindung oder key eines Geräts, auch wenn es gerade Firmware bekommt)
+export function aktivSetzen(x) {
+  const v = verbindungen.get(x) || verbVon(x);
+  const b = bekannt.get(x);
+  if (v ? !v.key : !b) return;
+  const id = v ? v.id : b.id;
+  const key = v ? v.key : x;
+  if (id === aktivId && key === aktivKey) return;
+  aktivSpeichern(id, key);
+  melden();
 }
 
 // ---------- Verbinden / Trennen ----------
@@ -469,6 +501,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     if (!ziel.host) throw new Error(t("uKeineAdresse"));
     if (!(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
     const id = "wlan:" + ziel.host;
+    if (reserviert.has(keyVon(gemerkt().find((x) => x.id === id)))) throw new Error(t("pBelegt"));
     if (verbindungen.get(id)?.physisch) {
       if (aktiv) aktivSetzen(id);
       return;
@@ -517,13 +550,16 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
     v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
     v.geraet = v.geraet || gm?.geraet || geraetId;
+    v.key = v.hw || keyVon(gm) || id;
+    if (reserviert.has(v.key)) throw new Error(t("pBelegt")); // bekommt inzwischen Firmware
     v.bereit = true;
+    bekannt.set(v.key, { ...(bekannt.get(v.key) || {}), ...zustandVon(v), weg: 0 });
     v.pulsStarten();
     getrenntVomNutzer.delete(id);
     const vorher = gemerkt().find((x) => ersetzt(x, { art, num: v.num, name: v.name, geraet: v.geraet }) && x.id !== id);
     if (vorher && localStorage.getItem(KEY_AKTIV) === vorher.id) {
       localStorage.setItem(KEY_AKTIV, id); // Eintrag bekommt eine neue Kennung: Wahl des aktiven Geräts mitnehmen
-      if (aktivId === vorher.id) aktivId = id;
+      if (aktivId === vorher.id) (aktivId = id), (aktivKey = v.key);
     }
     merken({
       id,
@@ -538,13 +574,12 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       ip: v.ip || (art === "wlan" ? ziel.host : ""),
       geraet: v.geraet,
     });
-    const aktuell = verbindungen.get(aktivId);
     const bevorzugt = localStorage.getItem(KEY_AKTIV); // zuletzt gewähltes Gerät
-    if (aktiv && !hintergrund && aktivId !== id && aktuell?.bereit) aktivSetzen(id);
-    else if (hintergrund && id === bevorzugt && aktivId !== id && aktuell?.bereit) aktivSetzen(id); // kommt später dazu: wieder aktiv
-    else if (!aktuell?.bereit || aktivId === id) {
-      if (hintergrund && bevorzugt && id !== bevorzugt) aktivId = id; // nur vorläufig, Wahl bleibt gemerkt
-      else aktivSpeichern(id);
+    const istBevorzugt = id === bevorzugt || (!!v.hw && gemerkt().find((x) => x.id === bevorzugt)?.hw === v.hw);
+    if (aktivKey === v.key || (aktiv && !hintergrund) || (hintergrund && istBevorzugt)) aktivSpeichern(id, v.key);
+    else if (!verbVon(aktivKey) && !haelt(aktivKey)) {
+      if (hintergrund && bevorzugt) (aktivId = id), (aktivKey = v.key); // nur vorläufig, Wahl bleibt gemerkt
+      else aktivSpeichern(id, v.key);
     }
   } catch (e) {
     if (hintergrund || art === "serial") v.wunschGetrennt = true; // neuVerbinden() plant den nächsten Versuch selbst
@@ -568,7 +603,8 @@ export async function trennen(id = aktivId) {
   getrenntVomNutzer.add(id);
   verbindungen.delete(id);
   await v.schliessen();
-  if (aktivId === id) naechstesAktiv(id);
+  if (!verbVon(v.key)) bekannt.delete(v.key);
+  if (aktivId === id) naechstesAktiv();
   melden();
 }
 
@@ -594,24 +630,56 @@ export async function neuAnmelden(id = aktivId, dauer = 10 * 60 * 1000) {
   }
 }
 
-// ---------- USB kurz freigeben (Aufspielen mit Kabel) ----------
-// Kein „Trennen“: das Gerät bleibt gemerkt und verbindet sich nach usbZurueck() von selbst wieder.
-let usbPause = false;
-export async function usbFreigeben() {
-  usbPause = true;
-  for (const v of [...verbindungen.values()]) {
-    if (v.art !== "serial") continue;
+// ---------- Gerät für das Aufspielen reservieren ----------
+// Nur dieses eine Gerät gibt seine Verbindung ab, alle anderen bleiben verbunden. Kein „Trennen“: Es bleibt gemerkt
+// und verbindet sich nach freigeben() von selbst wieder. Für ein neues Gerät ist key „neu:<typ>“.
+export async function reservieren(key, typ, { auto = false } = {}) {
+  const r = reserviert.get(key) || { typ, port: null };
+  Object.assign(r, { auto, fehlt: false });
+  reserviert.set(key, r);
+  if (bekannt.has(key)) bekannt.get(key).weg = 0;
+  const eigene = [...verbindungen.values()].filter((v) => v.key === key);
+  r.port ||= eigene.find((v) => v.art === "serial")?.physisch?.connection || null;
+  for (const v of eigene) {
     verbindungen.delete(v.id);
     await v.schliessen();
-    if (aktivId === v.id) naechstesAktiv(v.id); // vorläufig; die Wahl (tk-aktiv) bleibt gemerkt
+  }
+  r.port ||= (await usbPorts()).find((p) => usbGeraet.get(p)?.hw === key) || null;
+  melden();
+  return r;
+}
+export function freigeben(key) {
+  if (!reserviert.delete(key)) return;
+  versuche = 0;
+  wegMerken(key);
+  melden();
+  planeNeuVerbinden(2500); // Loader gibt den Anschluss vorher frei
+}
+// Anschlüsse, die das Werkzeug dieses Geräts sehen darf: der eigene zuerst, dann noch nicht erkannte. Nie die anderer
+// Geräte, sonst landet die Firmware bei zwei gleichen Geräten nach einem Neustart im falschen.
+export async function usbPortsFuer(key) {
+  const eigener = reserviert.get(key)?.port;
+  const fremd = new Set([...reserviert].filter(([k, r]) => k !== key && r.port).map(([, r]) => r.port));
+  for (const v of verbindungen.values()) if (v.physisch?.connection) fremd.add(v.physisch.connection);
+  const anderes = (p) => !key.startsWith("neu:") && usbGeraet.has(p) && usbGeraet.get(p).hw !== key;
+  const ports = (await usbPorts()).filter((p) => p === eigener || (!fremd.has(p) && !anderes(p)));
+  return ports.sort((a, b) => (b === eigener) - (a === eigener));
+}
+export const reservierung = (key) => reserviert.get(key);
+// Gewählter Anschluss gehört jetzt dem Werkzeug; hält ihn noch eine Verbindung des Programms, diese zuerst schließen
+export async function portNehmen(key, port) {
+  if (reserviert.has(key)) reserviert.get(key).port = port;
+  for (const v of [...verbindungen.values()]) {
+    if (v.physisch?.connection !== port) continue;
+    verbindungen.delete(v.id);
+    await v.schliessen();
+    wegMerken(v.key);
   }
   melden();
+  return port;
 }
-export function usbZurueck() {
-  if (!usbPause) return;
-  usbPause = false;
-  planeNeuVerbinden(2500); // Loader gibt den Anschluss vorher frei (main.js kabelLoesen)
-}
+// Darf das Programm den Anschluss selbst öffnen? Nicht, wenn dort vielleicht gerade Firmware aufgespielt wird
+const portErlaubt = (p) => ![...reserviert.values()].some((r) => r.port === p || (!usbGeraet.has(p) && r.typ === USB_CHIPS[chip(p)]));
 
 // ---------- Im Hintergrund neu verbinden (alle gemerkten Geräte) ----------
 let neuTimer = null;
@@ -640,7 +708,7 @@ async function einVersuch(e) {
   if (e.art === "serial") {
     // Belegte Anschlüsse („Mit Kabel“ oder schon verbunden) sind nicht dabei
     for (const p of (await usbPorts()).filter(usbPasst)) {
-      if (!usbFrei(p) || (usbStumm.get(p) || 0) >= 6 || (usbGeraet.has(p) && !gleich(usbGeraet.get(p), e))) continue;
+      if (!usbFrei(p) || !portErlaubt(p) || (usbStumm.get(p) || 0) >= 6 || (usbGeraet.has(p) && !gleich(usbGeraet.get(p), e))) continue;
       await verbinden("serial", { port: p }, null, { hintergrund: true }).catch(() => {});
       if (istVerbunden(e)) return;
     }
@@ -665,7 +733,7 @@ async function neuVerbinden() {
   let offen = 0;
   try {
     for (const e of gemerkt()) {
-      if (istVerbunden(e) || getrenntVomNutzer.has(e.id) || (usbPause && e.art === "serial")) continue;
+      if (istVerbunden(e) || getrenntVomNutzer.has(e.id) || reserviert.has(keyVon(e))) continue;
       try {
         await einVersuch(e);
         if (!istVerbunden(e)) offen++; // unter der Adresse war ein anderes Gerät
@@ -686,54 +754,75 @@ async function neuVerbinden() {
 }
 
 // ---------- Schnittstelle für die Werkzeuge ----------
-export function hostEinrichten(zeigeVerbinden, appZeilen) {
-  const aktiv = () => (wechselt ? null : verbindungen.get(aktivId));
-  window.ThinkKiraHost = {
-    // Auf der Seite Firmware 0: Loader (Firmware ≤ M5 0.9.5 / SX 0.8.3 / GAT 0.9.7) soll selbst per USB verbinden
-    get version() {
-      return document.body.dataset.seite === "loader" ? 0 : 1;
-    },
+let appZeilenVon = null;
+let verbindenZeigenVon = null;
+// Host für die Werkzeuge genau eines Geräts (key; "" = kein Gerät). version 0: Loader verbindet selbst per USB
+export function hostFuer(key, version = 1) {
+  const eigen = () => (key ? [verbVon(key)].find((v) => v?.bereit) : undefined);
+  return hostBauen(eigen, version, (fn) =>
+    // Etwas später melden: Bricht die Verbindung ab, hat das Werkzeug es dann schon selbst gemerkt und fragt nicht erst,
+    // ob es ungespeicherte Änderungen verwerfen soll
+    beiAenderung(() => setTimeout(() => {
+      const v = eigen();
+      fn({ verbunden: !!v, art: v?.art ?? null, name: v?.name ?? "", geraet: v?.geraet ?? null, id: v?.id ?? null, anzahl: alle().length });
+    }, 300)),
+  );
+}
+function hostBauen(eigen, version, melde) {
+  return {
+    version,
     get verbunden() {
-      return !!aktiv()?.physisch && !!aktiv()?.bereit;
+      return !!eigen()?.physisch;
     },
     get art() {
-      return aktiv()?.art ?? null;
+      return eigen()?.art ?? null;
     },
     get name() {
-      return aktiv()?.name ?? "";
+      return eigen()?.name ?? "";
     },
     // Werkzeug hat den Gerätenamen geändert: Kopfzeile und gemerkte Geräte gleich mitziehen
     nameGeaendert(name) {
-      const v = aktiv();
+      const v = eigen();
       if (!v || !name) return;
       v.name = name;
+      if (bekannt.has(v.key)) bekannt.get(v.key).name = name;
       if (v.physisch?.connection && usbGeraet.has(v.physisch.connection)) usbGeraet.get(v.physisch.connection).name = name;
       localStorage.setItem(KEY, JSON.stringify(gemerkt().map((x) => (x.id === v.id ? { ...x, name } : x))));
       melden();
     },
     get geraet() {
-      return aktiv()?.geraet ?? null;
+      return eigen()?.geraet ?? null;
     },
     get id() {
-      return aktiv()?.id ?? null;
+      return eigen()?.id ?? null;
     },
     // Alle verbundenen Geräte (für Ortung und „Für alle übernehmen“)
     alle: () => alle().filter((x) => x.verbunden),
-    // Transport zum aktiven Gerät, oder mit id zu einem bestimmten verbundenen Gerät
+    // Transport zum eigenen Gerät, oder mit id zu einem bestimmten verbundenen Gerät
     async transport(id) {
-      const v = id ? verbindungen.get(id) : aktiv();
+      const v = id ? verbindungen.get(id) : eigen();
       if (!v?.physisch) throw new Error(t("gBitteVerbinden"));
-      return v.virtuell(!id); // mit id: bleibt beim Umschalten bestehen (Ortung, „Für alle“)
+      return v.virtuell();
     },
-    beiAenderung: (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
-    verbindenZeigen: () => zeigeVerbinden?.(),
+    beiAenderung: melde,
+    verbindenZeigen: () => verbindenZeigenVon?.(),
     aktivSetzen,
-    neuAnmelden,
+    neuAnmelden: (id) => neuAnmelden(id ?? eigen()?.id),
     // Zeilen der Gruppe „App“ in den Einstellungen (Aufbau: einstellungen.js in den Firmware-Repos)
-    appZeilen: () => appZeilen?.() ?? [],
-    // Loader braucht den USB-Anschluss für sich (nur „Mit Kabel“): USB kurz freigeben, danach von selbst neu verbinden
-    freigeben: usbFreigeben,
+    appZeilen: () => appZeilenVon?.() ?? [],
+    freigeben: async () => {}, // macht firmware.js je Gerät (reservieren)
   };
+}
+export function hostEinrichten(zeigeVerbinden, appZeilen) {
+  verbindenZeigenVon = zeigeVerbinden;
+  appZeilenVon = appZeilen;
+  aktivKey = keyVon(gemerkt().find((x) => x.id === aktivId)) || aktivId || "";
+  // Fenster-weiter Host = aktives Gerät (Ortung; Werkzeuge bekommen ihren eigenen, siehe werkzeuge.js)
+  window.ThinkKiraHost = hostBauen(
+    () => [verbindungen.get(aktivId)].find((v) => v?.bereit),
+    1,
+    (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
+  );
   if (gemerkt().length) planeNeuVerbinden(500);
   document.addEventListener("visibilitychange", () => !document.hidden && planeNeuVerbinden(500));
 }
