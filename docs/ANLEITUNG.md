@@ -62,6 +62,23 @@ Dann gelten sie im Funknetz als ein Gerät. Gib einem davon eine neue Nummer (Fi
 
 Hat das Gerät keinen GPS-Fix, zeigt die Seite die letzte bekannte Position (grau). Piepen braucht M5 0.9.6, SX 0.8.4 oder GAT 0.9.8.
 
+## Gerät ohne GPS
+
+1. **Gerät** → **GPS** (M5, GAT) oder **Standort** (SX) öffnen.
+2. Bei **Fester Standort** Breite und Länge eintragen, z. B. `52.3906, 13.0645` (Google Maps: Rechtsklick auf den Ort). Am Handy geht auch **Meinen Standort einsetzen**.
+3. **Standort speichern** tippen. Andere im Mesh sehen diese Position. **Ausschalten** nimmt sie wieder weg.
+
+Braucht Firmware M5 0.9.13, SX 0.8.11 oder GAT 0.9.15.
+
+## Wetter am GAT
+
+1. **Gerät** → **Wetter** öffnen.
+2. Server-Adresse und API-Token deines WeatherNow-Servers eintragen.
+3. Hat das GAT keine Position: bei **Ort** einen Namen oder Koordinaten eintragen. Dann **Speichern**.
+4. **Wetter holen und ans Gerät senden** tippen.
+
+Braucht Firmware GAT 0.9.15.
+
 ## Live-Standort
 
 1. Auf der Live-Seite **Adresse anlegen** tippen und die Adresse kopieren. Für alle Geräte dieselbe nehmen.
