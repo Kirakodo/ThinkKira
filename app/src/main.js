@@ -504,10 +504,14 @@ function waehle(g) {
 }
 
 const WERKZEUGE = ["config", "designer", "karte"];
-// Welches Gerät zeigen die Werkzeugseiten? Das aktive, wenn es zum gewählten Typ passt (key "" = keins)
+// Welches Gerät zeigen die Werkzeugseiten? Immer das verbundene aktive, auch wenn unter Start gerade ein anderer Typ
+// angetippt ist (Sven 23.12.2026: GAT verbunden, aber keine Einstellungen). key "" = keins
 function ziel() {
   const a = geraeteStand().find((x) => x.aktiv);
-  return a && a.geraet === gewaehlt.id ? a : { key: "", name: gewaehlt.name };
+  const g = a && geraet(a.geraet);
+  if (!g) return { key: "", name: gewaehlt.name };
+  if (g !== gewaehlt && WERKZEUGE.includes(seite)) typSetzen(g);
+  return a;
 }
 
 let gezeigt = ""; // Seite, Gerät und Zustand, die gerade zu sehen sind
