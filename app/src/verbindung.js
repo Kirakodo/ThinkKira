@@ -328,6 +328,7 @@ class Verbindung {
     clearInterval(nochmal);
     if (!this.physisch) return false;
     device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
+    if (this.geraet === "gat") uhrStellen(device).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
     this.num = ich;
     this.hw = hw;
@@ -338,6 +339,13 @@ class Verbindung {
     await v.disconnect();
     return geantwortet;
   }
+}
+
+// Das GAT hat kein WLAN und ohne GPS-Fix keine Uhrzeit: bei jedem Verbinden die Uhr des PCs oder Handys übernehmen
+async function uhrStellen(device) {
+  const [{ Protobuf }, { create, toBinary }] = await Promise.all([import("@meshtastic/core"), import("@bufbuild/protobuf")]);
+  const msg = create(Protobuf.Admin.AdminMessageSchema, { payloadVariant: { case: "setTimeOnly", value: Math.floor(Date.now() / 1000) } });
+  await device.sendPacket(toBinary(Protobuf.Admin.AdminMessageSchema, msg), Protobuf.Portnums.PortNum.ADMIN_APP, "self", 0, false, false);
 }
 
 // MyNodeInfo.device_id (Feld 12). Ältere Meshtastic-Bibliothek kennt das Feld nicht und legt es unter $unknown ab.
