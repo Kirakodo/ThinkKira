@@ -8,7 +8,8 @@ import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { weiterleitenEinrichten } from "./weiterleiten.js";
+import { weiterleitenEinrichten, kannWeiterleiten, einstellung as liveEinstellung, stand as liveStand } from "./weiterleiten.js";
+import { liveDialog } from "./livedialog.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
@@ -449,8 +450,12 @@ async function programmUpdateSuchen() {
 const spracheWechseln = (l) => (laufende().length ? alert(t("pWarten")) : spracheSetzen(l));
 
 // Gruppe „App“ in den Einstellungen (Menü „Gerät“), geht auch ohne verbundenes Gerät
-const appZeilen = () =>
+// v: Gerät, dessen Einstellungen offen sind. bei: Zeile, hinter der eine neuere Firmware den Eintrag zeigt
+const appZeilen = (v) =>
   [
+    v && kannWeiterleiten(v.geraet)
+      ? { id: "app:live", bei: "cfg:position", titel: t("lKnopf"), ic: "fa-tower-broadcast", wert: liveEinstellung(v.key).an ? liveStand(v.key) || t("lAnKurz") : t("lAusKurz"), suche: ["Webhook", "GPS", "Position", t("lAdresse")], aktion: () => liveDialog(v, auffrischen) }
+      : null,
     { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheWechseln },
     { id: "app:anim", titel: t("animationen"), ic: "fa-wand-magic-sparkles", an: animStufe(), optionen: [["voll", t("animVoll")], ["dezent", t("animDezent")], ["aus", t("animAus")]], setzen: animSetzen },
     appUpdateMoeglich() ? { id: "app:update", titel: t("auProgramm"), ic: "fa-circle-arrow-up", wert: t(auStand === "aktuell" ? "auAktuell" : "auNachsehen"), suche: ["Version"], aktion: programmUpdateSuchen } : null,
