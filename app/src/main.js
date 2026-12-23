@@ -8,7 +8,7 @@ import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
@@ -92,7 +92,7 @@ function geraetKarte(g) {
 // Geräteliste unter Start (Sven 22.12., Entwurf B + Umschalter als Filter): eine Liste für WLAN, Bluetooth und USB.
 // Suche: WLAN (mDNS) und Bluetooth (Android: Scan, PC: nur nach Klick, Chromium verlangt ihn) gleichzeitig.
 const MS_DIENST = "6ba1b218-15a8-461f-9fa8-5dcae273eafd";
-const suche = { laeuft: false, wlan: [], ble: [], fehler: "", einmal: false };
+const suche = { laeuft: false, wlan: [], ble: [], usb: [], fehler: "", einmal: false };
 let verbFehler = "";
 let laeuftId = null;
 // Bewegung: Zeitpunkte merken, damit sie beim Neuaufbau der Seite weiterläuft statt neu zu beginnen
@@ -124,7 +124,7 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
   funkZeigen();
   if (seite === "start") startSeite();
   try {
-    await (art === "serial" && !ziel.fenster ? usbVerbinden(ziel.nur) : verbinden(art, ziel, geraetId));
+    await (art === "serial" && !ziel.fenster ? usbVerbinden(ziel.nur, ziel.port) : verbinden(art, ziel, geraetId));
     const g = geraet(status().geraet);
     if (g && g !== gewaehlt) typSetzen(g);
   } catch (e) {
@@ -132,6 +132,8 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
     if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(m + e?.name)) verbFehler = /already open|Failed to open/i.test(m) ? t("gUsbBelegt") : m;
   }
   laeuftId = null;
+  suche.usb = suche.usb.filter((x) => x.port !== ziel.port);
+  usbNachsehen();
   funkZeigen();
   if (seite === "start") startSeite();
 }
@@ -145,6 +147,19 @@ async function bleSuchen(dauer, ausKlick) {
   }
   if (navigator.bluetooth?.tkSuche) return navigator.bluetooth.tkSuche(dauer);
   return [];
+}
+
+// Per USB angesteckte neue Geräte stehen sofort in der Liste, auch unter „Alle“ und ohne Suche
+const usbNummer = new WeakMap(); // Anschluss -> Nummer für die Zeile
+let usbZahl = 0;
+async function usbNachsehen() {
+  if (!kann().usb || seite !== "start") return;
+  const neu = await usbNeue().catch(() => []);
+  for (const x of neu) if (!usbNummer.has(x.port)) usbNummer.set(x.port, ++usbZahl);
+  const kennung = (l) => l.map((x) => usbNummer.get(x.port)).join();
+  if (laeuftId || kennung(neu) === kennung(suche.usb)) return;
+  suche.usb = neu;
+  if (seite === "start") startSeite();
 }
 
 async function suchen(ausKlick = false) {
@@ -172,6 +187,7 @@ function geraeteListe(st) {
   for (const e of gemerkt()) dazu(e.id, { id: e.id, key: keyVon(e), art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId });
   for (const d of suche.wlan) dazu("wlan:" + d.host, { id: "wlan:" + d.host, art: "wlan", name: d.kurzname || d.name, host: d.host, info: [d.host, d.version].filter(Boolean).join(" · "), geraet: GERAETE.find((g) => g.id === d.model)?.id, gefunden: true });
   for (const d of suche.ble) dazu("ble:" + d.id, { id: "ble:" + d.id, art: "ble", name: d.name, bleId: d.id, gefunden: true });
+  for (const d of suche.usb) dazu("usb-neu:" + usbNummer.get(d.port), { id: "usb-neu:" + usbNummer.get(d.port), art: "serial", name: d.name || geraet(d.typ)?.name, geraet: d.typ, port: d.port, gefunden: true });
   for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
   return [...m.values()].sort((a, b) => (b.verbunden ? 1 : 0) - (a.verbunden ? 1 : 0) || (b.gefunden ? 1 : 0) - (a.gefunden ? 1 : 0) || (b.zuletzt || 0) - (a.zuletzt || 0));
 }
@@ -197,6 +213,7 @@ async function verbindeEintrag(x) {
     return verbindeMit("ble", {}, gid, x.id);
   }
   // USB: das Gerät an seiner Chip-Nummer suchen, egal an welchem Anschluss
+  if (x.port) return verbindeMit("serial", { port: x.port }, gid, x.id);
   return verbindeMit("serial", { nur: x.gemerkt || x }, gid, x.id);
 }
 
@@ -276,7 +293,7 @@ function verbindungPanel() {
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
     const v = laufend(x.key);
-    const info = v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t("gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
+    const info = v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
     return el(
       "div",
       { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
@@ -471,6 +488,7 @@ function startSeite() {
   );
   einblenden(document.querySelectorAll("#tk-start :is(.tk-geraete, .tk-kacheln, .tk-status)"), seiteSeit);
   if (!suche.einmal) setTimeout(() => suchen(false), 0);
+  setTimeout(usbNachsehen, 0);
 }
 
 function typSetzen(g) {
@@ -594,6 +612,7 @@ async function start() {
   hostEinrichten(verbindenZeigen, appZeilen);
   $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
   let aktivWar = "";
+  setInterval(usbNachsehen, 2000);
   beiAenderung(() => {
     funkZeigen();
     const stand = geraeteStand();
