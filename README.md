@@ -110,8 +110,9 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 1. **Start** öffnen. Oben steht, was verbunden ist, darunter sucht das Programm von selbst über WLAN und Bluetooth.
 2. In der Liste **Geräte** das Gerät antippen: Der Kreis dreht sich, wird er teal, ist das Gerät verbunden. Der Umschalter **Alle · WLAN · Bluetooth · USB** filtert die Liste.
-3. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
-4. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
+3. Per Kabel (PC): Umschalter **USB** → **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte, egal an welchem Anschluss.
+4. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
+5. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
 <p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät, darunter Mit Kabel" width="26%"></p>
 
@@ -194,6 +195,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix gemerkte Geräte: Ein neues Gerät verdrängt kein altes mehr. USB-Geräte bekommen eine eigene Kennung und verbinden sich nach dem Neustart von selbst, Bluetooth-Geräte am PC ebenfalls. PC und Android: keine Obergrenze mehr, und bekommt ein anderes Gerät dieselbe WLAN-Adresse, bleibt das alte in der Liste. Entfernt wird nur, was du mit dem Papierkorb löschst. Geräte, die schon verschwunden sind, einmal neu verbinden.
 - **Animationen** auf PC und Android: Programmstart, Menü, Suche (Radar), Verbinden, „Kein Gerät verbunden“, Piepen, Entfernung und Richtung, Firmware-Update. Umschaltbar unter Gerät → App (Voll, Dezent, Aus). Im Hintergrund pausiert die Dauerbewegung.
 - Suche: WLAN-Geräte erscheinen sofort in der Liste, nicht erst nach der Bluetooth-Suche. Fix: Lange Angaben in der Geräteliste laufen nicht mehr unter den Kreis, die rechte Spalte behält ihre Breite.
+- Fix mehrere Geräte: Zwei gleiche Geräte (z. B. zwei M5) bleiben beide in der Liste und gleichzeitig verbunden, auch wenn sie dieselbe Mesh-Nummer haben. Das Programm erkennt jedes Gerät an seinem Chip, egal an welchem USB-Anschluss es steckt (gilt auch für WLAN und Bluetooth, PC und Android).
+- USB: **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte auf einmal. Wo eine Auswahl nötig ist, stehen Gerätenamen statt „USB Serial“. Stecken bei „Mit Kabel“ mehrere gleiche Geräte, fragt das Programm, welches gemeint ist.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 
 ## Für Entwickler

@@ -33,7 +33,7 @@ function fenster() {
       usbVorwahl = null;
       return callback(passt ? passt.portId : ""); // nichts angesteckt: kein Auswahlfenster, Bereich zeigt „Nochmal suchen“
     }
-    waehle(win, "usb", ports.map((p) => ({ id: p.portId, name: p.displayName || p.portName })), callback);
+    waehle(win, "usb", ports.map((p) => ({ id: p.portId, name: [p.portName, p.displayName].filter(Boolean).join(" · ") })), callback);
   });
   // Bluetooth: Chromium meldet die Liste mehrfach, die Oberfläche zeigt immer die neueste
   win.webContents.on("select-bluetooth-device", (event, geraete, callback) => {

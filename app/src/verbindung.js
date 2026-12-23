@@ -35,16 +35,19 @@ function merken(e) {
   const liste = gemerkt()
     .filter((x) => !ersetzt(x, e) && (x.id !== e.id || anderes(x, e)))
     // Gleiche WLAN-Adresse, aber anderes Gerät (Router hat neu verteilt): altes Gerät unter seiner Nummer behalten
-    .map((x) => (x.id === e.id ? { ...x, id: `${x.art}:nr-${x.num.toString(16)}` } : x));
+    .map((x) => (x.id === e.id ? { ...x, id: `${x.art}:nr-${x.hw || x.num.toString(16)}` } : x));
   liste.unshift({ ...e, zuletzt: Date.now() });
   localStorage.setItem(KEY, JSON.stringify(liste));
 }
-const anderes = (x, e) => !!x.num && !!e.num && x.num !== e.num;
+// Dasselbe Gerät? Sicher ist nur die Chip-Nummer (hw). Die Knotennummer kommt aus dem Mesh-Schlüssel, und den können
+// zwei Geräte gemeinsam haben (Svens beide M5, 23.12.2026): ohne Chip-Nummer muss deshalb auch der Name passen.
+const gleich = (a, b) => (a.hw && b.hw ? a.hw === b.hw : !!a.num && a.num === b.num && (!a.name || !b.name || a.name === b.name));
+const anderes = (x, e) => (x.hw && e.hw ? x.hw !== e.hw : !!x.num && !!e.num && x.num !== e.num);
 const istAdresse = (id) => /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(id || "");
 // Bis 0.1.x gespeicherte Einträge ohne brauchbare Kennung: USB ohne Hersteller-Nummer, Bluetooth am PC mit Zufalls-id
 export const altEintrag = (x) => (x.art === "serial" && !x.usb?.vendorId) || (x.art === "ble" && !!window.thinkkira && !istAdresse(x.bleId));
-// Alter Eintrag x ist dasselbe Gerät wie der neue e: gleiche Knotennummer oder (bei alten Einträgen) gleicher Name
-const ersetzt = (x, e) => x.art === e.art && ((!!x.num && x.num === e.num) || (altEintrag(x) && !!x.name && x.name === e.name && x.geraet === e.geraet));
+// Alter Eintrag x ist dasselbe Gerät wie der neue e
+const ersetzt = (x, e) => x.art === e.art && (gleich(x, e) || (altEintrag(x) && !!x.name && x.name === e.name && x.geraet === e.geraet));
 export function vergessen(id) {
   localStorage.setItem(KEY, JSON.stringify(gemerkt().filter((x) => x.id !== id)));
   trennen(id).catch(() => {});
@@ -119,6 +122,7 @@ class Verbindung {
     this.version = "";
     this.ip = "";
     this.kurz = "";
+    this.hw = ""; // Nummer des Chips (MyNodeInfo.device_id), bei jedem Gerät anders
     this.num = 0; // Knotennummer des Geräts (0 = hat nicht geantwortet)
     this.wunschGetrennt = false;
   }
@@ -265,8 +269,12 @@ class Verbindung {
     const v = this.virtuell(false);
     const device = new MeshDevice(v);
     let ich = 0;
+    let hw = "";
     const knoten = new Map();
-    device.events.onMyNodeInfo.subscribe((i) => (ich = i.myNodeNum));
+    device.events.onMyNodeInfo.subscribe((i) => {
+      ich = i.myNodeNum;
+      hw = chipNummer(i);
+    });
     device.events.onNodeInfoPacket.subscribe((n) => knoten.set(n.num, n));
     device.events.onDeviceMetadataPacket.subscribe((m) => {
       const g = MODELL[m.data?.hwModel];
@@ -291,6 +299,7 @@ class Verbindung {
     device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
     this.num = ich;
+    this.hw = hw;
     const n = knoten.get(ich);
     if (n?.user?.longName) this.name = n.user.longName;
     this.kurz = n?.user?.shortName || "";
@@ -298,6 +307,17 @@ class Verbindung {
     await v.disconnect();
     return geantwortet;
   }
+}
+
+// MyNodeInfo.device_id (Feld 12). Ältere Meshtastic-Bibliothek kennt das Feld nicht und legt es unter $unknown ab.
+function chipNummer(i) {
+  let b = i.deviceId;
+  if (!b?.length) {
+    const u = i.$unknown?.find((x) => x.no === 12)?.data;
+    b = u?.length === 17 && u[0] === 16 ? u.subarray(1) : u?.length === 16 ? u : null;
+  }
+  if (!b?.length || b.every((x) => x === b[0])) return ""; // leer oder nicht gebrannt
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 const MODELL = { 107: "m5", 110: "sx", 132: "sx", 255: "gat" };
@@ -326,16 +346,48 @@ const usbKennung = (p) => {
   const i = usbInfo(p);
   return `${i.vendorId}-${i.productId}`;
 };
-// Angesteckte, freie USB-Anschlüsse, die zu einem gemerkten Gerät passen. M5 und SX können die gleichen Nummern haben:
-// welches Gerät dranhängt, zeigt erst die Knotennummer nach dem Verbinden.
-const usbNummer = new WeakMap(); // Anschluss -> Knotennummer des Geräts, das zuletzt daran war
-const usbStumm = new WeakMap(); // Anschluss -> Versuche ohne Antwort (fremdes Gerät mit gleicher Nummer: nicht ewig öffnen)
-export async function usbFrei(usb) {
-  if (!usb?.vendorId || !("serial" in navigator)) return [];
-  return (await navigator.serial.getPorts()).filter((p) => {
-    const i = usbVonPort(p);
-    return i.vendorId === usb.vendorId && i.productId === usb.productId && !p.readable && !p.writable;
-  });
+// USB-Chips der ThinkKira-Geräte. Nur solche Anschlüsse öffnet das Programm von selbst (3D-Drucker usw. in Ruhe lassen).
+const USB_CHIPS = { "1a86:7522": "m5", "303a:1001": "sx", "239a:8029": "gat", "239a:0029": "gat", "239a:802a": "gat", "239a:002a": "gat" };
+const chip = (port) => {
+  const i = usbVonPort(port);
+  return i.vendorId ? [i.vendorId, i.productId].map((n) => (n || 0).toString(16).padStart(4, "0")).join(":") : "";
+};
+// Kein Gerät ist fest einem Anschluss zugeordnet (Sven 23.12.2026). Was gerade wo steckt, weiß das Programm nur, solange
+// das Kabel steckt: Beim Abziehen verwirft der Browser das Anschluss-Objekt und damit diesen Eintrag.
+const usbGeraet = new WeakMap(); // Anschluss -> { hw, num, name, geraet }
+const usbStumm = new WeakMap(); // Anschluss -> Versuche ohne Antwort (fremdes Gerät mit gleichem Chip: nicht ewig öffnen)
+const usbPorts = async () => ("serial" in navigator ? await navigator.serial.getPorts() : []);
+const usbFrei = (p) => !p.readable && !p.writable;
+const usbPasst = (p) => chip(p) in USB_CHIPS || gemerkt().some((e) => e.usb?.vendorId && e.usb.vendorId === usbVonPort(p).vendorId && e.usb.productId === usbVonPort(p).productId);
+// Für die Anschluss-Auswahl (waehler.js): alle Anschlüsse mit dem, was gerade dransteckt
+export async function usbListe(nurThinkKira, ports) {
+  return (ports || (await usbPorts()))
+    .filter((p) => chip(p) && (!nurThinkKira || usbPasst(p)))
+    .map((port) => ({ port, chip: chip(port), typ: usbGeraet.get(port)?.geraet || USB_CHIPS[chip(port)] || "", name: usbGeraet.get(port)?.name || "", verbunden: [...verbindungen.values()].some((v) => v.bereit && v.physisch?.connection === port) }));
+}
+
+// Alle angesteckten ThinkKira-Geräte verbinden, oder mit nur = gemerkter Eintrag genau dieses, egal an welchem Anschluss.
+export async function usbVerbinden(nur = null) {
+  const alle = await usbPorts();
+  if (!alle.length) return verbinden("serial", {}); // Anschlüsse nicht lesbar: Auswahlfenster
+  const ports = alle.filter((p) => usbFrei(p) && usbPasst(p));
+  if (nur) {
+    const da = (p) => usbGeraet.has(p) && gleich(usbGeraet.get(p), nur);
+    for (const p of ports.sort((a, b) => da(b) - da(a))) {
+      if (usbGeraet.has(p) && !da(p) && (nur.hw || nur.num)) continue; // dort steckt ein anderes Gerät
+      try {
+        return await verbinden("serial", { port: p }, null, { nur });
+      } catch (e) {
+        if (!e?.anderes && !e?.stumm) throw e;
+      }
+    }
+    throw new Error(t("gUsbNichtDa").replace("{name}", nur.name || t("usb")));
+  }
+  if (!ports.length) throw new Error(t("gUsbKeins"));
+  const erg = await Promise.allSettled(ports.map((port) => verbinden("serial", { port }, null, { aktiv: false })));
+  const fehler = erg.filter((x) => x.status === "rejected");
+  if (fehler.length === erg.length) throw fehler[0].reason;
+  if (fehler.length) throw new Error(t("gUsbTeil").replace("{n}", erg.length - fehler.length).replace("{m}", erg.length));
 }
 
 // ---------- Aktives Gerät ----------
@@ -364,7 +416,7 @@ export function aktivSetzen(id) {
 // ---------- Verbinden / Trennen ----------
 // art: "wlan" | "ble" | "serial"; ziel: { host } | { port } | { ble } | {} (Auswahlfenster)
 // Andere verbundene Geräte bleiben verbunden. Das neue Gerät wird aktiv, wenn noch keins aktiv ist oder aktiv = true.
-export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true, hintergrund = false } = {}) {
+export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true, hintergrund = false, nur = null } = {}) {
   if (art === "wlan") {
     ziel = { host: ziel.host || wlanHost() };
     if (!ziel.host) throw new Error(t("uKeineAdresse"));
@@ -395,15 +447,18 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     v.lesen(p);
     await v.erkennen();
     if (art === "serial") {
+      if (!v.num && !hintergrund && v.physisch) await v.erkennen(); // startet vielleicht gerade: noch einmal fragen
       // Im Hintergrund geöffnet und keine Antwort: startet gerade neu oder ist kein ThinkKira-Gerät → später noch einmal
       if (hintergrund && !v.num) {
         usbStumm.set(ziel.port, (usbStumm.get(ziel.port) || 0) + 1);
         throw new Error("antwortet nicht");
       }
-      usbStumm.delete(p.connection);
-      if (v.num) usbNummer.set(p.connection, v.num);
       if (!v.physisch) throw new Error(t("gNicht")); // beim Erkennen abgezogen
-      id = "usb:" + (v.num ? v.num.toString(16) : usbKennung(p));
+      if (!v.num) throw Object.assign(new Error(t("gUsbStumm")), { stumm: true });
+      usbStumm.delete(p.connection);
+      usbGeraet.set(p.connection, { hw: v.hw, num: v.num, name: v.name, geraet: v.geraet });
+      if (nur && (nur.hw || nur.num) && !gleich(v, nur)) throw Object.assign(new Error("anderes Gerät"), { anderes: true });
+      id = "usb:" + (v.hw || v.num.toString(16));
       if (hintergrund && getrenntVomNutzer.has(id)) throw new Error("getrennt"); // hat Sven selbst getrennt: so lassen
       const doppelt = verbindungen.get(id);
       if (doppelt) await doppelt.schliessen();
@@ -423,9 +478,9 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       localStorage.setItem(KEY_AKTIV, id); // Eintrag bekommt eine neue Kennung: Wahl des aktiven Geräts mitnehmen
       if (aktivId === vorher.id) aktivId = id;
     }
-    // USB ohne Antwort: verbunden, aber nicht merken (es gibt keine eindeutige Kennung)
-    if (art !== "serial" || v.num) merken({
+    merken({
       id,
+      hw: v.hw || gm?.hw || "",
       kurz: v.kurz || gm?.kurz || "",
       num: v.num || gm?.num || 0,
       art,
@@ -445,12 +500,12 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       else aktivSpeichern(id);
     }
   } catch (e) {
-    if (hintergrund) v.wunschGetrennt = true; // neuVerbinden() plant den nächsten Versuch selbst
+    if (hintergrund || art === "serial") v.wunschGetrennt = true; // neuVerbinden() plant den nächsten Versuch selbst
     if (v.id && verbindungen.get(v.id) === v) verbindungen.delete(v.id);
     try {
       await v.physisch?.disconnect();
     } catch {}
-    if (!hintergrund) letzterFehler = e?.message || String(e);
+    if (!hintergrund && !e?.anderes) letzterFehler = e?.message || String(e);
     throw e;
   } finally {
     if (verbindetGerade === v) verbindetGerade = null;
@@ -537,9 +592,9 @@ async function einVersuch(e) {
   }
   if (e.art === "serial") {
     // Belegte Anschlüsse („Mit Kabel“ oder schon verbunden) sind nicht dabei
-    const p = (await usbFrei(e.usb)).find((x) => (usbStumm.get(x) || 0) < 6 && (!e.num || !usbNummer.has(x) || usbNummer.get(x) === e.num));
-    if (p) {
-      await verbinden("serial", { port: p }, null, { hintergrund: true });
+    for (const p of (await usbPorts()).filter(usbPasst)) {
+      if (!usbFrei(p) || (usbStumm.get(p) || 0) >= 6 || (usbGeraet.has(p) && !gleich(usbGeraet.get(p), e))) continue;
+      await verbinden("serial", { port: p }, null, { hintergrund: true }).catch(() => {});
       if (istVerbunden(e)) return;
     }
   }
@@ -553,7 +608,7 @@ async function einVersuch(e) {
 
 const istVerbunden = (e) =>
   [...verbindungen.values()].some((v) => {
-    if (v.num && e.num) return v.num === e.num; // sicher: Knotennummer
+    if ((v.hw && e.hw) || (v.num && e.num)) return gleich(v, e);
     return v.id === e.id || (e.ip && v.id === "wlan:" + e.ip) || (v.name && v.name === e.name && v.geraet === e.geraet);
   });
 
@@ -605,6 +660,7 @@ export function hostEinrichten(zeigeVerbinden, appZeilen) {
       const v = aktiv();
       if (!v || !name) return;
       v.name = name;
+      if (v.physisch?.connection && usbGeraet.has(v.physisch.connection)) usbGeraet.get(v.physisch.connection).name = name;
       localStorage.setItem(KEY, JSON.stringify(gemerkt().map((x) => (x.id === v.id ? { ...x, name } : x))));
       melden();
     },

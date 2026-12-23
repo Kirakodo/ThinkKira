@@ -144,3 +144,10 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 
 - Acht Animationen in `app/src/animation.css` und `animation.js`, Stufe am `<html data-anim>` (`tk-anim`: voll, dezent, aus). Fertig, geprüft mit nachgebautem Gerät in PC- und Handy-Breite, mit echtem Gerät noch nicht.
 - Entwurf: https://claude.ai/artifact/W3xY6zMqk2eycomVeWZLns
+
+### Nachtrag 23.12.: zwei M5 mit gleicher Knotennummer
+
+- Svens beide M5 haben dieselbe Knotennummer (kommt aus dem Mesh-Schlüssel) → Kennung ist jetzt die Chip-Nummer `hw` (`MyNodeInfo.device_id`), USB-id `usb:<hw>`. Knotennummer nur noch zusammen mit dem Namen, wenn `hw` fehlt.
+- Kein Gerät ist einem USB-Anschluss zugeordnet (Sven). `usbVerbinden()` in `app/src/verbindung.js` öffnet nur Anschlüsse mit ThinkKira-Chips (`USB_CHIPS`) und schon gemerkten Chips.
+- `app/src/waehler.js` ersetzt `navigator.serial.requestPort()` durch eine Auswahl mit Gerätenamen (auch für den Loader).
+- Getestet mit nachgebauten Geräten: zwei gleiche M5 + SX + GAT, USB/WLAN/Bluetooth gemischt, Kabel vertauscht, Neustart, PC und Android-Oberfläche.

@@ -366,6 +366,14 @@ button,
 .tk-waehler::backdrop {
   background: rgba(0, 0, 0, 0.6);
 }
+.tk-usb-wahl p {
+  max-width: 340px;
+  margin: 0.25rem 0 0.6rem;
+}
+.tk-usb-wahl button small {
+  display: block;
+  opacity: 0.75;
+}
 .tk-waehler button {
   display: block;
   width: 100%;
@@ -1965,4 +1973,11 @@ body[data-geraete="0"][data-seite="loader"] .tk-update {
 .tk-leer.klein {
   min-height: 0;
   padding: 2.2rem 1rem 1.6rem;
+}
+
+/* Verbundene Geräte: Name ganz zeigen (zwei gleiche Geräte unterscheiden sich oft nur am Ende, „… M5Nr1“ / „… M5Nr2“) */
+.tk-verbunden .tk-v-text b {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
 }

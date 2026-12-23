@@ -5,10 +5,10 @@ import "./animation.css";
 import { GERAETE, geraet } from "./geraete.js";
 import { proxyEinrichten, neuesteVersion } from "./quelle.js";
 import { plattformName, kann, istPC } from "./plattform.js";
-import { waehlerEinrichten } from "./waehler.js";
+import { waehlerEinrichten, usbWunsch } from "./waehler.js";
 import { zeigen, alleVerstecken } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbFreigeben, usbZurueck, usbFrei, altEintrag } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbFreigeben, usbZurueck, usbVerbinden, altEintrag } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { updateBereich } from "./update.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
@@ -129,7 +129,7 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
   funkZeigen();
   if (seite === "start") startSeite();
   try {
-    await verbinden(art, ziel, geraetId);
+    await (art === "serial" && !ziel.fenster ? usbVerbinden(ziel.nur) : verbinden(art, ziel, geraetId));
     const g = geraet(status().geraet);
     if (g && g !== gewaehlt) waehle(g);
   } catch (e) {
@@ -201,11 +201,8 @@ async function verbindeEintrag(x) {
     if (navigator.bluetooth?.tkGeraet && x.bleId) return verbindeMit("ble", { ble: navigator.bluetooth.tkGeraet(x.bleId, x.name) }, gid, x.id);
     return verbindeMit("ble", {}, gid, x.id);
   }
-  // USB: genau ein passender freier Anschluss → direkt nehmen, sonst Auswahlfenster
-  const u = x.gemerkt?.usb;
-  const frei = await usbFrei(u);
-  window.thinkkira?.usbVorwahl?.(kabelVerbunden() && u?.vendorId ? { vendorId: u.vendorId, productId: u.productId } : null); // Loader gibt den Anschluss gleich erst frei
-  return verbindeMit("serial", frei.length === 1 ? { port: frei[0] } : {}, gid, x.id);
+  // USB: das Gerät an seiner Chip-Nummer suchen, egal an welchem Anschluss
+  return verbindeMit("serial", { nur: x.gemerkt || x }, gid, x.id);
 }
 
 // Gerät manuell hinzufügen: WLAN-Adresse, Bluetooth- oder USB-Auswahlfenster
@@ -224,7 +221,7 @@ function manuellDialog() {
       "div",
       { class: "tk-m-knoepfe" },
       k.bluetooth ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.bleVorwahl?.(null), verbindeMit("ble", {}, gewaehlt.id)) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
-      k.usb ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.usbVorwahl?.(null), verbindeMit("serial", {}, gewaehlt.id)) }, icon("fa-usb"), ` ${t("usb")}`) : null,
+      k.usb ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), verbindeMit("serial", { fenster: true }, gewaehlt.id)) }, icon("fa-usb"), ` ${t("usb")}`) : null,
     ),
     el("small", { class: "tk-hinweis" }, t("gManuellText")),
     el("button", { type: "button", class: "btn btn-outline-secondary", onclick: zu }, t("abbrechen")),
@@ -300,7 +297,7 @@ function verbindungPanel() {
   // USB: keine Suche, sondern Auswahl des Anschlusses (Gerät per Kabel am PC)
   const sucher =
     filter === "serial"
-      ? el("button", { type: "button", class: "tk-such", onclick: () => (window.thinkkira?.usbVorwahl?.(null), verbindeMit("serial", {}, gewaehlt.id)) }, icon("fa-usb"), el("span", {}, t("gUsbWaehlen")))
+      ? el("button", { type: "button", class: "tk-such", disabled: laeuftId === "usb-suche", onclick: () => verbindeMit("serial", {}, gewaehlt.id, "usb-suche") }, laeuftId === "usb-suche" ? el("span", { class: "tk-spin" }) : icon("fa-usb"), el("span", {}, t(laeuftId === "usb-suche" ? "gUsbSucht" : "gUsbSuchen")))
       : el("button", { type: "button", class: "tk-such", disabled: suche.laeuft, onclick: () => suchen(true) }, suche.laeuft ? el("span", { class: "tk-spin" }) : icon("fa-magnifying-glass"), el("span", {}, sucheText));
 
   return el(
@@ -630,11 +627,11 @@ function kabelUebergeben() {
   usbZurueck();
 }
 
-// Mit Kabel: Gerät vorwählen (gemerktes USB-Gerät dieses Typs, sonst der einzige Anschluss) und den Loader verbinden lassen.
+// Mit Kabel: Gerät vorwählen (das einzige angesteckte dieses Typs, sonst Auswahl mit Namen) und den Loader verbinden lassen.
 // Läuft noch im Tipp auf die Zeile (Browser verlangt einen Klick für USB).
 async function kabelVerbinden(box, frei) {
-  const e = gemerkt().find((x) => x.art === "serial" && x.geraet === gewaehlt.id && x.usb) || gemerkt().find((x) => x.art === "serial" && x.usb);
-  window.thinkkira?.usbVorwahl?.(e?.usb ? { vendorId: e.usb.vendorId, productId: e.usb.productId } : {});
+  usbWunsch(gewaehlt.id); // genau ein Gerät dieses Typs am Kabel: gleich nehmen; mehrere: fragen, welches
+  window.thinkkira?.usbVorwahl?.({});
   await frei;
   if (box.querySelector(".tk-devbar .text-bg-success")) return;
   for (let i = 0; i < 30; i++) {
