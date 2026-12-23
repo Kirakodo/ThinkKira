@@ -88,6 +88,8 @@ Braucht Firmware GAT 0.9.15.
 
 M5 und SX zeigen die anderen Geräte und deren SOS über WLAN nur mit einer Adresse mit `?k=…`, denn ohne sie kann niemand Positionen abrufen.
 
+Nach dem Einschalten meldet sich jedes Gerät einmal, auch wenn es noch keine Position hat (ab M5 0.9.15, SX 0.8.13, GAT 0.9.18). Auf der Live-Seite steht dann „Eingeschaltet, noch keine Position“. Eine frühere Position bleibt dort stehen. M5 und SX brauchen dafür WLAN, das GAT das verbundene Programm.
+
 Beim GAT muss das Programm offen und das Gerät verbunden bleiben. Bei einem GAT vor 0.9.16 ist das Senden nach einem Neustart des Programms aus.
 
 ## MQTT
