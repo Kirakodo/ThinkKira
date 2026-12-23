@@ -92,7 +92,7 @@ Beim GAT muss das Programm offen und das Gerät verbunden bleiben. Nach einem Ne
 
 ## MQTT
 
-Braucht die nächste Firmware (M5, SX, GAT). Vorher gibt es die Seite nicht.
+Ab Firmware M5 0.9.14, SX 0.8.12 und GAT 0.9.16. Vorher gibt es die Seite nicht.
 
 1. Gerät verbinden → **Gerät** → **MQTT**.
 2. **Server**: Adresse (z. B. `mqtt.example.com:8883`), Benutzer und Passwort eintragen, **TLS** passend zum Port. Leere Adresse = öffentlicher Meshtastic-Server, dort können Fremde mitlesen.
