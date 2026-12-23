@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("thinkkira", {
   lan: (anfrage) => ipcRenderer.invoke("tk-lan", anfrage),
   // Live-Standort des GAT an die eingetragene Webhook-Adresse senden
   live: (url, daten) => ipcRenderer.invoke("tk-live", url, daten),
+  // Wetter für das GAT vom eigenen WeatherNow-Server
+  wetter: (anfrage) => ipcRenderer.invoke("tk-wetter", anfrage),
   // Update ohne Internet: Firmware im Heimnetz bereitstellen
   bereitstellen: (a) => ipcRenderer.invoke("tk-bereitstellen", a),
   bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),

@@ -1,6 +1,6 @@
 // ThinkKira – PC-Programm (Electron). Lädt die gemeinsame Oberfläche aus dist/.
 // Web Serial und Web Bluetooth laufen in Chromium mit; die Geräteauswahl leiten wir an die Oberfläche weiter.
-const { app, BrowserWindow, ipcMain, net, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, net, session, shell } = require("electron");
 const path = require("node:path");
 
 const ERLAUBT = /^https:\/\/(api\.github\.com|github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)\//;
@@ -183,6 +183,31 @@ ipcMain.handle("tk-live", async (_e, url, daten) => {
   if (!/^https?:$/.test(new URL(url).protocol)) throw new Error("Adresse nicht erlaubt");
   const r = await net.fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "ThinkKira-PC" }, body: JSON.stringify(daten), credentials: "omit", signal: AbortSignal.timeout(15000) });
   return r.status;
+});
+
+// Wetter für das GAT: nur GET an /api/v1/weather des eingetragenen WeatherNow-Servers. Der hat ein eigenes Zertifikat:
+// zertifikat = Fingerabdruck vom letzten Mal (leer: beim ersten Mal annehmen). Passt er nicht, geht keine Anfrage raus.
+ipcMain.handle("tk-wetter", async (_e, { url, token, zertifikat }) => {
+  const u = new URL(url);
+  if (!/^https?:$/.test(u.protocol) || u.pathname !== "/api/v1/weather" || !/^[\w-]{8,100}$/.test(token || "")) throw new Error("Adresse nicht erlaubt");
+  // eigene, leere Sitzung je Abruf: Chromium merkt sich die Zertifikatsprüfung sonst
+  const ses = session.fromPartition(`tk-wetter-${require("crypto").randomUUID()}`);
+  let gesehen = "",
+    fremd = false;
+  ses.setCertificateVerifyProc((frage, fertig) => {
+    if (frage.hostname !== u.hostname) return fertig(-2);
+    if (frage.verificationResult === "net::OK") return fertig(0);
+    gesehen = frage.certificate.fingerprint;
+    fremd = !!zertifikat && zertifikat !== gesehen;
+    fertig(fremd ? -2 : 0);
+  });
+  try {
+    const r = await ses.fetch(u.href, { headers: { Authorization: `Bearer ${token}`, "User-Agent": "ThinkKira-PC" }, redirect: "error", credentials: "omit", signal: AbortSignal.timeout(30000) });
+    return { status: r.status, text: (await r.text()).slice(0, 2000), zertifikat: gesehen };
+  } catch (e) {
+    if (fremd) return { fremd: true };
+    throw e;
+  }
 });
 
 // mDNS-Suche nach „_meshtastic._tcp“ (die ThinkKira-Firmware meldet tk_model und thinkkira-Version)
