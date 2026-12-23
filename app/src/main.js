@@ -10,7 +10,7 @@ import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeic
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
 import { weiterleitenEinrichten, kannWeiterleiten, einstellung as liveEinstellung, stand as liveStand } from "./weiterleiten.js";
 import { mqttEinrichten, mqttStand } from "./mqtt.js";
-import { liveDialog } from "./livedialog.js";
+import { liveDialog, liveKasten } from "./livedialog.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
@@ -455,7 +455,7 @@ const spracheWechseln = (l) => (laufende().length ? alert(t("pWarten")) : sprach
 const appZeilen = (v) =>
   [
     v && kannWeiterleiten(v.geraet)
-      ? { id: "app:live", bei: "cfg:position", titel: t("lKnopf"), ic: "fa-tower-broadcast", wert: liveEinstellung(v.key).an ? liveStand(v.key) || t("lAnKurz") : t("lAusKurz"), suche: ["Webhook", "GPS", "Position", t("lAdresse")], aktion: () => liveDialog(v, auffrischen) }
+      ? { id: "app:live", bei: "cfg:position", titel: t("lKnopf"), ic: "fa-tower-broadcast", wert: liveEinstellung(v.key).an ? liveStand(v.key) || t("lAnKurz") : t("lAusKurz"), suche: ["Webhook", "GPS", "Position", t("lAdresse")], aktion: () => liveDialog(v, auffrischen), kasten: (wahl) => liveKasten(v, wahl) }
       : null,
     { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheWechseln },
     { id: "app:anim", titel: t("animationen"), ic: "fa-wand-magic-sparkles", an: animStufe(), optionen: [["voll", t("animVoll")], ["dezent", t("animDezent")], ["aus", t("animAus")]], setzen: animSetzen },

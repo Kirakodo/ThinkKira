@@ -1818,12 +1818,16 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 .tk-m-knoepfe button {
   flex: 1;
 }
-.tk-live[open] {
+.tk-live[open],
+.tk-live-kasten {
   display: grid;
   gap: 0.6rem;
 }
 .tk-live h3 {
   margin: 0;
+}
+.tk-live-kasten .tk-m-knoepfe button {
+  flex: none;
 }
 .tk-live .form-switch .form-check-input:checked {
   background-color: var(--tk-blau);

@@ -164,8 +164,9 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 ## Live-Standort für das GAT (Sven 23.12.: „sendet es über die bestehende Verbindung, also BT oder USB“)
 
 - `app/src/weiterleiten.js`: holt je GAT die Position (`pos`) und schickt sie wie M5/SX als JSON an die eingetragene Adresse. PC über `thinkkira.live()` (Hauptprogramm), Android über das Capacitor-Plugin `CapacitorHttp`, damit die Zielseite keine CORS-Freigabe braucht.
-- Fenster in `app/src/livedialog.js`, geöffnet über Karte → Orten und über Gerät → App (`appZeilen` in `main.js`; `bei` nennt die Zeile, hinter der eine neuere Firmware den Eintrag einsortieren kann).
-- Adressfeld bleibt leer (Sven), auch bei M5 und SX. Nach Programmstart ist das Senden aus.
+- Ab GAT 0.9.16 stehen an/aus, Adresse, Name und Abstand im Gerät (Sven: „nicht immer mit dem PC verbunden, sondern mal mit dem Handy“): Befehl `live` wie beim M5 (`lv|…`). `live|pos` gibt je Abstand nur eine Meldung aus (`LP|…`), damit PC und Handy zusammen nicht doppelt senden. Nach einem Neustart des GAT aus, wie am M5. Früher im Programm eingetragene Angaben werden einmal übernommen. Ältere GAT: wie bisher nur im Programm.
+- `app/src/livedialog.js`: Kasten auf der Seite GPS (`kasten` in `appZeilen`, eingebaut in `liveBox()` im Konfigurator des GAT) und als Fenster über Karte → Orten und über Gerät → App (`appZeilen` in `main.js`; `bei` nennt die Zeile, hinter der eine neuere Firmware den Eintrag einsortieren kann).
+- Adressfeld bleibt leer (Sven), auch bei M5 und SX.
 - Getestet mit nachgebautem GAT in PC- und Handy-Breite gegen die Live-Seite auf einem Testserver. **Offen:** echtes GAT, der Versand über Electron und Android selbst, Android im Hintergrund.
 
 ## MQTT für alle Geräte (Sven 23.12.: „baue MQTT für alle Geräte ein“, auswählen, was gesendet und geholt wird)
