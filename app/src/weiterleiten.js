@@ -1,7 +1,7 @@
 // Live-Standort für das GAT: Es hat kein WLAN, deshalb holt das Programm die Position über die bestehende Verbindung
 // (Bluetooth oder USB) und schickt sie an die Webhook-Adresse. Gleiches JSON wie bei M5 und SX (KiraLive.cpp, positionJson).
 // Ab GAT 0.9.16 stehen an/aus, Adresse, Name und Abstand im Gerät (Befehl „live“): PC und Handy lesen sie von dort, und das
-// Gerät gibt jede fällige Meldung nur einmal aus, auch wenn beide verbunden sind. Nach einem Neustart des GAT ist es aus (wie am M5).
+// Gerät gibt jede fällige Meldung nur einmal aus, auch wenn beide verbunden sind. Es bleibt an, bis man es ausschaltet (ab 0.9.18 auch nach einem Neustart des GAT).
 // Ältere GAT: Die Angaben stehen nur in diesem Programm, geholt wird mit „pos“.
 import { t } from "./sprache.js";
 import { istAndroid } from "./plattform.js";
