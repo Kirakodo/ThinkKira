@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -27,11 +28,22 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * ThinkKira-Geräte im WLAN finden: mDNS-Dienst „_meshtastic._tcp“ (die Firmware meldet dazu tk_model und thinkkira-Version).
@@ -254,6 +266,104 @@ public class NetzPlugin extends Plugin {
             if (server != null) server.close();
         } catch (Exception ignored) {}
         server = null;
+    }
+
+    /**
+     * Wetter für das GAT vom eigenen WeatherNow-Server (eigenes Zertifikat): wetter({ url, token, zertifikat }).
+     * Ein normales Zertifikat prüft Android selbst. Sonst zählt der Fingerabdruck: leer = beim ersten Mal annehmen und
+     * zurückgeben, danach muss er gleich sein. Passt er nicht, wird abgebrochen, bevor der Token gesendet wird.
+     */
+    @PluginMethod
+    public void wetter(PluginCall call) {
+        final String adresse = call.getString("url", ""), token = call.getString("token", ""), bekannt = call.getString("zertifikat", "");
+        new Thread(() -> {
+            JSObject r = new JSObject();
+            Fingerabdruck pruefer = null;
+            HttpURLConnection c = null;
+            try {
+                URL url = new URL(adresse);
+                if (!url.getProtocol().matches("https?") || !"/api/v1/weather".equals(url.getPath())) throw new Exception("Adresse nicht erlaubt");
+                c = (HttpURLConnection) url.openConnection();
+                if (c instanceof HttpsURLConnection) {
+                    pruefer = new Fingerabdruck(bekannt);
+                    final Fingerabdruck p = pruefer;
+                    SSLContext ssl = SSLContext.getInstance("TLS");
+                    ssl.init(null, new TrustManager[] { p }, null);
+                    HttpsURLConnection s = (HttpsURLConnection) c;
+                    s.setSSLSocketFactory(ssl.getSocketFactory());
+                    // Eigenes Zertifikat: Der Fingerabdruck steht für den Server, der Name darin passt meist nicht
+                    final HostnameVerifier normal = HttpsURLConnection.getDefaultHostnameVerifier();
+                    s.setHostnameVerifier((name, sitzung) -> !p.gesehen.isEmpty() || normal.verify(name, sitzung));
+                }
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                c.setRequestProperty("Authorization", "Bearer " + token);
+                c.setRequestProperty("User-Agent", "ThinkKira-Android");
+                int code = c.getResponseCode();
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream()) {
+                    byte[] puffer = new byte[2048];
+                    int n;
+                    while (in != null && out.size() < 8192 && (n = in.read(puffer)) > 0) out.write(puffer, 0, n);
+                }
+                r.put("status", code);
+                r.put("text", new String(out.toByteArray(), StandardCharsets.UTF_8));
+                r.put("zertifikat", pruefer == null ? "" : pruefer.gesehen);
+                call.resolve(r);
+            } catch (Exception e) {
+                if (pruefer != null && pruefer.fremd) {
+                    r.put("fremd", true);
+                    call.resolve(r);
+                } else call.reject(e.getMessage() != null ? e.getMessage() : e.toString());
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
+    }
+
+    private static final class Fingerabdruck implements X509TrustManager {
+        final String bekannt;
+        volatile String gesehen = "";
+        volatile boolean fremd = false;
+        private final X509TrustManager normal;
+
+        Fingerabdruck(String bekannt) throws Exception {
+            this.bekannt = bekannt == null ? "" : bekannt;
+            TrustManagerFactory f = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            f.init((KeyStore) null);
+            normal = (X509TrustManager) f.getTrustManagers()[0];
+        }
+
+        @Override
+        public void checkClientTrusted(X509Certificate[] kette, String art) throws CertificateException {
+            throw new CertificateException("nicht vorgesehen");
+        }
+
+        @Override
+        public void checkServerTrusted(X509Certificate[] kette, String art) throws CertificateException {
+            try {
+                normal.checkServerTrusted(kette, art);
+                return;
+            } catch (CertificateException eigenes) {
+                // eigenes Zertifikat: weiter mit dem Fingerabdruck
+            }
+            try {
+                byte[] h = MessageDigest.getInstance("SHA-256").digest(kette[0].getEncoded());
+                gesehen = "sha256/" + Base64.encodeToString(h, Base64.NO_WRAP);
+            } catch (NoSuchAlgorithmException e) {
+                throw new CertificateException(e);
+            }
+            if (!bekannt.isEmpty() && !bekannt.equals(gesehen)) {
+                fremd = true;
+                throw new CertificateException("anderes Zertifikat als beim letzten Mal");
+            }
+        }
+
+        @Override
+        public X509Certificate[] getAcceptedIssuers() {
+            return normal.getAcceptedIssuers();
+        }
     }
 
     private static byte[] lade(String adresse) throws Exception {

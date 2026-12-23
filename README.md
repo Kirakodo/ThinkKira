@@ -68,6 +68,7 @@ Das geht erst nach Schritt 1 und 2.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
+- **Ohne GPS:** Unter GPS (M5, GAT) oder Standort (SX) trägst du einen festen Standort ein. Das GAT bekommt sein Wetter auch für einen eingetragenen Ort.
 - **Designer:** Bildschirm-Seiten, Startseite und Menüs gestalten.
 - **Karte:** Wegpunkte, Routen und Tracks (M5 und GAT), eigene Offline-Karten (nur M5, das GAT hat keinen Kartenspeicher).
 - **Einmal verbinden:** Gerät unter Start verbinden, das Programm merkt es sich, bis du es mit dem Papierkorb löschst, und verbindet im Hintergrund neu. Alle Werkzeuge nutzen diese eine Verbindung. WLAN ist Standard (Geräte im Netz werden gefunden), dazu Bluetooth (PC und Android) und USB (PC).
@@ -169,6 +170,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Selbst-Update: „Update verfügbar“ oben, ein Tipp installiert (Android: Paket-Installer, PC: still, startet neu).
 - Einmal verbinden: Gerät unter Start verbinden, Geräte werden gemerkt, Neu-Verbinden im Hintergrund, Anzeige oben rechts. Konfigurator, Designer, Karte und Update nutzen diese Verbindung (ab Firmware M5 0.9.5, SX 0.8.3, GAT 0.9.7).
 - **Live-Standort für das GAT:** Das Programm schickt die Position über die bestehende Verbindung (Bluetooth, USB) an deine Live-Seite. Die Einstellung steht auch unter **Gerät** → **App**, mit klarer Meldung beim Speichern.
+- **Wetter für das GAT** geht jetzt auch im Programm (PC und Android), auch ohne GPS: einfach einen Ort eintragen (ab Firmware GAT 0.9.15).
+- **Fester Standort** für Geräte ohne GPS oder ohne Empfang: Koordinaten unter GPS bzw. Standort eintragen (ab Firmware M5 0.9.13, SX 0.8.11, GAT 0.9.15).
 - Alle Texte des Programms auf Deutsch und Englisch (auch Bluetooth-Kopplung und GAT-Update).
 - Windows: Installer (Inno Setup) und Portable-Version. Android: signiert wie WeatherNow und Regalblick.
 - Neue Seite **Ortung**: Gerät auf der Karte, Entfernung und Richtung vom Handy, Piepen + Blinken (Firmware-Befehl `find`, ab M5 0.9.6, SX 0.8.4, GAT 0.9.8), Hinführen, Teilen. Menü jetzt: Start, Ortung, Karte, Gerät, Designer, Firmware.

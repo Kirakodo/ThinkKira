@@ -24,7 +24,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 ### Phase 2
 - `app/src/quelle.js` beantwortet die Abrufe der Werkzeuge an `https://tkfw.invalid/<gerät>/firmware.php` selbst (wie `web/flash/firmware.php`), lädt direkt von GitHub (PC: Hauptprogramm, Android: CapacitorHttp) und speichert Werkzeuge für offline.
 - Getestet: Browser (Desktop + Handy-Größe, DE/EN) und PC-Programm (Electron unter Linux): alle Werkzeuge von M5, SX, GAT laden.
-- Noch offen: SX hat keine Karte im Firmware-Repo. GAT-Werkzeuge sind nur Deutsch. Wetter (GAT) geht im Programm noch nicht. Android-Bau erst in Actions prüfbar.
+- Noch offen: SX hat keine Karte im Firmware-Repo. GAT-Werkzeuge sind nur Deutsch. Android-Bau erst in Actions prüfbar.
 - Offen für Sven: 4 Secrets anlegen, Push freigeben. → Secrets angelegt, Signatur geprüft.
 
 ### Phase 3

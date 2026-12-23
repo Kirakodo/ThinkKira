@@ -7,6 +7,7 @@
 //   PC: über das Hauptprogramm (kein CORS), Android: CapacitorHttp (nativ), Browser (Entwicklung): Vite-Proxy /ghdl.
 // Erfolgreiche Abrufe von Werkzeugen und manifest.json landen im Zwischenspeicher, damit das Programm auch offline startet.
 import { GERAETE } from "./geraete.js";
+import { wetterHolen } from "./wetter.js";
 
 export const PROXY = "https://tkfw.invalid/";
 export const firmwareAdresse = (g) => `${PROXY}${g.id}/firmware.php`;
@@ -70,7 +71,6 @@ export function ziel(repo, q) {
     if (!/^[a-z0-9-]{1,40}$/.test(m)) return { fehler: "unbekannte Karte" };
     return { url: rel(m.startsWith("voll-") ? "download/karten-voll" : "download/karten", m + ".tkm"), mime: "application/octet-stream" };
   }
-  if (q.has("weather")) return { fehler: "Wetter vom WeatherNow-Server geht im Programm noch nicht." };
   if (!/^[a-z0-9._-]{1,80}$/i.test(asset)) return { fehler: "unbekannte Datei" };
   if (q.has("tag")) {
     if (!TAG.test(q.get("tag"))) return { fehler: "unbekannte Version" };
@@ -144,7 +144,7 @@ async function lanAnfrage(eingabe, init = {}) {
 export function proxyEinrichten() {
   window.fetch = (eingabe, init) => {
     const url = typeof eingabe === "string" ? eingabe : eingabe instanceof URL ? eingabe.href : eingabe?.url;
-    if (url && url.startsWith(PROXY)) return proxyAntwort(url);
+    if (url && url.startsWith(PROXY)) return new URL(url).searchParams.has("weather") ? wetterHolen(init?.body) : proxyAntwort(url);
     if (url && window.thinkkira?.lan && PRIVAT.test(url)) return lanAnfrage(eingabe, init);
     return echtesFetch(eingabe, init);
   };
