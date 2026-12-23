@@ -1,4 +1,4 @@
-// Übernommen aus Kirakodo/ThinkKiraM5 web/config/src/live.js (Änderungen zuerst dort). Nur deFehler hier eingebaut.
+// Übernommen aus Kirakodo/ThinkKiraM5 web/config/src/live.js (Änderungen zuerst dort). Hier anders: deFehler, id bei „host“, ohneKnoten.
 // ThinkKira – schlanke Geräteverbindung (USB, Bluetooth, WLAN) für ThinkKira-Befehle auf Port 287.
 // Genutzt vom Designer für Live-Änderungen; der Konfigurator nutzt openWlan() für „Per WLAN verbinden“.
 // SPDX-License-Identifier: GPL-3.0-only
@@ -144,7 +144,7 @@ export class KiraLink {
       // "host": zentrale Verbindung des ThinkKira-Programms (window.ThinkKiraHost) mitbenutzen
       const transport =
         kind === "host" ? await window.ThinkKiraHost.transport(host) : kind === "serial" ? await TransportWebSerial.create(115200) : kind === "wlan" ? await openWlan(host) : await TransportWebBluetooth.create();
-      const device = new MeshDevice(transport);
+      const device = new MeshDevice(transport, this.ohneKnoten ? 69420 : undefined); // 69420 = nur Einstellungen, keine Knotenliste
       this.device = device;
       this.transport = transport;
       this.kind = kind;

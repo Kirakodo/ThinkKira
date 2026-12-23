@@ -2055,6 +2055,45 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   height: 100%;
   background: var(--tk-blau);
 }
+.tk-fw-schritte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--tk-leise);
+}
+.tk-fw-schritte:empty {
+  display: none;
+}
+.tk-fw-schritte li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.tk-fw-schritte .gut i {
+  color: var(--tk-teal, #2dd4bf);
+}
+.tk-fw-schritte .an {
+  font-weight: 600;
+  color: var(--tk-text);
+}
+.tk-fw-schritte .an i {
+  color: var(--tk-blau);
+}
+.tk-fw-detail {
+  display: block;
+  margin-top: 0.35rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--tk-leise);
+}
+.tk-fw-detail.still {
+  color: #fbbf24;
+}
 .tk-fw-neu .tk-fw-mehr {
   margin-top: 0.7rem;
   padding: 0.9rem;

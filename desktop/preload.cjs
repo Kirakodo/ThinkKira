@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld("thinkkira", {
   // Update ohne Internet: Firmware im Heimnetz bereitstellen
   bereitstellen: (a) => ipcRenderer.invoke("tk-bereitstellen", a),
   bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),
+  // Protokoll für USB und Firmware: %APPDATA%\\ThinkKira\\firmware.log
+  protokoll: (text) => ipcRenderer.send("tk-protokoll", text),
   programm: () => ipcRenderer.invoke("tk-programm"),
   pcUpdate: () => ipcRenderer.invoke("tk-pc-update"),
   bleSuche: (dauer) => ipcRenderer.invoke("tk-ble-suche", dauer),

@@ -131,7 +131,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 **Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
-**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf und zeigt Prozent. GAT: am PC mit Kabel, in der Android-App per Bluetooth. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
+**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
 
 Unter **Mehr**: **Ohne Internet** (M5, SX: das Programm gibt die Firmware im WLAN weiter) und am PC **Neu aufspielen**, **Ältere Version**, **Sicherung**. Einige Schritte gehen nur nacheinander, dann steht dort **wartet**: mehrere GAT oder mehrere SX am Kabel, GAT per Bluetooth, Ohne Internet.
 
@@ -220,6 +220,10 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Einstellungen, Designer und Karte zeigen immer das verbundene Gerät, auch wenn unter Start ein anderer Typ angetippt ist.
 - PC: Das Fenster „Bluetooth-Gerät wählen“ öffnet sich nur noch, wenn du unter **Gerät manuell hinzufügen** auf Bluetooth klickst, nicht mehr beim Suchen oder Neuverbinden.
 - WLAN: In der Suche gefundene M5 und SX lassen sich wieder verbinden (PC und Android), auch wenn der Router ihnen eine neue Adresse gegeben hat. Vorher kam „nicht erreichbar“ mit einer Adresse, die auf `:4403` endet.
+- **Fix Firmware per USB (M5, SX):** Das Update blieb bei „Lese Chip, Speicher und installierte Firmware“ stehen oder meldete „USB-Anschluss ist belegt“. Das Programm gibt den Anschluss jetzt sicher frei, spart das unnötige Auslesen und überträgt beim M5 langsamer. Klappt es nicht, startet es das Gerät neu und versucht es einmal allein und langsam.
+- **Firmware zeigt je Gerät den Schritt** (Laden, Verbinden, Schreiben, Neustart), Prozent und Restzeit. Antwortet ein Gerät nicht, steht dort seit wann und wann das Programm eingreift. Nach einem Fehler steht der Schritt dabei, in dem es passiert ist.
+- **Fix: Version und „Aktualisieren“ fehlten** auf der Seite Firmware, vor allem beim SX über WLAN. Das Programm fragt jetzt weiter, bis das Gerät seine Version nennt, und holt beim Verbinden die lange Knotenliste nicht mehr mit. Gilt für M5, SX und GAT, am PC und in der Android-App. Verbinden und Updates über WLAN beginnen dadurch schneller.
+- PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 
 ## Für Entwickler
 
@@ -228,6 +232,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 | `app/` | gemeinsame Oberfläche (Vite, JavaScript). Geräte und Werkzeuge: `app/src/geraete.js` |
 | `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
 | `app/src/firmware.js` | Seite Firmware: ein Vorgang je Gerät (Kabel, ohne Kabel, Bluetooth) |
+| `app/src/schritte.js` | Schritte und Restzeit der Firmware-Updates |
+| `app/src/geraet/anschluss.js` | USB-Anschluss sicher öffnen, schließen, Gerät neu starten |
 | `app/src/werkzeuge.js` | baut die Werkzeuge ein, eine Ausgabe je Gerät |
 | `desktop/` | PC-Programm (Electron), Installer in `desktop/installer/` |
 | `android/` | Android-App (Capacitor) |

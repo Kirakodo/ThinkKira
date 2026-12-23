@@ -108,8 +108,10 @@ M5 und SX brauchen WLAN. Beim GAT muss das Programm oder die App offen und das G
 2. Beim Gerät **Aktualisieren** antippen, oder oben **Alle aktualisieren**. Mehrere Geräte laufen gleichzeitig.
 3. Warten, bis **Fertig** dasteht. Du kannst dabei die Seite wechseln und an den anderen Geräten weiterarbeiten. Programm nicht schließen, Kabel nicht abziehen.
 
+Beim Gerät steht der laufende Schritt (z. B. **Schritt 3 von 4: Schreiben**), Prozent und wie lange es noch dauert.
+
 - **M5 / SX per WLAN oder Bluetooth:** Das Gerät lädt die Firmware selbst und startet neu. Es muss in einem WLAN mit Internet sein.
-- **Am USB-Kabel (PC):** Das Programm spielt auf und zeigt Prozent. Einstellungen, Bluetooth-Kopplung und Design bleiben erhalten.
+- **Am USB-Kabel (PC):** Das Programm spielt auf (M5 und SX meist 1 bis 2 Minuten). Klappt es nicht, startet es das Gerät neu und macht von selbst einen zweiten, langsameren Versuch (ca. 5 Minuten). Einstellungen, Bluetooth-Kopplung und Design bleiben erhalten.
 - **GAT:** am PC mit Kabel, in der Android-App per Bluetooth (beim ersten Mal PIN eingeben, steht am Gerät).
 - **Mehr → Ohne Internet (M5/SX):** Das Programm lädt die Firmware und gibt sie dem Gerät im selben WLAN. Programm offen lassen. Am PC beim ersten Mal die Windows-Firewall-Frage mit „Zulassen“ beantworten.
 - **Mehr → Mit Kabel (PC):** Neu aufspielen, Ältere Version, Sicherung (Backup erstellen und zurückspielen).
@@ -144,5 +146,12 @@ Sprache: oben rechts **DE / EN**.
 
 ## Fehlersuche
 
+- **Firmware zeigt „Version wird gelesen …“:** Das Gerät hat noch nicht geantwortet, das Programm fragt von selbst weiter. **Aktualisieren** geht trotzdem.
+- **Firmware per USB bricht ab:**
+  1. Kabel abziehen.
+  2. Reset-Taste am Gerät einmal kurz drücken, 20 Sekunden warten.
+  3. Kabel direkt am PC anstecken, nicht am Hub.
+  4. **Nochmal** antippen.
+  5. Geht es wieder nicht: Datei `%APPDATA%\ThinkKira\firmware.log` schicken, darin steht der genaue Ablauf.
 - **Kein Anschluss in der Liste:** anderes USB-Kabel (Datenkabel) probieren, Treiber für CP210x/CH340 installieren.
 - **App lässt sich nicht über die alte installieren:** alte App deinstallieren (passiert nur, solange es noch keinen festen Signatur-Schlüssel gibt).
