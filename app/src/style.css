@@ -1818,6 +1818,17 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
 .tk-m-knoepfe button {
   flex: 1;
 }
+.tk-live[open] {
+  display: grid;
+  gap: 0.6rem;
+}
+.tk-live h3 {
+  margin: 0;
+}
+.tk-live .form-switch .form-check-input:checked {
+  background-color: var(--tk-blau);
+  border-color: var(--tk-blau);
+}
 
 /* Unterseite ohne Gerät (wie Meshtastic „Kein Gerät verbunden“) */
 .tk-leer {

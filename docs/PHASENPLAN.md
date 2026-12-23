@@ -160,3 +160,9 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - `flashTeile()`: Das Komplett-Abbild überschreibt den leeren Bereich 0x9000–0xE000 nicht mehr, so bleiben Bluetooth-Kopplung und SX-Design erhalten.
 - Getestet mit nachgebauten Geräten (zwei M5 mit gleicher Mesh-Nummer, SX, GAT; USB und WLAN, PC- und Android-Oberfläche). **Offen:** Test mit echten Geräten, GAT-Update per Bluetooth am Handy.
 - Entwürfe: https://claude.ai/artifact/6U1s6QSjiX8f25DUHqvDdH
+
+## Live-Standort für das GAT (Sven 23.12.: „sendet es über die bestehende Verbindung, also BT oder USB“)
+
+- `app/src/weiterleiten.js`: holt je GAT die Position (`pos`) und schickt sie wie M5/SX als JSON an die eingetragene Adresse. PC über `thinkkira.live()` (Hauptprogramm), Android über das Capacitor-Plugin `CapacitorHttp`, damit die Zielseite keine CORS-Freigabe braucht.
+- Adressfeld bleibt leer (Sven), auch bei M5 und SX. Nach Programmstart ist das Senden aus.
+- Getestet mit nachgebautem GAT in PC- und Handy-Breite gegen die Live-Seite auf einem Testserver. **Offen:** echtes GAT, der Versand über Electron und Android selbst, Android im Hintergrund.
