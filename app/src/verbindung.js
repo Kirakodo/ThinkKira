@@ -292,7 +292,7 @@ class Verbindung {
     for (const fn of beiErkennen) fn(this);
     const { MeshDevice } = await import("@meshtastic/core");
     const v = this.virtuell();
-    const device = new MeshDevice(v);
+    const device = new MeshDevice(v, NUR_EINSTELLUNGEN);
     let ich = 0;
     let hw = "";
     let abbruch = () => {};
@@ -330,7 +330,8 @@ class Verbindung {
     await Promise.race([fertig, new Promise((ok) => (abbruch = ok))]);
     clearInterval(nochmal);
     if (!this.physisch) return false;
-    device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
+    const frage = () => device.sendPacket(new TextEncoder().encode("get"), 287, "self", 0, false, false).catch(() => {});
+    frage();
     if (this.geraet === "gat") uhrStellen(device).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
     this.num = ich;
@@ -338,9 +339,26 @@ class Verbindung {
     const n = knoten.get(ich);
     if (n?.user?.longName) this.name = n.user.longName;
     this.kurz = n?.user?.shortName || "";
-    device.complete?.();
-    await v.disconnect();
+    const zu = async () => (device.complete?.(), v.disconnect());
+    if (this.version || !(ich || geantwortet)) await zu();
+    else this.versionNachholen(frage).finally(zu); // läuft im Hintergrund weiter, das Gerät ist schon bedienbar
     return geantwortet;
+  }
+
+  // Das Gerät antwortet auf „get“ erst, wenn es alles andere geschickt hat (holt ein Werkzeug gerade die Knotenliste, dauert
+  // das über WLAN), und Antworten können verloren gehen. Ohne Version gäbe es kein Update: weiter zuhören und neu fragen.
+  async versionNachholen(frage) {
+    const p = this.physisch;
+    let naechste = Date.now() + 3000;
+    let abstand = 5000;
+    while (this.physisch === p && !this.version) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (this.version || this.physisch !== p || Date.now() < naechste) continue;
+      frage();
+      naechste = Date.now() + abstand;
+      abstand = Math.min(abstand * 1.5, 60000);
+    }
+    if (this.version && this.physisch === p) melden();
   }
 }
 
@@ -361,6 +379,10 @@ function chipNummer(i) {
   if (!b?.length || b.every((x) => x === b[0])) return ""; // leer oder nicht gebrannt
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
+
+// Kennung bei Meshtastic für „nur Einstellungen, ohne Knotenliste“: Die Liste holt das Gerät über WLAN Knoten für Knoten,
+// das dauert bei vielen Knoten länger als eine halbe Minute.
+export const NUR_EINSTELLUNGEN = 69420;
 
 // Das GAT meldet sich als RAK4631 (9): seine variant.h setzt RAK4630, das zählt in architecture.h vor PRIVATE_HW (255)
 const MODELL = { 107: "m5", 110: "sx", 132: "sx", 9: "gat", 255: "gat" };

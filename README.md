@@ -222,6 +222,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - WLAN: In der Suche gefundene M5 und SX lassen sich wieder verbinden (PC und Android), auch wenn der Router ihnen eine neue Adresse gegeben hat. Vorher kam „nicht erreichbar“ mit einer Adresse, die auf `:4403` endet.
 - **Fix Firmware per USB (M5, SX):** Das Update blieb bei „Lese Chip, Speicher und installierte Firmware“ stehen oder meldete „USB-Anschluss ist belegt“. Das Programm gibt den Anschluss jetzt sicher frei, spart das unnötige Auslesen und überträgt beim M5 langsamer. Klappt es nicht, startet es das Gerät neu und versucht es einmal allein und langsam.
 - **Firmware zeigt je Gerät den Schritt** (Laden, Verbinden, Schreiben, Neustart), Prozent und Restzeit. Antwortet ein Gerät nicht, steht dort seit wann und wann das Programm eingreift. Nach einem Fehler steht der Schritt dabei, in dem es passiert ist.
+- **Fix: Version und „Aktualisieren“ fehlten** auf der Seite Firmware, vor allem beim SX über WLAN. Das Programm fragt jetzt weiter, bis das Gerät seine Version nennt, und holt beim Verbinden die lange Knotenliste nicht mehr mit. Gilt für M5, SX und GAT, am PC und in der Android-App. Verbinden und Updates über WLAN beginnen dadurch schneller.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 
 ## Für Entwickler

@@ -146,6 +146,7 @@ Sprache: oben rechts **DE / EN**.
 
 ## Fehlersuche
 
+- **Firmware zeigt „Version wird gelesen …“:** Das Gerät hat noch nicht geantwortet, das Programm fragt von selbst weiter. **Aktualisieren** geht trotzdem.
 - **Firmware per USB bricht ab:**
   1. Kabel abziehen.
   2. Reset-Taste am Gerät einmal kurz drücken, 20 Sekunden warten.

@@ -322,6 +322,7 @@ async function funk(v, g, frei) {
         gesendet = Date.now();
         link.send(lan ? `upd|lan|${quelle.url}` : "upd|go");
       });
+      link.ohneKnoten = true; // sonst dauert das Anmelden über WLAN bei vielen Knoten zu lange
       await link.connect("host", s.id).catch((e) => !laeuft && schluss(e?.message || String(e)));
     };
     const pruefen = () => {
@@ -403,6 +404,7 @@ let teileDerSeite = null;
 
 const wegFuer = (s) => (s.geraet === "gat" ? (kann().usb ? "kabel" : istAndroid() ? "ble" : null) : s.art === "serial" ? "kabel" : "funk");
 const hatUpdate = (s) => !!s.geraet && s.verbunden && !laufend(s.key) && !istReserviert(s.key) && !!wegFuer(s) && neuer(versionen[s.geraet], s.version);
+const liestVersion = (s) => !!s.geraet && s.verbunden && !s.version && !laufend(s.key) && !istReserviert(s.key);
 const sicher = (l) => {
   const u = l.filter((s) => ungespeichert(s.key)).map((s) => s.name);
   return confirm((l.length > 1 ? t("pSicherAlle").replace("{n}", l.length) : t("uSicher")) + (u.length ? `\n\n${t("pSicherUngespeichert").replace("{namen}", u.join(", "))}` : ""));
@@ -538,7 +540,7 @@ function neueZeile(key) {
           {},
           [t(ART_TEXT[s.art] || "usb"), vNorm(s.version)].filter(Boolean).join(" · "),
           wohin ? [" → ", el("span", { class: "neu" }, neu)] : s.version && /^v\d/.test(neu || "") ? ` · ${t("pAktuell")}` : neu && !/^v\d/.test(neu) ? ` · ${t("pOhneNeu")}` : null,
-          !s.verbunden && !an && !auf ? ` · ${t("gVerbindet")}` : null,
+          !s.verbunden && !an && !auf ? ` · ${t("gVerbindet")}` : liestVersion(s) ? ` · ${t("pLiestVersion")}` : null,
         ),
       );
       const nochmal = v?.zustand === "schlecht" && !v.hand;
@@ -546,7 +548,7 @@ function neueZeile(key) {
         ...(an || !g
           ? []
           : [
-              nochmal || update ? el("button", { type: "button", class: "btn btn-primary", onclick: () => sicher([s]) && starten(key, nochmal ? v.weg : wegFuer(s)) }, t(nochmal ? "pNochmal" : "pAktualisieren")) : null,
+              nochmal || update || (liestVersion(s) && wegFuer(s)) ? el("button", { type: "button", class: "btn btn-primary", onclick: () => sicher([s]) && starten(key, nochmal ? v.weg : wegFuer(s)) }, t(nochmal ? "pNochmal" : "pAktualisieren")) : null,
               mehrPunkte(s).length ? el("button", { type: "button", class: "btn btn-outline-secondary", "aria-expanded": String(auf), onclick: () => (offen.key === key ? klappeZu() : klappeAuf(key)) }, `${t("pMehr")} `, icon(auf ? "fa-chevron-up" : "fa-chevron-down")) : null,
             ].filter(Boolean)),
       );

@@ -171,6 +171,13 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - `app/src/protokoll.js`: Ablauf nach `%APPDATA%\ThinkKira\firmware.log` (höchstens 512 KB, dazu `.alt`).
 - Getestet mit nachgebauten Geräten (einzeln, vier gleichzeitig, Hänger, Abbruch, belegt, falsches Gerät, SX/GAT, WLAN, Ohne Internet, Android-Oberfläche). **Offen:** echte M5.
 
+## SX über WLAN: keine Version, kein „Aktualisieren“ (Sven 23.12.: „sx ist nich möglich über wlan zu updaten“)
+
+- `erkennen()` fragte „get“ genau einmal und wartete 2,5 s. Das Gerät antwortet erst, wenn es alle Einstellungen und Knoten geschickt hat; über WLAN bringt jede Anfrage nur einen Knoten. Mit 120 Knoten nachgestellt: genau Svens Bild, bei M5 und GAT genauso.
+- `NUR_EINSTELLUNGEN` (69420): Meshtastic schickt dann keine Knotenliste. Genutzt beim Erkennen und beim Update (`KiraLink.ohneKnoten`). Werkzeuge und Ortung holen die Liste weiter selbst.
+- `versionNachholen()` hört weiter zu und fragt nach, bis die Version da ist. Solange steht „Version wird gelesen …“, **Aktualisieren** geht schon.
+- Getestet mit nachgebauten M5, SX und GAT (WLAN, USB, PC- und Android-Oberfläche). **Offen:** echte SX, Bluetooth.
+
 ## Live-Standort für das GAT (Sven 23.12.: „sendet es über die bestehende Verbindung, also BT oder USB“)
 
 - `app/src/weiterleiten.js`: holt je GAT die Position (`pos`) und schickt sie wie M5/SX als JSON an die eingetragene Adresse. PC über `thinkkira.live()` (Hauptprogramm), Android über das Capacitor-Plugin `CapacitorHttp`, damit die Zielseite keine CORS-Freigabe braucht.
