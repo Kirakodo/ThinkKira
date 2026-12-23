@@ -8,6 +8,7 @@
 import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor deren Laden
 import { istAndroid } from "./plattform.js";
 import { t } from "./sprache.js";
+import { sicherSchliessen } from "./geraet/anschluss.js";
 import { geraeteSuchen, ohneApiPort, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
 
 const KEY = "tk-gemerkt";
@@ -534,6 +535,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     if (alt) await alt.schliessen();
     v.id = id;
     v.physisch = p;
+    if (art === "serial" && !portErlaubt(p.connection)) throw new Error(t("pBelegt")); // Werkzeug hat ihn in der Zwischenzeit bekommen
     verbindungen.set(id, v);
     v.lesen(p);
     await v.erkennen();
@@ -656,6 +658,8 @@ export async function reservieren(key, typ, { auto = false } = {}) {
     await v.schliessen();
   }
   r.port ||= (await usbPorts()).find((p) => usbGeraet.get(p)?.hw === key) || null;
+  // Das Programm verbindet sich dort vielleicht gerade selbst neu (noch ohne Kennung): auch diese Leitung schließen
+  if (r.port) await portLeeren(r.port);
   melden();
   return r;
 }
@@ -680,15 +684,21 @@ export const reservierung = (key) => reserviert.get(key);
 // Gewählter Anschluss gehört jetzt dem Werkzeug; hält ihn noch eine Verbindung des Programms, diese zuerst schließen
 export async function portNehmen(key, port) {
   if (reserviert.has(key)) reserviert.get(key).port = port;
+  await portLeeren(port);
+  melden();
+  return port;
+}
+async function portLeeren(port) {
   for (const v of [...verbindungen.values()]) {
     if (v.physisch?.connection !== port) continue;
     verbindungen.delete(v.id);
     await v.schliessen();
     wegMerken(v.key);
   }
-  melden();
-  return port;
+  await sicherSchliessen(port);
 }
+// An diesem Anschluss steckt ein anderes Gerät als gedacht: Zuordnung vergessen, beim nächsten Verbinden neu erkennen
+export const portVergessen = (port) => void usbGeraet.delete(port);
 // Darf das Programm den Anschluss selbst öffnen? Nicht, wenn dort vielleicht gerade Firmware aufgespielt wird
 const portErlaubt = (p) => ![...reserviert.values()].some((r) => r.port === p || (!usbGeraet.has(p) && r.typ === USB_CHIPS[chip(p)]));
 

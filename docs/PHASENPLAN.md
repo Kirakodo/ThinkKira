@@ -161,6 +161,16 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Getestet mit nachgebauten Geräten (zwei M5 mit gleicher Mesh-Nummer, SX, GAT; USB und WLAN, PC- und Android-Oberfläche). **Offen:** Test mit echten Geräten, GAT-Update per Bluetooth am Handy.
 - Entwürfe: https://claude.ai/artifact/6U1s6QSjiX8f25DUHqvDdH
 
+## Firmware per USB: Hänger und Abbrüche (Sven 23.12.: „man sieht auch nicht, in welchem Schritt er ist und wo es hängt“)
+
+- Gesehen an zwei M5: „USB-Anschluss ist belegt“, danach Stillstand beim Auslesen und „Serial data stream stopped“. Nachgestellt: `port.close()` scheitert, solange der Datenstrom noch gesperrt ist, der Anschluss blieb offen. Warum der M5 beim Auslesen keine Daten mehr schickte, ist ohne Protokoll nicht bewiesen; esptool-js wartet dort 100 s.
+- `app/src/geraet/anschluss.js`: `sicherSchliessen`, `sicherOeffnen`, `neustart` (über RTS aus dem Lade-Modus), `werkzeugAnschluss` für die Loader. `serial.js` weicht deshalb von der Vorlage im M5-Repo ab.
+- `app/src/werkzeuge.js`: M5 mit 460800 Baud, Lesen höchstens 8 s, kein Auslesen beim automatischen Aufspielen, Chip-Nummer wird direkt vor dem Löschen/Schreiben verglichen.
+- `app/src/firmware.js`: `kabelVersuch()` greift nach `STILL` ohne Bewegung ein. M5/SX bekommen einen zweiten Versuch allein mit 115200 Baud.
+- `app/src/schritte.js`: Schritte und Restzeit, lernt aus den eigenen Zeiten (`tk-dauer`). Gilt auch für WLAN, Bluetooth und Android.
+- `app/src/protokoll.js`: Ablauf nach `%APPDATA%\ThinkKira\firmware.log` (höchstens 512 KB, dazu `.alt`).
+- Getestet mit nachgebauten Geräten (einzeln, vier gleichzeitig, Hänger, Abbruch, belegt, falsches Gerät, SX/GAT, WLAN, Ohne Internet, Android-Oberfläche). **Offen:** echte M5.
+
 ## Live-Standort für das GAT (Sven 23.12.: „sendet es über die bestehende Verbindung, also BT oder USB“)
 
 - `app/src/weiterleiten.js`: holt je GAT die Position (`pos`) und schickt sie wie M5/SX als JSON an die eingetragene Adresse. PC über `thinkkira.live()` (Hauptprogramm), Android über das Capacitor-Plugin `CapacitorHttp`, damit die Zielseite keine CORS-Freigabe braucht.

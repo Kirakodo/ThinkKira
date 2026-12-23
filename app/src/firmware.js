@@ -5,11 +5,13 @@
 //       ble   = GAT: Bluetooth-Update (Nordic-DFU), nur in der Android-App
 import { t } from "./sprache.js";
 import { haken } from "./animation.js";
+import { protokoll } from "./protokoll.js";
+import { schritte, schrittNr, phaseAus, bewegt, zeitenMerken, restText } from "./schritte.js";
 import { kann, istAndroid } from "./plattform.js";
 import { holeBytes, neuesteVersion } from "./quelle.js";
 import { GERAETE, geraet } from "./geraete.js";
-import { geraeteStand, geraetStand, reservieren, freigeben, istReserviert, versionMerken, neuAnmelden, beiAenderung, gemerkt, keyVon } from "./verbindung.js";
-import { werkzeug, stil, leise, loaderListe, ungespeichert, setzeUngespeichert } from "./werkzeuge.js";
+import { geraeteStand, geraetStand, reservieren, freigeben, istReserviert, versionMerken, neuAnmelden, beiAenderung, gemerkt, keyVon, portVergessen } from "./verbindung.js";
+import { werkzeug, stil, leise, verwerfen, loaderListe, ungespeichert, setzeUngespeichert } from "./werkzeuge.js";
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -59,7 +61,9 @@ export const kurzStand = (v) => (v.zustand === "wartet" ? t("pWartet") : v.proze
 
 function setze(v, x) {
   if (Object.entries(x).every(([k, w]) => v[k] === w)) return;
+  const vorher = { ...v };
   Object.assign(v, x);
+  bewegt(v, vorher);
   melden();
 }
 
@@ -91,7 +95,8 @@ async function starten(key, weg) {
   const g = geraet(s?.geraet || s?.typ);
   if (!g) return;
   if (offen.key === key) klappeZu();
-  const v = { key, typ: g.id, name: s.name, art: s.art, weg, schritt: t("uVerbinde"), prozent: null, zustand: "laeuft" };
+  const v = { key, typ: g.id, name: s.name, art: s.art, weg, schritt: t("uVerbinde"), prozent: null, zustand: "laeuft", versuch: 1, seit: Date.now(), phaseSeit: Date.now() };
+  v.phase = schritte(v)[0].id;
   vorgaenge.set(key, v);
   setzeUngespeichert(key, false);
   melden();
@@ -103,10 +108,13 @@ async function starten(key, weg) {
     else version = await funk(v, g);
     version = vNorm(version) || versionen[g.id];
     if (version) versionMerken(key, version);
+    zeitenMerken(v);
     setze(v, { zustand: "gut", prozent: null, schritt: t("uInstalliert").replace("{v}", version || "") });
   } catch (e) {
     console.warn("Firmware:", e);
-    setze(v, { zustand: "schlecht", prozent: null, schritt: `${t("uFehler")} ${String(e?.message || e).replace(/^(Fehler|Error):\s*/, "")}` });
+    const nr = schrittNr(v);
+    const wo = nr < 0 ? t("uFehler") : t("sFehlerBei").replace("{n}", nr + 1).replace("{m}", schritte(v).length).replace("{s}", schritte(v)[nr].titel);
+    setze(v, { zustand: "schlecht", prozent: null, grenze: 0, schritt: `${wo} ${String(e?.message || e).replace(/^(Fehler|Error):\s*/, "")}` });
   }
 }
 
@@ -130,45 +138,118 @@ const teile = (box) => {
 const statusText = (u) => u.status?.textContent.trim() || "";
 const schlecht = (u) => u.status?.classList.contains("alert-danger");
 
+const fest = (text) => Object.assign(new Error(text), { fest: true }); // Nochmal versuchen hilft hier nicht
+
+// Erster Versuch: M5 gleichzeitig, schnell. Klappt er nicht, startet das Gerät neu und bekommt genau einen zweiten
+// Versuch allein und mit 115200 Baud (dabei muss der Anschluss nicht zwischendurch geschlossen und neu geöffnet werden).
 async function kabel(v, g) {
-  const r = await reservieren(v.key, g.id, { auto: true });
-  let w = null;
+  v.versuch = 1;
+  await reservieren(v.key, g.id, { auto: true });
   try {
-    if (!lager.isConnected) document.body.append(lager);
+    try {
+      await kabelVersuch(v, g);
+    } catch (e) {
+      protokoll(v.name, "Versuch 1:", e?.message, "|", v.schritt);
+      if (e?.fest || g.id === "gat") throw e;
+      v.versuch = 2;
+      setze(v, { prozent: null, grenze: 0, phase: "laden", schritt: t("pZweiter") });
+      await warte(4000); // Neustart abwarten, SX meldet sich mit neuem Anschluss an
+      const andere = () => laufende().some((x) => x !== v && x.typ === g.id && x.weg === "kabel" && x.versuch === 1);
+      await bis(() => !andere(), 10 * 60000);
+      const zweiter = () => (setze(v, { schritt: t("pZweiter") }), kabelVersuch(v, g, 115200));
+      await (g.id === "m5" ? nacheinander("usb-m5", v, zweiter) : zweiter());
+    }
+    protokoll(v.name, "fertig");
+  } catch (e) {
+    protokoll(v.name, "abgebrochen:", e?.message);
+    throw e;
+  } finally {
+    freigeben(v.key);
+  }
+}
+
+// So lange darf sich nichts bewegen (weder Meldung noch Prozent), dann gilt der Vorgang als hängengeblieben
+const STILL = { laden: 90000, verbinden: 40000, schreiben: 120000, neustart: 60000 };
+
+async function kabelVersuch(v, g, tempo = 0) {
+  const r = await reservieren(v.key, g.id, { auto: true });
+  if (!lager.isConnected) document.body.append(lager);
+  let w = null;
+  let gut = false;
+  try {
     w = werkzeug(g, "loader", v.key, lager);
     await w.fertig;
-    if (w.fehler) throw new Error(w.fehler);
+    if (w.fehler) throw fest(w.fehler);
+    w.tempo = tempo;
+    w.auto = true;
+    w.falsch = false;
     leise(w, true);
     const u = () => teile(w.box);
+    // bis(), das bei Stillstand aufgibt
+    const laeuftBis = async (pruefen, ms) => {
+      let letzter = "";
+      let seit = Date.now();
+      const x = await bis(() => {
+        const s = `${statusText(u())}|${u().prozent}`;
+        if (s !== letzter) (letzter = s), (seit = Date.now());
+        const still = STILL[v.phase] || 90000;
+        setze(v, { grenze: still }); // Anzeige: greift in … s ein
+        return pruefen() || (Date.now() - seit > still && "still");
+      }, ms);
+      if (!x || x === "still") throw Object.assign(new Error(t("pHaengt")), { haengt: true });
+      return x;
+    };
     if (!u().da) {
       const stecker = await bis(() => u().stecker, 8000);
+      // M5 und SX: Der Loader liest das Gerät nach dem Verbinden erst aus und startet es dafür zweimal neu. Beim
+      // automatischen Aufspielen unnötig, das Installieren liest selbst noch einmal.
+      if (g.id !== "gat" && w.serial) w.serial.stand.auslassen = true;
       stecker?.click();
       await bis(() => u().da || r.fehlt || schlecht(u()), 60000);
-      if (!u().da) throw new Error(schlecht(u()) ? statusText(u()) : t("pKeinKabel").replace("{name}", v.name));
+      if (!u().da) throw r.fehlt ? fest(t("pKeinKabel").replace("{name}", v.name)) : new Error(schlecht(u()) ? statusText(u()) : t("uKeineAntwort"));
     }
-    // Der Loader liest das Gerät nach dem Verbinden zuerst aus
-    if (!(await bis(() => !u().beschaeftigt || void setze(v, { schritt: statusText(u()) || v.schritt }), 120000))) throw new Error(t("uKeineAntwort"));
-    if (schlecht(u())) throw new Error(statusText(u()));
-    setze(v, { schritt: t("uVerbinde") });
+    if (g.id === "gat") setze(v, { phase: "verbinden" });
+    await laeuftBis(() => !u().beschaeftigt || void setze(v, { schritt: statusText(u()) || v.schritt }), 180000);
+    if (w.serial) w.serial.stand.auslassen = false;
+    if (g.id === "gat" && schlecht(u())) throw new Error(statusText(u()));
     quelleWaehlen(w.box, "neu");
-    if (!(await bis(() => u().installieren && !u().installieren.disabled, 20000))) throw new Error(statusText(u()) || t("offline"));
+    if (!(await bis(() => u().installieren && !u().installieren.disabled, 20000))) throw fest(t("offline"));
     await warte(300); // Loader prüft nach der Auswahl, ob die Version ein Löschen verlangt
-    if (u().loeschen?.checked) throw new Error(t("pLoeschen"));
+    if (u().loeschen?.checked) throw fest(t("pLoeschen"));
+    protokoll(v.name, "aufspielen", tempo || "");
     u().installieren.click();
     await bis(() => u().beschaeftigt, 3000);
     let geklickt = 0;
-    const fertig = await bis(() => {
+    let geschrieben = false;
+    // Meldung des Loaders -> Schritt, nie zurück. Prozent nur beim Schreiben (der Loader zeigt sonst feste Zwischenwerte)
+    const stand = (x) => {
+      const reihe = schritte(v).map((s) => s.id);
+      const p = phaseAus(statusText(x));
+      const phase = p && reihe.indexOf(p) > reihe.indexOf(v.phase) ? p : v.phase;
+      return { schritt: statusText(x) || v.schritt, phase, prozent: phase === "schreiben" ? x.prozent : null };
+    };
+    await laeuftBis(() => {
       const x = u();
-      if (!x.status?.classList.contains("alert-success")) setze(v, { schritt: statusText(x) || v.schritt, prozent: x.prozent });
+      if (!x.status?.classList.contains("alert-success") && !schlecht(x)) setze(v, stand(x));
       if (x.klick && geklickt++ % 30 === 5) x.klick.click(); // GAT: Update-Anschluss nehmen
       return !x.beschaeftigt;
-    }, 15 * 60000);
-    if (!fertig) throw new Error(t("uKeineAntwort"));
+    }, 25 * 60000).catch((e) => {
+      if (v.phase !== "neustart") throw e;
+      geschrieben = true; // Firmware ist komplett drauf, nur die Rückmeldung nach dem Neustart fehlt
+    });
+    if (w.falsch) throw fest(t("pFalsch"));
+    if (geschrieben) return;
     if (!u().status?.classList.contains("alert-success")) throw new Error(statusText(u()) || t("uKeineAntwort"));
+    gut = true;
   } finally {
-    if (w && !teile(w.box).beschaeftigt) teile(w.box).trennen?.click();
-    if (w) leise(w, false);
-    freigeben(v.key);
+    if (w?.falsch && r.port) portVergessen(r.port), (r.port = null);
+    if (w && gut) {
+      teile(w.box).trennen?.click();
+      leise(w, false);
+      w.auto = false;
+      w.tempo = 0;
+      await w.serial?.aufraeumen();
+    } else if (w) await verwerfen(w); // Anschluss frei, Gerät startet neu, nächstes Mal mit frischem Werkzeug
   }
 }
 
@@ -183,7 +264,7 @@ async function funk(v, g, frei) {
     setze(v, { schritt: t("uLaedt") });
     const e = gemerkt().find((x) => keyVon(x) === v.key && (x.ip || x.host));
     quelle = await bereitstellen({ quelle: `https://github.com/${g.repo}/releases/latest/download/${g.dateien.update}`, name: g.dateien.update, geraet: geraetStand(v.key)?.ip || e?.ip || e?.host || "" });
-    setze(v, { schritt: t("uLanSende") });
+    setze(v, { phase: "verbinden", schritt: t("uLanSende") });
   }
   return new Promise((ok, nein) => {
     const beginn = Date.now();
@@ -218,7 +299,7 @@ async function funk(v, g, frei) {
       if (zustand === "start") {
         alt = vNorm(version) || alt;
         laeuft ||= jetzt;
-        return setze(v, { schritt: t(lan ? "uLanStart" : "uStartet") });
+        return setze(v, { phase: lan ? "uebertragen" : "installieren", schritt: t(lan ? "uLanStart" : "uStartet") });
       }
       if (!laeuft) return void (zustand === "none" && schluss("", version));
       const ist = vNorm(version);
@@ -269,7 +350,7 @@ async function funk(v, g, frei) {
           const st = await bereitstellung().catch(() => null);
           if (!st || ende) continue;
           if (st.fertig > 0) {
-            setze(v, { schritt: t("uLanFertig") });
+            setze(v, { phase: "installieren", schritt: t("uLanFertig") });
             return frei(); // Datei ist beim Gerät: das nächste darf
           }
           if (st.abrufe > 0) setze(v, { schritt: t("uLanHolt") });
@@ -289,7 +370,7 @@ async function ble(v, g) {
   await reservieren(v.key, g.id); // Verbindung des Programms beenden, sonst stört sie das Update
   try {
     await warte(1500);
-    await gatUpdate(ziel, zip, (schritt, anteil) => setze(v, { schritt: t(SCHRITT[schritt] || schritt), prozent: schritt === "senden" ? Math.round(anteil * 100) : null }));
+    await gatUpdate(ziel, zip, (schritt, anteil) => setze(v, { phase: /^(start|senden)$/.test(schritt) ? "schreiben" : /^(pruefen|fertig)$/.test(schritt) ? "neustart" : "verbinden", schritt: t(SCHRITT[schritt] || schritt), prozent: schritt === "senden" ? Math.round(anteil * 100) : null }));
   } finally {
     freigeben(v.key);
   }
@@ -334,6 +415,7 @@ export function firmwareSeite(leer) {
     beiVorgang(zeichnen);
     beiAenderung(zeichnen);
     setInterval(handBeobachten, 500);
+    setInterval(() => laufende().length && melden(), 1000); // Restzeit zählt weiter
   }
   teileDerSeite.leer.replaceChildren(leer);
   zeichnen();
@@ -349,12 +431,27 @@ export function firmwareVerlassen() {
 export function fortschritt(v) {
   const text = el("span"),
     stand = el("b"),
-    unten = el("div");
-  const e = el("div", { class: "tk-fw-lauf", role: "status" }, el("div", { class: "tk-fw-zeile" }, text, stand), unten);
+    unten = el("div"),
+    leiste = el("ol", { class: "tk-fw-schritte" }),
+    detail = el("small", { class: "tk-fw-detail" });
+  const e = el("div", { class: "tk-fw-lauf", role: "status" }, el("div", { class: "tk-fw-zeile" }, text, stand), unten, leiste, detail);
+  const schreibe = (x, s) => x.textContent !== s && (x.textContent = s);
   e.zeigen = (v) => {
-    if (text.textContent !== v.schritt) text.textContent = v.schritt;
-    const s = kurzStand(v);
-    if (stand.textContent !== s) stand.textContent = s;
+    const alle = v.hand ? [] : schritte(v);
+    const nr = v.hand ? -1 : schrittNr(v);
+    const laeuft = v.zustand === "laeuft" && nr >= 0;
+    schreibe(text, laeuft ? t("sSchritt").replace("{n}", nr + 1).replace("{m}", alle.length).replace("{s}", alle[nr].titel) : v.schritt);
+    schreibe(stand, laeuft ? [v.prozent != null && `${v.prozent} %`, restText(v)].filter(Boolean).join(" · ") : kurzStand(v));
+    const sig = laeuft ? `${v.typ}${nr}/${alle.length}` : "";
+    if (leiste.dataset.sig !== sig) {
+      leiste.dataset.sig = sig;
+      leiste.replaceChildren(...(laeuft ? alle.map((s, i) => el("li", { class: i < nr ? "gut" : i === nr ? "an" : "" }, icon(i < nr ? "fa-circle-check" : i === nr ? "fa-circle-dot" : "fa-circle"), el("span", {}, s.titel))) : []));
+    }
+    // Bewegt sich nichts, sagen, seit wann und wann das Programm eingreift
+    const still = laeuft && v.seit ? Math.floor((Date.now() - v.seit) / 1000) : 0;
+    const warnt = v.weg === "kabel" && still >= 15;
+    detail.classList.toggle("still", warnt);
+    schreibe(detail, !laeuft ? "" : warnt ? t("sStill").replace("{n}", still).replace("{m}", Math.max(0, Math.round((v.grenze || 0) / 1000) - still)) : v.schritt);
     const art = v.zustand === "wartet" ? "" : v.prozent != null ? "balken" : "fluss";
     if (unten.dataset.art !== art) {
       unten.dataset.art = art;
@@ -557,12 +654,13 @@ function handFrei(key) {
   const w = loaderListe().find((x) => x.key === key);
   if (w && teile(w.box).beschaeftigt) return; // handBeobachten macht weiter
   if (w) teile(w.box).trennen?.click();
-  freigeben(key);
+  if (w?.serial) w.serial.aufraeumen({ wecken: schlecht(teile(w.box)) }).finally(() => freigeben(key));
+  else freigeben(key);
 }
 
 // Von Hand gestartete Vorgänge (Auslesen, Aufspielen, Sicherung) genauso anzeigen wie die automatischen
 function handBeobachten() {
-  for (const { key, g, box } of loaderListe()) {
+  for (const { key, g, box, serial } of loaderListe()) {
     const v = vorgaenge.get(key);
     if (aktiv(v) && !v.hand) continue;
     const u = teile(box);
@@ -572,6 +670,8 @@ function handBeobachten() {
       else setze(v, { schritt: statusText(u), prozent: u.prozent });
     } else if (v?.hand) {
       vorgaenge.delete(key);
+      // Nach einem Fehler steht das Gerät im Lade-Modus: neu starten. Sonst nur sicherstellen, dass der Anschluss zu ist
+      serial?.aufraeumen({ wecken: schlecht(u) });
       if (!(offen.key === key && offen.teil)) handFrei(key);
       melden();
     }

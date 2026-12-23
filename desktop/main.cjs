@@ -2,6 +2,7 @@
 // Web Serial und Web Bluetooth laufen in Chromium mit; die Geräteauswahl leiten wir an die Oberfläche weiter.
 const { app, BrowserWindow, ipcMain, net, session, shell } = require("electron");
 const path = require("node:path");
+const fs = require("node:fs");
 
 const ERLAUBT = /^https:\/\/(api\.github\.com|github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)\//;
 
@@ -302,6 +303,14 @@ ipcMain.handle("tk-bereitstellen-ende", () => {
 // Selbst-Update (nur installierte Windows-Version): thinkkira-setup.exe laden, still starten, Programm beenden.
 // Der Installer startet ThinkKira danach wieder (thinkkira-setup.iss, [Run] mit WizardSilent).
 const programmArt = () => (process.platform !== "win32" || !app.isPackaged ? "dev" : process.env.PORTABLE_EXECUTABLE_FILE ? "portable" : "installiert");
+// Protokoll für USB und Firmware, höchstens 512 KB plus eine ältere Datei
+ipcMain.on("tk-protokoll", (_e, text) => {
+  const datei = path.join(app.getPath("userData"), "firmware.log");
+  try {
+    if (fs.existsSync(datei) && fs.statSync(datei).size > 512 * 1024) fs.renameSync(datei, `${datei}.alt`);
+    fs.appendFileSync(datei, `${new Date().toISOString()} ${app.getVersion()} ${String(text).replace(/[\r\n]+/g, " ").slice(0, 500)}\n`);
+  } catch {}
+});
 ipcMain.handle("tk-programm", () => ({ art: programmArt(), version: app.getVersion() }));
 // Datei mit Fortschritt laden (Anzeige oben im Programm)
 async function ladeMitFortschritt(url, sender) {
@@ -326,7 +335,6 @@ async function ladeMitFortschritt(url, sender) {
 ipcMain.handle("tk-pc-update", async (e) => {
   const art = programmArt();
   if (art === "dev") throw new Error("Nur in der Windows-Version.");
-  const fs = require("fs");
   const { spawn } = require("child_process");
   const tmp = app.getPath("temp");
   if (art === "installiert") {

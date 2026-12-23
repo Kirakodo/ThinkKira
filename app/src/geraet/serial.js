@@ -5,6 +5,7 @@
 // USB-Kabel gezogen wird. Hier behalten wir den Leser, brechen ihn beim Trennen ab und schließen dann den Port.
 // SPDX-License-Identifier: GPL-3.0-only
 import { Types, Utils } from "@meshtastic/core";
+import { sicherOeffnen, sicherSchliessen } from "./anschluss.js";
 
 const open = new Map(); // SerialPort → TransportSerial (offene Verbindungen dieser Seite)
 
@@ -14,19 +15,8 @@ async function openPort(port, baudRate) {
     // Von „Mit Kabel“ (Loader) geöffnet: nicht anfassen, sonst bricht dort Auslesen/Aufspielen ab
     if (!open.has(port)) throw Object.assign(new Error("USB-Anschluss belegt (already open)"), { name: "InvalidStateError" });
     await open.get(port)?.disconnect();
-    await closePort(port);
   }
-  await port.open({ baudRate });
-}
-
-// Port schließen, auch wenn noch Ströme gesperrt sind (so gut es geht); Fehler werden geschluckt
-export async function closePort(port) {
-  if (!port) return;
-  try {
-    if (port.readable && !port.readable.locked) await port.readable.cancel().catch(() => {});
-    if (port.writable && !port.writable.locked) await port.writable.abort().catch(() => {});
-    if (port.readable || port.writable) await port.close();
-  } catch {}
+  await sicherOeffnen(port, { baudRate }, 3000);
 }
 
 export class TransportSerial {
@@ -100,7 +90,7 @@ export class TransportSerial {
     } catch {}
   }
 
-  // Schreiben abbrechen, Leser abbrechen (gibt den Lesestrom des Ports frei), Port schließen. Hängt nie länger als ~3 s.
+  // Schreiben abbrechen, Leser abbrechen (gibt den Lesestrom des Ports frei), Port schließen. Hängt nie länger als ~9 s.
   async disconnect() {
     if (this.closed) return this.closed;
     this.closingByUser = true;
@@ -110,7 +100,7 @@ export class TransportSerial {
       this.abort.abort();
       await step(this.reader?.cancel());
       await step(this.pipe);
-      await step(closePort(port));
+      await sicherSchliessen(port); // wartet, bis der Browser die Ströme freigegeben hat (vorher blieb der Anschluss oft offen)
       open.delete(port);
       this.emitStatus(Types.DeviceStatusEnum.DeviceDisconnected, "user");
     })();
