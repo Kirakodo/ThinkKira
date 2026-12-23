@@ -85,6 +85,7 @@ export async function gatUpdate(geraet, zipBytes, fortschritt = () => {}) {
   const { bin, dat } = await readDfuZip(zipBytes);
   if (!bin || !dat) throw new Error(t("dfuPaket"));
   let id = geraet.id;
+  await BleClient.initialize({ androidNeverForLocation: true }); // gemerktes Gerät: ohne Auswahl, also hier vorbereiten
 
   // 1) Normale Firmware: Bootloader per Bluetooth auslösen (braucht Kopplung mit PIN)
   fortschritt("verbinden", 0);

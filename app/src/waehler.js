@@ -33,8 +33,14 @@ export function serialFuer(key, typ) {
     getPorts: () => usbPortsFuer(key),
     async requestPort(opt = {}) {
       const r = reservierung(key);
-      const eigene = await usbPortsFuer(key);
-      const liste = (await usbListe(false, eigene)).filter((x) => passt(x, opt.filters));
+      const suchen = async () => (await usbListe(false, await usbPortsFuer(key))).filter((x) => passt(x, opt.filters));
+      // SX und GAT sind nach dem Auslesen kurz weg (Neustart) und kommen als neuer Anschluss wieder: darauf warten
+      const ende = Date.now() + (r?.auto ? 15000 : r?.port ? 8000 : 0);
+      let liste = await suchen();
+      while (Date.now() < ende && !liste.some((x) => x.typ === typ || x.port === r.port)) {
+        await new Promise((ok) => setTimeout(ok, 500));
+        liste = await suchen();
+      }
       if (r?.port && liste.some((x) => x.port === r.port)) return r.port;
       const passend = liste.filter((x) => x.typ === typ);
       if (passend.length === 1) return portNehmen(key, passend[0].port);

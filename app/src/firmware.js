@@ -9,7 +9,7 @@ import { kann, istAndroid } from "./plattform.js";
 import { holeBytes, neuesteVersion } from "./quelle.js";
 import { GERAETE, geraet } from "./geraete.js";
 import { geraeteStand, geraetStand, reservieren, freigeben, istReserviert, versionMerken, neuAnmelden, beiAenderung, gemerkt, keyVon } from "./verbindung.js";
-import { werkzeug, stil, loaderListe, ungespeichert, setzeUngespeichert } from "./werkzeuge.js";
+import { werkzeug, stil, leise, loaderListe, ungespeichert, setzeUngespeichert } from "./werkzeuge.js";
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -138,6 +138,7 @@ async function kabel(v, g) {
     w = werkzeug(g, "loader", v.key, lager);
     await w.fertig;
     if (w.fehler) throw new Error(w.fehler);
+    leise(w, true);
     const u = () => teile(w.box);
     if (!u().da) {
       const stecker = await bis(() => u().stecker, 8000);
@@ -146,8 +147,9 @@ async function kabel(v, g) {
       if (!u().da) throw new Error(schlecht(u()) ? statusText(u()) : t("pKeinKabel").replace("{name}", v.name));
     }
     // Der Loader liest das Gerät nach dem Verbinden zuerst aus
-    if (!(await bis(() => (setze(v, { schritt: statusText(u()) || v.schritt }), !u().beschaeftigt), 120000))) throw new Error(t("uKeineAntwort"));
+    if (!(await bis(() => !u().beschaeftigt || void setze(v, { schritt: statusText(u()) || v.schritt }), 120000))) throw new Error(t("uKeineAntwort"));
     if (schlecht(u())) throw new Error(statusText(u()));
+    setze(v, { schritt: t("uVerbinde") });
     quelleWaehlen(w.box, "neu");
     if (!(await bis(() => u().installieren && !u().installieren.disabled, 20000))) throw new Error(statusText(u()) || t("offline"));
     await warte(300); // Loader prüft nach der Auswahl, ob die Version ein Löschen verlangt
@@ -157,7 +159,7 @@ async function kabel(v, g) {
     let geklickt = 0;
     const fertig = await bis(() => {
       const x = u();
-      setze(v, { schritt: statusText(x) || v.schritt, prozent: x.prozent });
+      if (!x.status?.classList.contains("alert-success")) setze(v, { schritt: statusText(x) || v.schritt, prozent: x.prozent });
       if (x.klick && geklickt++ % 30 === 5) x.klick.click(); // GAT: Update-Anschluss nehmen
       return !x.beschaeftigt;
     }, 15 * 60000);
@@ -165,6 +167,7 @@ async function kabel(v, g) {
     if (!u().status?.classList.contains("alert-success")) throw new Error(statusText(u()) || t("uKeineAntwort"));
   } finally {
     if (w && !teile(w.box).beschaeftigt) teile(w.box).trennen?.click();
+    if (w) leise(w, false);
     freigeben(v.key);
   }
 }
@@ -437,7 +440,7 @@ function neueZeile(key) {
           "small",
           {},
           [t(ART_TEXT[s.art] || "usb"), vNorm(s.version)].filter(Boolean).join(" · "),
-          wohin ? [" → ", el("span", { class: "neu" }, neu)] : s.version && /^v\d/.test(neu || "") ? ` · ${t("pAktuell")}` : null,
+          wohin ? [" → ", el("span", { class: "neu" }, neu)] : s.version && /^v\d/.test(neu || "") ? ` · ${t("pAktuell")}` : neu && !/^v\d/.test(neu) ? ` · ${t("pOhneNeu")}` : null,
           !s.verbunden && !an && !auf ? ` · ${t("gVerbindet")}` : null,
         ),
       );

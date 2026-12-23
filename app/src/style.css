@@ -2017,6 +2017,7 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   gap: 0.8rem;
   margin-bottom: 0.4rem;
   font-size: 0.92rem;
+  text-align: left;
   color: var(--tk-leise);
   font-variant-numeric: tabular-nums;
 }

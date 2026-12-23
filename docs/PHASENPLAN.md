@@ -35,7 +35,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Noch offen: Test mit echtem M5 (WLAN, Bluetooth am Handy, USB am PC).
 
 ### Phase 4
-- Seite Firmware: Bereich „Update ohne Kabel“ (`app/src/update.js`).
+- Seite Firmware: Bereich „Update ohne Kabel“ (seit 23.12.2026 `app/src/firmware.js`, siehe unten).
 - M5/SX: Programm verbindet per WLAN (Standard), Bluetooth oder USB (`app/src/geraet/live.js`, aus ThinkKiraM5 übernommen) und sendet `upd` / `upd|check` / `upd|go` auf Port 287. Das Gerät lädt die Firmware selbst aus GitHub → **braucht WLAN mit Internet**.
 - GAT: Bluetooth-DFU (Nordic Legacy, `app/src/geraet/ble-dfu.js`) mit `thinkkira-gat-ota.zip`, nur Android. Chrome/Electron sperren den DFU-Dienst für Web Bluetooth → am PC per USB im Loader.
 - PC: Bluetooth-Kopplung mit PIN (Electron `setBluetoothPairingHandler`, Abfrage in der Oberfläche).
@@ -151,3 +151,12 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Kein Gerät ist einem USB-Anschluss zugeordnet (Sven). `usbVerbinden()` in `app/src/verbindung.js` öffnet nur Anschlüsse mit ThinkKira-Chips (`USB_CHIPS`) und schon gemerkten Chips.
 - `app/src/waehler.js` ersetzt `navigator.serial.requestPort()` durch eine Auswahl mit Gerätenamen (auch für den Loader).
 - Getestet mit nachgebauten Geräten: zwei gleiche M5 + SX + GAT, USB/WLAN/Bluetooth gemischt, Kabel vertauscht, Neustart, PC und Android-Oberfläche.
+
+## Alle Geräte gleichzeitig (Sven 23.12.: Entwurf B „Liste aller Geräte“)
+
+- `app/src/firmware.js` ersetzt `update.js` und den Bereich „Mit Kabel“: ein Vorgang je Gerät (`kabel`, `funk`, `lan`, `ble`), Warteschlangen für alles, was sich stören würde (`nacheinander()`).
+- `app/src/verbindung.js`: Geräte haben einen festen Schlüssel (`keyVon()` = Chip-Nummer). `reservieren(key)` gibt nur den Anschluss dieses Geräts für das Aufspielen frei, `hostFuer(key)` ist der Host je Gerät, `geraeteStand()` die Liste.
+- `app/src/werkzeuge.js`: eine Ausgabe der Werkzeuge je Gerät. `umlenken()` ersetzt im geladenen Werkzeug fensterweite Zugriffe (Host, USB, Suche im Dokument, Speicher). Ändern sich diese Stellen in den Firmware-Repos, hier prüfen.
+- `flashTeile()`: Das Komplett-Abbild überschreibt den leeren Bereich 0x9000–0xE000 nicht mehr, so bleiben Bluetooth-Kopplung und SX-Design erhalten.
+- Getestet mit nachgebauten Geräten (zwei M5 mit gleicher Mesh-Nummer, SX, GAT; USB und WLAN, PC- und Android-Oberfläche). **Offen:** Test mit echten Geräten, GAT-Update per Bluetooth am Handy.
+- Entwürfe: https://claude.ai/artifact/6U1s6QSjiX8f25DUHqvDdH

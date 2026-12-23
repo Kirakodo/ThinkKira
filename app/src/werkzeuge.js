@@ -43,6 +43,10 @@ function instanz(e) {
     qs: (s) => qsa(s)[0] ?? null,
     qsa,
     teile: flashTeile,
+    ablage(x) {
+      if (x.classList?.contains("tk-toast")) (e.meldung = x), (x.hidden = !!e.leise);
+      document.body.append(x);
+    },
   };
 }
 
@@ -66,6 +70,7 @@ export function umlenken(js, id) {
       .replace(/\bdocument\.querySelector\(/g, `${i}.qs(`)
       .replace(/\bdocument\.querySelectorAll\(/g, `${i}.qsa(`)
       .replace(/(\bwindow\.)?\blocalStorage\.(getItem|setItem|removeItem)\(/g, `${i}.speicher.$2(`)
+      .replace(/\bdocument\.body\.append\(/g, `${i}.ablage(`)
       .replace(/fileArray:\s*\[\s*\{\s*data(?::\s*([\w$]+))?,\s*address(?::\s*([\w$]+))?\s*\}\s*\]/g, (_, d, a) => `fileArray:${i}.teile(${d || "data"},${a || "address"})`)
   );
 }
@@ -95,7 +100,8 @@ async function laden(e) {
       document.head.append(st);
     }
   }
-  const js = await text(g, w.js);
+  let js = await text(g, w.js);
+  if (art === "loader" && !js.includes("tk-devbar")) js = js.replace('"card card-body mb-3"', '"tk-devbar card card-body mb-3"'); // SX: Geräte-Leiste ohne eigene Klasse
   const id = String(++nr);
   instanzen[id] = instanz(e);
   const url = URL.createObjectURL(new Blob([umlenken(js, id)], { type: "text/javascript" }));
@@ -176,6 +182,14 @@ export function alleVerstecken() {
   for (const x of offen.values()) if (x.art !== "loader") x.box.hidden = true;
 }
 
+// Meldungen des Werkzeugs unten rechts aus- und einschalten (automatisches Aufspielen: Der Stand steht in der Liste)
+export function leise(e, an) {
+  e.leise = an;
+  if (!e.meldung) return;
+  if (!an) e.meldung.replaceChildren();
+  e.meldung.hidden = an;
+}
+
 export const loaderListe = () => [...offen.values()].filter((e) => e.art === "loader");
 
 // ---------- Nicht gespeicherte Eingaben in den Einstellungen ----------
@@ -199,7 +213,7 @@ function ungespeichertMerken(e) {
   };
   e.box.addEventListener("input", geaendert);
   e.box.addEventListener("change", geaendert);
-  e.box.addEventListener("click", (ev) => ev.target.closest(SPEICHERN) && setTimeout(() => !e.box.querySelector(".is-invalid") && setzeUngespeichert(e.key, false)));
+  e.box.addEventListener("click", (ev) => ev.target.closest(SPEICHERN) && setTimeout(() => !e.box.querySelector(".is-invalid") && setzeUngespeichert(e.key, false)), true); // vor dem Werkzeug: Es tauscht beim Speichern das Symbol im Knopf
 }
 
 // Gleiche Werkzeuge haben gleiche ids: Tipp auf eine Beschriftung immer im eigenen Werkzeug auslösen
