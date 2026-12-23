@@ -8,6 +8,7 @@ import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
 import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
+import { weiterleitenEinrichten } from "./weiterleiten.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
@@ -615,6 +616,7 @@ async function start() {
   if (istPC()) document.body.classList.add("tk-pc");
   hostEinrichten(verbindenZeigen, appZeilen);
   $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
+  weiterleitenEinrichten();
   let aktivWar = "";
   setInterval(usbNachsehen, 2000);
   beiAenderung(() => {

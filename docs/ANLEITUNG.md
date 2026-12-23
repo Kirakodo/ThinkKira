@@ -62,6 +62,14 @@ Dann gelten sie im Funknetz als ein Gerät. Gib einem davon eine neue Nummer (Fi
 
 Hat das Gerät keinen GPS-Fix, zeigt die Seite die letzte bekannte Position (grau). Piepen braucht M5 0.9.6, SX 0.8.4 oder GAT 0.9.8.
 
+## Live-Standort
+
+1. Auf der Live-Seite **Adresse anlegen** tippen und die Adresse kopieren. Für alle Geräte dieselbe nehmen.
+2. **M5, SX** (senden selbst per WLAN): **Gerät** → **GPS** (M5) oder **Standort** (SX) → **Live-Standort** → Adresse einfügen, einschalten, speichern.
+3. **GAT** (sendet über das Programm): GAT verbinden → **Karte** → **Orten** → GAT wählen → **Live-Standort** → Adresse einfügen, einschalten, **Speichern**.
+
+Beim GAT muss das Programm offen und das Gerät verbunden bleiben. Nach einem Neustart des Programms ist das Senden aus, Adresse und Name bleiben.
+
 ## Firmware
 
 1. Seite **Firmware** öffnen. Alle Geräte stehen untereinander, mit installierter und neuer Version.

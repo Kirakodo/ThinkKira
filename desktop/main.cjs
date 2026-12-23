@@ -178,6 +178,13 @@ ipcMain.handle("tk-lan", async (_e, { url, method, headers, body, zeit }) => {
   return { status: r.status, headers: Object.fromEntries(r.headers), body: method === "OPTIONS" || method === "HEAD" ? null : await r.arrayBuffer() };
 });
 
+// Live-Standort des GAT: nur POST mit JSON an die vom Nutzer eingetragene Adresse, zurück kommt nur der Status
+ipcMain.handle("tk-live", async (_e, url, daten) => {
+  if (!/^https?:$/.test(new URL(url).protocol)) throw new Error("Adresse nicht erlaubt");
+  const r = await net.fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "ThinkKira-PC" }, body: JSON.stringify(daten), credentials: "omit", signal: AbortSignal.timeout(15000) });
+  return r.status;
+});
+
 // mDNS-Suche nach „_meshtastic._tcp“ (die ThinkKira-Firmware meldet tk_model und thinkkira-Version)
 ipcMain.handle("tk-suche", async (_e, dauer = 4000) => {
   const mdns = require("multicast-dns")();

@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld("thinkkira", {
   // WLAN: Geräte im Netz suchen (mDNS) und HTTP-Anfragen an Geräte im lokalen Netz
   sucheGeraete: (dauer) => ipcRenderer.invoke("tk-suche", dauer),
   lan: (anfrage) => ipcRenderer.invoke("tk-lan", anfrage),
+  // Live-Standort des GAT an die eingetragene Webhook-Adresse senden
+  live: (url, daten) => ipcRenderer.invoke("tk-live", url, daten),
   // Update ohne Internet: Firmware im Heimnetz bereitstellen
   bereitstellen: (a) => ipcRenderer.invoke("tk-bereitstellen", a),
   bereitstellung: () => ipcRenderer.invoke("tk-bereitstellung"),
