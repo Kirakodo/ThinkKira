@@ -199,6 +199,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - USB: **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte auf einmal. Wo eine Auswahl nötig ist, stehen Gerätenamen statt „USB Serial“. Stecken bei „Mit Kabel“ mehrere gleiche Geräte, fragt das Programm, welches gemeint ist.
 - Automatische Prüfung nach jedem Bau: APK im Android-Emulator und Installer unter Windows werden wirklich gestartet (Workflow „Prüfen“).
 - Doppelte Mesh-Nummer: Knopf „Neue Mesh-Nummer“ unter Gerät → Sicherheit, Sicherungen kopieren den Schlüssel nicht mehr auf ein anderes Gerät (Firmware ab M5 0.9.12, SX 0.8.10, GAT 0.9.14).
+- Geräteliste unter Start breiter, lange Gerätenamen sind immer ganz zu lesen.
 
 ## Für Entwickler
 

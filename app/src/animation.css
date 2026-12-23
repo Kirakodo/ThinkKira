@@ -225,7 +225,7 @@ body {
 
 /* Rechte Spalte behält ihre Breite, wenn sich der Inhalt ändert (sonst springen die Karten links) */
 .tk-status { min-width: 0; }
-.tk-status { flex-basis: 310px; }
-.tk-haupt { flex-basis: 530px; }
+.tk-status { flex-basis: 400px; }
+.tk-haupt { flex-basis: 480px; }
 .tk-gz .tk-v-text small { white-space: normal; } /* lange Angaben umbrechen statt unter den Kreis laufen */
 .tk-leer-sym { margin: 1.6rem 0 1.4rem; } /* Platz für die Wellen */

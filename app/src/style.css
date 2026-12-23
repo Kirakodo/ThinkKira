@@ -1721,7 +1721,7 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
   font-size: 0.95rem;
 }
 /* Handy (eine Spalte): Verbinden ganz oben, dann Status, dann Gerätewahl und Werkzeuge */
-@media (max-width: 900px) {
+@media (max-width: 950px) {
   .tk-status {
     order: -1;
   }
@@ -1807,7 +1807,14 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.74rem;
 }
+/* Geräteliste: Name immer ganz zeigen, zur Not in zwei Zeilen */
+.tk-gz .tk-v-text b {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
 .tk-art {
+  display: inline-block;
   margin-left: 0.45rem;
   padding: 0 0.35rem;
   border: 1px solid var(--tk-rand);
