@@ -1981,3 +1981,17 @@ body[data-geraete="0"][data-seite="loader"] .tk-update {
   overflow: visible;
   overflow-wrap: anywhere;
 }
+.tk-verbunden {
+  flex-wrap: wrap;
+}
+.tk-verbunden .tk-v-text {
+  flex: 1 1 calc(100% - 100px); /* reicht der Platz nicht, rutschen die Knöpfe unter den Namen */
+}
+.tk-verbunden > .tk-x {
+  order: 1; /* Trennen immer rechts neben dem Namen */
+}
+.tk-verbunden > .tk-b-aktiv,
+.tk-verbunden > .btn-outline-primary {
+  order: 2;
+  margin-left: auto;
+}
