@@ -209,6 +209,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **Alle Geräte gleichzeitig:** Die Seite Firmware zeigt alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Aufspielen läuft auf mehreren Geräten gleichzeitig, auch auf zwei gleichen. Die anderen Geräte bleiben dabei verbunden und bedienbar, oben steht, wie viele Updates laufen.
 - Einstellungen, Designer und Karte bleiben je Gerät offen: Umschalten verliert keine Eingabe mehr. Am Umschalter steht, wo etwas **nicht gespeichert** ist und wie weit ein Update ist.
 - Aktualisieren mit Kabel behält Bluetooth-Kopplung und Design auf dem Gerät (M5, SX). „Neu aufspielen“, „Ältere Version“ und „Sicherung“ stehen je Gerät unter **Mehr**, ein leeres Gerät unter **Neues Gerät mit Kabel aufspielen**.
+- GAT: Das Programm erkennt den Gerätetyp jetzt richtig (USB und Bluetooth). Einstellungen, Designer, Karte und Firmware-Update erscheinen damit auch beim GAT.
+- Einstellungen, Designer und Karte zeigen immer das verbundene Gerät, auch wenn unter Start ein anderer Typ angetippt ist.
 
 ## Für Entwickler
 

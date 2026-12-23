@@ -283,7 +283,7 @@ class Verbindung {
   }
 
   // Name, Gerätetyp, Firmware-Version und WLAN-Adresse über eine eigene kleine Sitzung lesen.
-  // Gerätetyp aus der hwModel-Nummer: M5 = THINKNODE_M5 (107), SX = HELTEC_V4 (110, R8 = 132), GAT = PRIVATE_HW (255)
+  // Gerätetyp aus der hwModel-Nummer: M5 = THINKNODE_M5 (107), SX = HELTEC_V4 (110, R8 = 132), GAT = RAK4631 (9), siehe MODELL
   // Rückgabe: true, wenn das Gerät vollständig geantwortet hat
   async erkennen() {
     let geantwortet = false;
@@ -359,7 +359,8 @@ function chipNummer(i) {
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-const MODELL = { 107: "m5", 110: "sx", 132: "sx", 255: "gat" };
+// Das GAT meldet sich als RAK4631 (9): seine variant.h setzt RAK4630, das zählt in architecture.h vor PRIVATE_HW (255)
+const MODELL = { 107: "m5", 110: "sx", 132: "sx", 9: "gat", 255: "gat" };
 
 async function transportOeffnen(art, ziel) {
   const live = await import("./geraet/live.js");
@@ -557,7 +558,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     const gm = gemerkt().find((x) => x.id === id && !anderes(x, v));
     // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
     v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
-    v.geraet = v.geraet || gm?.geraet || geraetId;
+    v.geraet = v.geraet || (art === "serial" && USB_CHIPS[chip(p.connection)]) || gm?.geraet || geraetId;
     v.key = v.hw || keyVon(gm) || id;
     if (reserviert.has(v.key)) throw new Error(t("pBelegt")); // bekommt inzwischen Firmware
     v.bereit = true;
