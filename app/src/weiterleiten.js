@@ -10,6 +10,14 @@ const KEY = "tk-live-weiter";
 export const ZEITEN = [15, 30, 60, 120, 300, 600, 1800]; // wie im Konfigurator des M5
 export const kannWeiterleiten = (geraet) => geraet === "gat";
 export const adresseGueltig = (u) => /^https?:\/\/[^\s|]+$/.test(u) && URL.canParse(u);
+// „devsven.de/…“ ohne https:// ist beim Eintippen normal: ergänzen
+export const adresseErgaenzen = (u) => (u && !/^[a-z]+:\/\//i.test(u) && /^[^\s/]+\.[^\s/]+/.test(u) ? "https://" + u : u);
+// Die Live-Seite nimmt nur Meldungen mit dem geheimen Teil ?k=… an, die Adresse aus der Browserzeile hat ihn nicht
+export const ohneSchluessel = (u) => {
+  if (!URL.canParse(u)) return false;
+  const x = new URL(u);
+  return /(^|\.)devsven\.de$/i.test(x.hostname) && /\/live\/?$/i.test(x.pathname) && !x.searchParams.get("k");
+};
 
 const laden = () => {
   try {
@@ -40,7 +48,7 @@ export function speichern(key, { url, name, every, an: ein }) {
   else an.delete(key);
   const l = laeufer.get(key);
   if (l) l.faellig = 0;
-  melden(key, "");
+  melden(key, an.has(key) ? t("lWartet") : "");
   pruefen();
 }
 

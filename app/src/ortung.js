@@ -11,7 +11,7 @@ import { t } from "./sprache.js";
 import { istAndroid } from "./plattform.js";
 import { alle, gemerkt, beiAenderung, keyVon } from "./verbindung.js";
 import { geraet as geraetVon } from "./geraete.js";
-import { ZEITEN, kannWeiterleiten, adresseGueltig, einstellung, stand as liveStand, speichern as liveSpeichern, beiStand } from "./weiterleiten.js";
+import { ZEITEN, kannWeiterleiten, adresseGueltig, adresseErgaenzen, ohneSchluessel, einstellung, stand as liveStand, speichern as liveSpeichern, beiStand } from "./weiterleiten.js";
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -253,15 +253,19 @@ function baue() {
     const name = el("input", { type: "text", id: "tk-l-name", class: "form-control", maxlength: "39", placeholder: tr.name, value: e.name });
     const alleSek = el("select", { id: "tk-l-alle", class: "form-select" }, ZEITEN.map((s) => el("option", { value: s, selected: s === e.every }, s < 60 ? `${s} s` : `${s / 60} min`)));
     const letzter = el("small", { class: "tk-hinweis" });
+    const meldung = el("div", { class: "alert py-2 mb-0", role: "status", hidden: "" }); // Ergebnis von „Speichern“
+    const sagen = (txt, art) => ((meldung.className = `alert alert-${art} py-2 mb-0`), (meldung.textContent = txt), (meldung.hidden = false));
     const zeigStand = () => (letzter.textContent = `${t("lLetzter")} ${liveStand(tr.key) || "–"}`);
     const ab = beiStand((k) => k === tr.key && zeigStand());
     const zu = () => (ab(), dlg.remove());
     const sichern = () => {
-      const u = url.value.trim();
-      if ((u || ein.checked) && !adresseGueltig(u)) return (letzter.textContent = t("lUngueltig")), url.focus();
+      const u = (url.value = adresseErgaenzen(url.value.trim()));
+      if (ein.checked && !u) return sagen(t("lFehlt"), "danger"), url.focus();
+      if (u && !adresseGueltig(u)) return sagen(t("lUngueltig"), "danger"), url.focus();
+      if (u && ohneSchluessel(u)) return sagen(t("lOhneK"), "danger"), url.focus();
       liveSpeichern(tr.key, { an: ein.checked, url: u, name: name.value.trim(), every: Number(alleSek.value) });
       knoepfeZeigen();
-      if (!ein.checked) zu();
+      sagen(t(ein.checked ? (tr.pos ? "lGespeichertAn" : "lGespeichertOhnePos") : "lGespeichertAus"), "success");
     };
     const feld = (txt, f) => el("div", {}, el("label", { class: "form-label small mb-1", for: f.id }, txt), f);
     zeigStand();
@@ -273,6 +277,7 @@ function baue() {
       feld(t("lName"), name),
       feld(t("lAlle"), alleSek),
       letzter,
+      meldung,
       el("div", { class: "tk-m-knoepfe" }, el("button", { type: "button", class: "btn btn-primary", onclick: sichern }, icon("fa-floppy-disk"), ` ${t("lSpeichern")}`), el("button", { type: "button", class: "btn btn-outline-secondary", onclick: zu }, t("lZu"))),
     );
     dlg.addEventListener("cancel", zu);
