@@ -171,6 +171,8 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Update ohne Internet am Gerät: Programm lädt die Firmware und gibt sie im WLAN weiter (M5 ab 0.9.4, SX ab 0.8.2).
 - Selbst-Update: „Update verfügbar“ oben, ein Tipp installiert (Android: Paket-Installer, PC: still, startet neu).
 - Einmal verbinden: Gerät unter Start verbinden, Geräte werden gemerkt, Neu-Verbinden im Hintergrund, Anzeige oben rechts. Konfigurator, Designer, Karte und Update nutzen diese Verbindung (ab Firmware M5 0.9.5, SX 0.8.3, GAT 0.9.7).
+- **Live-Standort bleibt an:** Einmal eingeschaltet, sendet er auch nach einem Neustart des Geräts weiter, bis du ihn ausschaltest (ab M5 0.9.15, SX 0.8.13, GAT 0.9.18).
+- **Meldung beim Einschalten:** Mit eingeschaltetem Live-Standort meldet sich jedes Gerät einmal bei der Live-Seite, auch wenn es noch keine Position hat. Die letzte Position dort bleibt stehen (ab M5 0.9.15, SX 0.8.13, GAT 0.9.18).
 - **Live-Standort im GAT gespeichert** (ab GAT 0.9.16): Einmal unter **Gerät** → **GPS** eintragen, dann senden PC und Handy, je nachdem womit das GAT verbunden ist.
 - **Live-Standort für das GAT:** Das Programm schickt die Position über die bestehende Verbindung (Bluetooth, USB) an deine Live-Seite. Die Einstellung steht auch unter **Gerät** → **App**, mit klarer Meldung beim Speichern.
 - **MQTT für das GAT** über das Programm oder die App (Bluetooth, USB), mit Stand der Verbindung in den Einstellungen. Ab Firmware GAT 0.9.16; M5 0.9.14 und SX 0.8.12 verbinden sich selbst per WLAN.

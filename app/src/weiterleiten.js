@@ -1,7 +1,7 @@
 // Live-Standort für das GAT: Es hat kein WLAN, deshalb holt das Programm die Position über die bestehende Verbindung
 // (Bluetooth oder USB) und schickt sie an die Webhook-Adresse. Gleiches JSON wie bei M5 und SX (KiraLive.cpp, positionJson).
 // Ab GAT 0.9.16 stehen an/aus, Adresse, Name und Abstand im Gerät (Befehl „live“): PC und Handy lesen sie von dort, und das
-// Gerät gibt jede fällige Meldung nur einmal aus, auch wenn beide verbunden sind. Nach einem Neustart des GAT ist es aus (wie am M5).
+// Gerät gibt jede fällige Meldung nur einmal aus, auch wenn beide verbunden sind. Es bleibt an, bis man es ausschaltet (ab 0.9.18 auch nach einem Neustart des GAT).
 // Ältere GAT: Die Angaben stehen nur in diesem Programm, geholt wird mit „pos“.
 import { t } from "./sprache.js";
 import { istAndroid } from "./plattform.js";
@@ -76,15 +76,17 @@ async function post(url, daten) {
   return (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten), signal: AbortSignal.timeout(15000) })).status;
 }
 
-// „LP|lat|lon|fix|sats|zeit|akku“ oder „P|lat|lon|fix|sats|zeit“ + eigener Knoten → Meldung wie vom M5. null: noch keine Position
-export function meldung(text, { nummer, name, every, version, akku }) {
+// „LP|lat|lon|fix|sats|zeit|akku“ oder „P|lat|lon|fix|sats|zeit“ + eigener Knoten → Meldung wie vom M5. null: noch keine Position.
+// ohneOrt: Meldung nach dem Einschalten, ohne Position (GAT ab 0.9.18, „|1“ am Ende)
+export function meldung(text, { nummer, name, every, version, akku, ohneOrt }) {
   const [lat, lon, fix, sats, zeit, bat] = text.split("|").slice(1).map(Number);
-  if ((!lat && !lon) || !Number.isFinite(lat) || !Number.isFinite(lon) || !nummer) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !nummer) return null;
+  const ort = !!(lat || lon);
+  if (!ort && !ohneOrt) return null;
   return {
     id: "!" + (nummer >>> 0).toString(16).padStart(8, "0"),
     name,
-    lat: lat / 1e7,
-    lon: lon / 1e7,
+    ...(ort && { lat: lat / 1e7, lon: lon / 1e7 }),
     sats: sats || 0,
     fix: !!fix,
     bat: bat ?? akku ?? -1,
@@ -108,6 +110,8 @@ class Bote {
     this.faellig = 0;
     this.wartet = false;
     this.sendet = false;
+    this.erstmeldung = false; // Gerät eingeschaltet, noch nicht ohne Position gemeldet
+    this.gemeldet = false; // zuletzt ohne Position gemeldet
     this.nummer = 0;
     this.akku = undefined;
   }
@@ -179,14 +183,20 @@ class Bote {
     this.wartet = false;
     const key = this.v.key;
     const e = einstellung(key);
-    const m = meldung(text, { nummer: this.nummer, name: e.name || this.v.name || "", every: e.every, version: this.v.version, akku: this.akku });
-    if (!m) return melden(key, t("lKeinePos"));
+    const ort = !/^L?P\|0\|0\|/.test(text);
+    if (ort) this.erstmeldung = false;
+    else if (text.split("|")[7] === "1") this.erstmeldung = true;
+    const m = meldung(text, { ohneOrt: this.erstmeldung, nummer: this.nummer, name: e.name || this.v.name || "", every: e.every, version: this.v.version, akku: this.akku });
+    if (!m) return melden(key, t(this.gemeldet ? "lOhnePos" : "lKeinePos"));
     if (this.sendet) return;
     this.sendet = true;
     try {
       const code = await post(e.url, m);
       const zeit = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      melden(key, code >= 200 && code < 300 ? `${t("lGesendet")} ${zeit}` : code === 403 ? `${t("lFreigeben")} ${zeit}` : `${t("lAbgelehnt")} (${code}) ${zeit}`);
+      const gut = code >= 200 && code < 300;
+      if (gut && !ort) this.erstmeldung = false;
+      this.gemeldet = gut && !ort;
+      melden(key, this.gemeldet ? t("lOhnePos") : gut ? `${t("lGesendet")} ${zeit}` : code === 403 ? `${t("lFreigeben")} ${zeit}` : `${t("lAbgelehnt")} (${code}) ${zeit}`);
     } catch {
       melden(key, t("lNichtErreichbar"));
     } finally {
