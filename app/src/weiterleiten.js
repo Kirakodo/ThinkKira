@@ -110,7 +110,7 @@ class Bote {
     this.faellig = 0;
     this.wartet = false;
     this.sendet = false;
-    this.erstmeldung = false; // Gerät eingeschaltet, noch nicht ohne Position gemeldet
+    this.erstmeldung = true; // seit dem Verbinden noch nicht gemeldet (das GAT kennt nur „seit dem Einschalten“, die Meldung kann verloren gehen)
     this.gemeldet = false; // zuletzt ohne Position gemeldet
     this.nummer = 0;
     this.akku = undefined;
