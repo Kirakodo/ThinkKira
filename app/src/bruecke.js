@@ -106,7 +106,7 @@ export async function brueckeAnsehen(host, zeit = 5000) {
   if (istJarvis()) return jarvisListe(await jarvisRuf("geraete"));
   const i = await ruf(host, "info", { zeit }).catch(() => null);
   if (i?.art !== "thinkkira-bruecke" || !i.id) return null;
-  const b = { id: i.id, name: i.name || host, host, geraete: [] };
+  const b = { id: i.id, name: i.name || host, host, ha: i.ort === "ha", geraete: [] };
   if (!gekoppelt(i.id)) return b;
   schreiben(i.id, { host, name: b.name }); // Adresse kann sich geändert haben
   b.geraete = (await rufMit(i.id, "geraete", { zeit }).catch(() => ({}))).geraete || [];

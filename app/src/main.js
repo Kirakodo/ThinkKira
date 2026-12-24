@@ -282,7 +282,7 @@ function koppelnDialog(b) {
   dlg.append(
     el("h3", {}, t("bTitel")),
     el("p", { class: "tk-hinweis" }, t("bText").replace("{name}", b.name)),
-    el("ol", { class: "tk-koppeln-weg" }, [t("bSchritt1"), t("bSchritt2"), t("bSchritt3")].map((s) => el("li", {}, s))),
+    el("ol", { class: "tk-koppeln-weg" }, [t(b.ha ? "bSchritt1Ha" : "bSchritt1"), t(b.ha ? "bSchritt2Ha" : "bSchritt2"), t("bSchritt3")].map((s) => el("li", {}, s))),
     el("div", { class: "tk-wlan-zeile" }, feld, knopf),
     fehler,
     el("button", { type: "button", class: "btn btn-outline-secondary", onclick: zu }, t("abbrechen")),

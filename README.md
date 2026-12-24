@@ -67,7 +67,7 @@ Das geht erst nach Schritt 1 und 2.
 - **Live-Standort für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, schickt das Programm seine Position an deine Webhook-Adresse (**Gerät** → **GPS** → **Live-Standort**). Ab GAT 0.9.16 stehen die Angaben im GAT und gelten für PC und Handy; sind beide verbunden, wird nicht doppelt gesendet. M5 und SX senden selbst per WLAN. SOS meldet das GAT nicht an die Live-Seite. Beim Verbinden bekommt das GAT auch die Uhrzeit vom PC oder Handy.
 - **MQTT für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, reicht das Programm seine MQTT-Meldungen an den Server weiter und holt von dort. Server, Inhalte und Kanäle stehen unter Gerät → **MQTT** (ab Firmware M5 0.9.14, SX 0.8.12, GAT 0.9.16). M5 und SX verbinden sich selbst per WLAN.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
-- **GAT an der Pi-Brücke von Jarvis:** Steckt das GAT per USB am Jarvis-Knoten (Raspberry Pi), erscheint es im Programm und in der App im selben WLAN wie jedes andere Gerät, mit Einstellungen, Designer, Karte und Firmware-Update. Einmal mit einem Code koppeln ([so geht es](#pi-brücke)).
+- **GAT an der Pi-Brücke von Jarvis:** Steckt das GAT per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration oder Jarvis-Knoten), erscheint es im Programm und in der App im selben WLAN wie jedes andere Gerät, mit Einstellungen, Designer, Karte und Firmware-Update. Einmal mit einem Code koppeln ([so geht es](#pi-brücke)).
 - **Auch direkt in Jarvis:** Dieselbe Oberfläche läuft im Fenster Geräte von Jarvis, auch von unterwegs, mit allen ThinkKira-Geräten, die Jarvis erreicht ([so geht es](#in-jarvis)).
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
@@ -123,10 +123,12 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät" width="26%"></p>
 
-<a id="pi-brücke"></a>**GAT an der Pi-Brücke (Jarvis-Knoten):** GAT per USB an den Raspberry Pi stecken. PC oder Handy müssen im selben WLAN sein.
+<a id="pi-brücke"></a>**GAT an der Pi-Brücke (Home Assistant oder Jarvis-Knoten):** GAT per USB an den Raspberry Pi stecken. PC oder Handy müssen im selben WLAN sein.
 
 1. Unter **Start** steht in der Liste **Geräte** der Pi mit „Pi-Brücke von Jarvis, antippen zum Koppeln“. Antippen.
-2. In Jarvis: **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
+2. Code holen:
+   - **Pi mit Home Assistant** (Jarvis-Integration 1.5.0 oder neuer): Einstellungen → Geräte & Dienste → **Jarvis** → Zahnrad → **ThinkKira-Programm oder App koppeln**.
+   - **Jarvis-Knoten:** in Jarvis **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
 3. Code eintippen → **Koppeln**. Das GAT verbindet sich, ab jetzt immer von selbst.
 
 Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und SX laufen weiter über ihr WLAN. Von unterwegs geht der Weg über Jarvis.
@@ -243,6 +245,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **Firmware zeigt je Gerät den Schritt** (Laden, Verbinden, Schreiben, Neustart), Prozent und Restzeit. Antwortet ein Gerät nicht, steht dort seit wann und wann das Programm eingreift. Nach einem Fehler steht der Schritt dabei, in dem es passiert ist.
 - **Fix: Version und „Aktualisieren“ fehlten** auf der Seite Firmware, vor allem beim SX über WLAN. Das Programm fragt jetzt weiter, bis das Gerät seine Version nennt, und holt beim Verbinden die lange Knotenliste nicht mehr mit. Gilt für M5, SX und GAT, am PC und in der Android-App. Verbinden und Updates über WLAN beginnen dadurch schneller.
 - **GAT an der Pi-Brücke von Jarvis:** erscheint im PC-Programm und in der Android-App, auf beiden gleichzeitig. Einmal koppeln mit dem Code aus Jarvis, Firmware-Update inklusive. Braucht Jarvis und den Jarvis-Knoten mit dem Stand vom 24.12.2026 oder neuer.
+- **Pi mit Home Assistant als Pi-Brücke:** Das GAT darf auch am Rechner mit Home Assistant stecken, Firmware-Update über das Kabel inklusive. Das Programm zeigt beim Koppeln, wo der Code steht. Braucht die Jarvis-Integration 1.5.0.
 - **ThinkKira-Programm in Jarvis:** gleiche Oberfläche im Fenster Geräte, mit Einstellungen, Designer, Karte und Firmware-Update für alle Geräte über Jarvis. Braucht Jarvis mit dem Stand vom 24.12.2026 oder neuer.
 - Fix: **Alle aktualisieren** zählt und aktualisiert jetzt auch Geräte, deren Version noch gelesen wird. Vorher stand dort eins zu wenig.
 - **Firmware sucht von selbst nach neuen Versionen:** alle 2 Minuten, solange die Seite offen ist, sonst alle 15 Minuten und immer, wenn das Programm oder die App wieder nach vorne kommt. Trennen und neu verbinden ist nicht mehr nötig. Oben steht, wann zuletzt gesucht wurde.
