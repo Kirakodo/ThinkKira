@@ -219,3 +219,9 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - `app/src/konsole.js`: Reiter **Einstellungen · Konsole** unter „Gerät“, je Gerät eine eigene Ausgabe. Eingaben mit `|` gehen roh ans Gerät. Beim GAT sucht das Programm die neueste Version.
 - Jarvis: Reiter Steuern/Befehle und Sprache nutzen dieselben Befehle (`_tk_konsole` in `server/hud/hud_server.py`).
 - Getestet mit nachgebauten M5, SX und GAT, PC und Android-Oberfläche: help, status, update, Neustart, Gerätewechsel, alte Firmware, keine Antwort. **Offen:** echte Geräte.
+
+## ThinkKira-Oberfläche in Home Assistant (Sven 24.12.: „jedes gerät auch in ha verwalten“, eigene Integration)
+
+- Eigene Integration im Repo Kirakodo/ThinkKiraHA. Dieselbe Oberfläche, vierte Umgebung `istHA()` (`plattform.js`, erkannt am Pfad `/thinkkira_app/`). `istJarvis()` gilt dort auch, weil Home Assistant dieselbe Schnittstelle wie Jarvis anbietet, nur unter `/api/thinkkira/app/`. Abweichende Texte in `sprache.js` mit `h_…`.
+- `hausFetch` meldet jeden Abruf mit der Anmeldung von Home Assistant an, `hausFirmware` holt Firmware-Dateien über Home Assistant.
+- Getestet mit einem echten Home Assistant 2026.12 und vier nachgebauten Geräten, PC- und Handygröße. **Offen:** echte Geräte.

@@ -1,4 +1,5 @@
-# Oberfläche für Jarvis bauen und als Download bereitstellen. Jarvis zeigt sie im Fenster Geräte (Repo Jarvis_AMP, tka_* in hud_server.py).
+# Oberfläche für Jarvis und Home Assistant bauen und als Download bereitstellen. Jarvis zeigt sie im Fenster Geräte (Repo Jarvis_AMP, tka_* in
+# hud_server.py), die Integration ThinkKira im Menü von Home Assistant (Repo ThinkKiraHA, scripts/oberflaeche.py).
 # Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/oberflaeche/thinkkira-oberflaeche.zip
 name: Oberfläche für Jarvis
 

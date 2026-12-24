@@ -70,6 +70,7 @@ Das geht erst nach Schritt 1 und 2.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
 - **GAT an der Pi-Brücke von Jarvis:** Steckt das GAT per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration oder Jarvis-Knoten), erscheint es im Programm und in der App im selben WLAN wie jedes andere Gerät, mit Einstellungen, Designer, Karte und Firmware-Update. Einmal mit einem Code koppeln ([so geht es](#pi-brücke)).
 - **Auch direkt in Jarvis:** Dieselbe Oberfläche läuft im Fenster Geräte von Jarvis, auch von unterwegs, mit allen ThinkKira-Geräten, die Jarvis erreicht ([so geht es](#in-jarvis)).
+- **Auch in Home Assistant:** Mit der Integration [ThinkKira für Home Assistant](https://github.com/Kirakodo/ThinkKiraHA) steht dieselbe Oberfläche dort im Menü, dazu Werte, Schalter und Updates für jedes Gerät ([so geht es](#in-home-assistant)).
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Ohne GPS:** Unter GPS (M5, GAT) oder Standort (SX) trägst du einen festen Standort ein. Das GAT bekommt sein Wetter auch für einen eingetragenen Ort.
@@ -140,6 +141,10 @@ Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und
 
 <p align="center"><img src="docs/bilder/jarvis-start.png" alt="ThinkKira-Programm in Jarvis, GAT am Pi und SX verbunden" width="26%"></p>
 
+<a id="in-home-assistant"></a>**In Home Assistant:** Die Integration [ThinkKira für Home Assistant](https://github.com/Kirakodo/ThinkKiraHA#installation) installieren (ab Version 0.2.0) und die Geräte dort hinzufügen. Danach steht **ThinkKira** links im Menü, für Administratoren. Kein Koppeln nötig. Nicht dabei sind MQTT für das GAT, „Ohne Internet“ und neue Geräte ohne ThinkKira aufspielen.
+
+<p align="center"><img src="docs/bilder/home-assistant.png" alt="ThinkKira-Oberfläche im Menü von Home Assistant" width="70%"></p>
+
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
 <p align="center"><img src="docs/bilder/pc-mehrere-geraete.png" alt="Mehrere Geräte gleichzeitig verbunden" width="62%"> <img src="docs/bilder/handy-umschalter.png" alt="Umschalter oben im Werkzeug, ein Gerät bekommt gerade Firmware" width="26%"></p>
@@ -185,6 +190,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 ## Changelog
 
 ### 0.1 (in Arbeit)
+- **ThinkKira in Home Assistant:** dieselbe Oberfläche im Menü von Home Assistant, über die Integration ThinkKira ab Version 0.2.0.
 - **Konsole** unter Gerät: `help`, `info`, `status`, `update`, `neustart` und mehr auf jedem Gerät, gleich am PC, am Handy und in Jarvis (ab Firmware M5 0.9.16, SX 0.8.15, GAT 0.9.19).
 - Neues Design „Platine“ (dunkel, Elektro-Blau), Logo, Menü unten wie in den anderen Apps.
 - Firmware, Konfigurator, Designer und Karte aus den Firmware-Releases eingebunden (M5, SX, GAT).
@@ -264,7 +270,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 | `app/` | gemeinsame Oberfläche (Vite, JavaScript). Geräte und Werkzeuge: `app/src/geraete.js` |
 | `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
 | `app/src/firmware.js` | Seite Firmware: ein Vorgang je Gerät (Kabel, ohne Kabel, Bluetooth) |
-| `app/src/bruecke.js` | Geräte an der Pi-Brücke von Jarvis: koppeln, Verbindung, Update. In Jarvis selbst: alle Geräte über `/j/tk/app/api/` |
+| `app/src/bruecke.js` | Geräte an der Pi-Brücke von Jarvis: koppeln, Verbindung, Update. In Jarvis selbst: alle Geräte über `/j/tk/app/api/`, in Home Assistant über `/api/thinkkira/app/` (Repo ThinkKiraHA) |
 | `app/src/schritte.js` | Schritte und Restzeit der Firmware-Updates |
 | `app/src/geraet/anschluss.js` | USB-Anschluss sicher öffnen, schließen, Gerät neu starten |
 | `app/src/werkzeuge.js` | baut die Werkzeuge ein, eine Ausgabe je Gerät |

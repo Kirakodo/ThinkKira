@@ -8,7 +8,7 @@
 // Erfolgreiche Abrufe von Werkzeugen und manifest.json landen im Zwischenspeicher, damit das Programm auch offline startet.
 import { GERAETE } from "./geraete.js";
 import { wetterHolen } from "./wetter.js";
-import { istJarvis } from "./plattform.js";
+import { istJarvis, hausFirmware } from "./plattform.js";
 
 export const PROXY = "https://tkfw.invalid/";
 export const firmwareAdresse = (g) => `${PROXY}${g.id}/firmware.php`;
@@ -102,7 +102,7 @@ export async function proxyAntwort(adresse) {
   const u = new URL(adresse);
   const g = GERAETE.find((x) => x.id === u.pathname.split("/")[1]);
   if (!g) return new Response("unbekanntes Gerät", { status: 404 });
-  if (istJarvis()) return echtesFetch(`/j/tk/${g.id}/fw${u.search}`); // Jarvis holt die Dateien selbst und merkt sie sich
+  if (istJarvis()) return hausFirmware(g.id, u.search, undefined, echtesFetch); // Jarvis holt die Dateien selbst und merkt sie sich
   const z = ziel(g.repo, u.searchParams);
   if (z.fehler) return new Response(z.fehler, { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   try {
@@ -148,7 +148,7 @@ async function lanAnfrage(eingabe, init = {}) {
 export function proxyEinrichten() {
   window.fetch = (eingabe, init) => {
     const url = typeof eingabe === "string" ? eingabe : eingabe instanceof URL ? eingabe.href : eingabe?.url;
-    if (url && url.startsWith(PROXY) && istJarvis() && new URL(url).searchParams.has("weather")) return echtesFetch(`/j/tk/${new URL(url).pathname.split("/")[1]}/fw?weather`, init);
+    if (url && url.startsWith(PROXY) && istJarvis() && new URL(url).searchParams.has("weather")) return hausFirmware(new URL(url).pathname.split("/")[1], "?weather", init, echtesFetch);
     if (url && url.startsWith(PROXY)) return new URL(url).searchParams.has("weather") ? wetterHolen(init?.body) : proxyAntwort(url);
     if (url && window.thinkkira?.lan && PRIVAT.test(url)) return lanAnfrage(eingabe, init);
     return echtesFetch(eingabe, init);

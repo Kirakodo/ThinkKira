@@ -4,7 +4,7 @@
 // weist sich das Programm mit einem eigenen Schlüssel aus. Nur im Heimnetz, von unterwegs geht der Weg über Jarvis:
 // Dort läuft dieselbe Oberfläche, und Jarvis selbst ist die Brücke „jarvis“ zu allen Geräten (unten, ohne Koppeln).
 import { t } from "./sprache.js";
-import { plattformName, istJarvis, JARVIS } from "./plattform.js";
+import { plattformName, istJarvis, hausFetch } from "./plattform.js";
 
 export const BRUECKE_PORT = 8287;
 const KEY = "tk-bruecken"; // { <Kennung der Brücke>: { token, host, name } }
@@ -51,12 +51,12 @@ async function rufMit(id, pfad, opt) {
   }
 }
 
-// ---------- In Jarvis ----------
+// ---------- In Jarvis und in Home Assistant ----------
 const jarvisInfo = new Map(); // Gerät -> { weg: wlan|usb|ble, ueber, online, version }
 export const jarvisGeraet = (id) => jarvisInfo.get(id);
 async function jarvisRuf(pfad, daten, zeit = 40000, abbruch) {
   const uhr = AbortSignal.timeout(zeit);
-  const r = await fetch(`${JARVIS}api/${pfad}`, {
+  const r = await hausFetch(pfad, {
     method: daten ? "POST" : "GET",
     cache: "no-store",
     ...(daten && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) }),
@@ -69,7 +69,7 @@ async function jarvisRuf(pfad, daten, zeit = 40000, abbruch) {
 function jarvisListe({ geraete }) {
   jarvisInfo.clear();
   for (const g of geraete || []) jarvisInfo.set(g.id, g);
-  return { id: "jarvis", name: "Jarvis", host: "jarvis", gekoppelt: true, geraete: geraete || [] };
+  return { id: "jarvis", name: plattformName(), host: "jarvis", gekoppelt: true, geraete: geraete || [] };
 }
 export const jarvisSuchen = async () => {
   const d = await jarvisRuf("suchen", {}, 80000);
