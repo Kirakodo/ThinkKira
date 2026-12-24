@@ -171,6 +171,7 @@ async function wlanGefunden({ geraete, bruecken }) {
   suche.wlan = geraete;
   if (seite === "start") startSeite();
   suche.bruecken = await brueckenAnsehen(bruecken);
+  if (bruecken.length && seite === "start") startSeite(); // nicht auf die Bluetooth-Suche warten
 }
 
 async function suchen(ausKlick = false) {
