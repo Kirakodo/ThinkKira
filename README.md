@@ -211,6 +211,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 
 ### 0.1 (in Arbeit)
 - **ThinkKira in Home Assistant:** dieselbe Oberfläche im Menü von Home Assistant, über die Integration ThinkKira ab Version 0.2.0.
+- Fix: Oben steht „4 verbunden“ statt „Verbinde …“, wenn nur das zuletzt gewählte Gerät fehlt.
 - Fix Konsole: Lange Befehle in `help` laufen nicht mehr in die Beschreibung, das Eingabefeld liegt nicht mehr hinter dem Menü, auch mit offener Tastatur und großer Schrift.
 - **Konsole** unter Gerät: `help`, `info`, `status`, `update`, `neustart` und mehr auf jedem Gerät, gleich am PC, am Handy und in Jarvis (ab Firmware M5 0.9.16, SX 0.8.15, GAT 0.9.19).
 - Neues Design „Platine“ (dunkel, Elektro-Blau), Logo, Menü unten wie in den anderen Apps.
@@ -285,6 +286,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **Firmware sucht von selbst nach neuen Versionen:** alle 2 Minuten, solange die Seite offen ist, sonst alle 15 Minuten und immer, wenn das Programm oder die App wieder nach vorne kommt. Trennen und neu verbinden ist nicht mehr nötig. Oben steht, wann zuletzt gesucht wurde.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 - Bluetooth: „Abbrechen“ bei der PIN gilt jetzt, die Abfrage kommt erst wieder, wenn du das Gerät selbst antippst (App und PC). Die App lässt genug Zeit zum Eintippen (vorher brach sie nach 5 Sekunden ab) und erklärt vorher, wo die PIN steht. Nicht gekoppelte Geräte landen nicht mehr in der Liste.
+- Geräteliste: Das Schild (M5, SX, GAT) kommt nur noch vom Gerät selbst, nie geraten. Ein verbundenes Gerät steht unter **Alle** nur einmal da, mit dem Hinweis „auch per Bluetooth da“; der Filter **Bluetooth** zeigt den Eintrag weiter. Bei verbundenen Geräten steht immer die Version.
 
 ## Für Entwickler
 

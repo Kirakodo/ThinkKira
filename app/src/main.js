@@ -14,7 +14,7 @@ import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog, liveKasten } from "./livedialog.js";
 import { fernMoeglich, fernAn, fernGrund, fernLaden } from "./unterwegs.js";
 import { unterwegsDialog } from "./unterwegsdialog.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke, fernStand, wechselPruefer } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke, fernStand, wechselPruefer, bleName } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenBeobachten } from "./firmware.js";
 import { konsoleZeigen, konsoleVerstecken, konsoleEinrichten } from "./konsole.js";
@@ -243,7 +243,13 @@ function geraeteListe(st) {
     for (const x of gleiche) m.delete(x.id);
     dazu("fern:" + g.id, { id: "fern:" + g.id, key: g.id, art: "fern", name: g.name, geraet: g.modell, chip: g.id, online: g.online, unterwegs: fern.unterwegs });
   }
-  for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
+  for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, key: x.key, info: [x.ip || x.id.match(/^wlan:(.+)/)?.[1], x.version && "v" + x.version.replace(/^v/, "")].filter(Boolean).join(" · ") });
+  // Bluetooth-Fund, der ein schon bekanntes Gerät ist (am Namen erkennbar): als dieses Gerät führen
+  const namen = new Map([...gemerkt(), ...st.liste.filter((y) => y.verbunden)].filter(bleName).map((x) => [bleName(x), x]));
+  for (const x of m.values()) {
+    const g = x.art === "ble" && !x.verbunden && namen.get((x.name || "").toLowerCase());
+    if (g) Object.assign(x, { key: g.key || keyVon(g), geraet: g.geraet });
+  }
   return [...m.values()].sort((a, b) => (b.verbunden ? 1 : 0) - (a.verbunden ? 1 : 0) || (b.gefunden ? 1 : 0) - (a.gefunden ? 1 : 0) || (b.zuletzt || 0) - (a.zuletzt || 0));
 }
 
@@ -257,7 +263,7 @@ function zeitText(ms) {
 
 // Ein Gerät aus der Liste verbinden (Tipp auf die Zeile)
 async function verbindeEintrag(x) {
-  const gid = x.geraet || gewaehlt.id;
+  const gid = x.geraet || null; // nur ein Typ, den das Gerät selbst gemeldet hat. Raten könnte falsche Seiten oder Firmware anbieten
   if (x.art === "wlan") return verbindeMit("wlan", { host: x.host }, gid, x.id);
   if (x.art === "ble") {
     if (window.thinkkira?.bleVorwahl) {
@@ -339,7 +345,7 @@ function manuellDialog() {
     }
     // Adresse der Pi-Brücke eingetippt? Sonst ist es ein Gerät im WLAN
     const b = await brueckeAnsehen(host.replace(/^https?:\/\//i, "").replace(/[:/].*$/, ""), 2500);
-    if (!b) return verbindeMit("wlan", { host }, gewaehlt.id, "wlan:" + host);
+    if (!b) return verbindeMit("wlan", { host }, null, "wlan:" + host);
     suche.bruecken = [...suche.bruecken.filter((x) => x.id !== b.id), b];
     startSeite();
     if (!b.gekoppelt) koppelnDialog(b);
@@ -352,8 +358,8 @@ function manuellDialog() {
     el(
       "div",
       { class: "tk-m-knoepfe" },
-      k.bluetooth ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.bleVorwahl?.(null), verbindeMit("ble", {}, gewaehlt.id)) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
-      k.usb ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), verbindeMit("serial", { fenster: true }, gewaehlt.id)) }, icon("fa-usb"), ` ${t("usb")}`) : null,
+      k.bluetooth ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), window.thinkkira?.bleVorwahl?.(null), verbindeMit("ble", {}, null)) }, icon("fa-bluetooth-b"), ` ${t("bluetooth")}`) : null,
+      k.usb ? el("button", { type: "button", class: "btn btn-outline-primary", onclick: () => (zu(), verbindeMit("serial", { fenster: true }, null)) }, icon("fa-usb"), ` ${t("usb")}`) : null,
     ),
     el("small", { class: "tk-hinweis" }, t("gManuellText")),
     el("button", { type: "button", class: "btn btn-outline-secondary", onclick: zu }, t("abbrechen")),
@@ -409,11 +415,15 @@ function verbindungPanel() {
 
   const bekannt = geraeteListe(st);
   zeileSeit = new Map(bekannt.map((x) => [x.id, zeileSeit ? (zeileSeit.get(x.id) ?? Date.now()) : 0]));
-  const alle = bekannt.filter((x) => istJarvis() || filter === "alle" || x.art === filter || (filter === "wlan" && /^(bruecke|fern)$/.test(x.art)));
+  // Ein Gerät, das schon verbunden ist, steht unter „Alle“ nur einmal da. Seine anderen Wege zeigen die Filter
+  const verbKeys = new Set(bekannt.filter((x) => x.verbunden).map((x) => x.key));
+  const doppelt = (x) => !x.verbunden && verbKeys.has(x.key);
+  const auch = (x) => [...new Set(bekannt.filter((y) => y.gefunden && doppelt(y) && y.key === x.key && y.art !== x.art).map((y) => t(ART_TEXT[y.art])))];
+  const alle = bekannt.filter((x) => (filter === "alle" && !istJarvis() ? !doppelt(x) : true) && (istJarvis() || filter === "alle" || x.art === filter || (filter === "wlan" && /^(bruecke|fern)$/.test(x.art))));
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
     const v = laufend(x.key);
-    const info = x.koppeln ? t("bGefunden") : x.art === "fern" && !v ? (x.verbunden || x.online ? [t("fern"), x.verbunden && t("gVerbunden")].filter(Boolean).join(" · ") : t("fKeineVerb")) : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? jarvisGeraet(x.chip)?.ueber || t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
+    const info = x.koppeln ? t("bGefunden") : x.art === "fern" && !v ? (x.verbunden || x.online ? [t("fern"), x.verbunden && t("gVerbunden")].filter(Boolean).join(" · ") : t("fKeineVerb")) : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? jarvisGeraet(x.chip)?.ueber || t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt), x.verbunden && filter === "alle" && auch(x).length ? t("gAuch").replace("{art}", auch(x).join(", ")) : ""].filter(Boolean).join(" · ");
     return el(
       "div",
       { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
@@ -430,7 +440,7 @@ function verbindungPanel() {
   // USB: keine Suche, sondern Auswahl des Anschlusses (Gerät per Kabel am PC)
   const sucher =
     filter === "serial" && !istJarvis()
-      ? el("button", { type: "button", class: "tk-such", disabled: laeuftId === "usb-suche", onclick: () => verbindeMit("serial", {}, gewaehlt.id, "usb-suche") }, laeuftId === "usb-suche" ? el("span", { class: "tk-spin" }) : icon("fa-usb"), el("span", {}, t(laeuftId === "usb-suche" ? "gUsbSucht" : "gUsbSuchen")))
+      ? el("button", { type: "button", class: "tk-such", disabled: laeuftId === "usb-suche", onclick: () => verbindeMit("serial", {}, null, "usb-suche") }, laeuftId === "usb-suche" ? el("span", { class: "tk-spin" }) : icon("fa-usb"), el("span", {}, t(laeuftId === "usb-suche" ? "gUsbSucht" : "gUsbSuchen")))
       : el("button", { type: "button", class: "tk-such", disabled: suche.laeuft, onclick: () => suchen(true) }, suche.laeuft ? el("span", { class: "tk-spin" }) : icon("fa-magnifying-glass"), el("span", {}, sucheText));
 
   return el(
@@ -505,12 +515,13 @@ function kopfStatus() {
     b.replaceChildren(icon("fa-download"), el("span", {}, lauf.length === 1 ? t("pUpdate1") : t("pUpdates").replace("{n}", lauf.length)));
     return;
   }
-  b.className = `tk-kopfstatus${st.verbunden && [...verbSeit.keys()].some(istFrisch) ? " frisch" : ""}${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
   const n = st.liste.filter((x) => x.verbunden).length;
+  const da = st.verbunden || n > 0; // das gewählte Gerät fehlt gerade, andere sind verbunden: diese zeigen statt „Verbinde …“
+  b.className = `tk-kopfstatus${da && [...verbSeit.keys()].some(istFrisch) ? " frisch" : ""}${da ? " gut" : st.verbindet ? " laeuft" : ""}`;
   b.replaceChildren(
-    icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"),
-    el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")),
-    ...(n > 1 ? [el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n))] : []),
+    icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : da ? "fa-link" : "fa-link-slash"),
+    el("span", {}, st.verbunden ? st.name || t("gVerbunden") : da ? t("gAnzahl").replace("{n}", n) : t(st.verbindet ? "gVerbindet" : "gNicht")),
+    ...(st.verbunden && n > 1 ? [el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n))] : []),
   );
 }
 
