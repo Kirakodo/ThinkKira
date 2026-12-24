@@ -9,10 +9,13 @@ import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor
 import { istAndroid, istJarvis } from "./plattform.js";
 import { t } from "./sprache.js";
 import { sicherSchliessen } from "./geraet/anschluss.js";
-import { brueckeOeffnen, brueckenAnsehen, gekoppelt } from "./bruecke.js";
+import { brueckeOeffnen, brueckenAnsehen, brueckeNah, fernGeraete, gekoppelt } from "./bruecke.js";
+import { beiFern, fernAn } from "./unterwegs.js";
 
 // Kennung eines gemerkten Geräts an seiner Brücke: an der Pi-Brücke die Chip-Nummer, in Jarvis die Nummer in der Geräteliste
 export const anBruecke = (e) => (e?.art === "bruecke" ? e.id.slice("bruecke:".length) : "");
+// Verbindung über Home Assistant (Art „fern“): Kennung „fern:<Chip-Nummer>“. Sie steht nie in den gemerkten Geräten.
+const FERN = "fern:";
 import { geraeteSuchen, netzSuchen, ohneApiPort, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
 
 const KEY = "tk-gemerkt";
@@ -64,6 +67,7 @@ export function vergessen(id) {
 // ---------- Geräte ----------
 // Kennung eines Geräts über alle Verbindungsarten: Chip-Nummer, sonst die Verbindungs-id
 export const keyVon = (x) => x?.hw || x?.id || "";
+const keyVonId = (id) => (id?.startsWith(FERN) ? id.slice(FERN.length) : keyVon(gemerkt().find((x) => x.id === id)));
 const HALTEN = 60000; // so lange bleibt ein Gerät nach dem Abbruch sichtbar (Neustart nach Speichern oder Update)
 const bekannt = new Map(); // key -> letzter Zustand der Geräte dieser Sitzung (Reihenfolge = erste Verbindung)
 const reserviert = new Map(); // key -> { typ, port, auto, fehlt }: Firmware wird aufgespielt, Verbindung ruht
@@ -271,6 +275,7 @@ class Verbindung {
     this.alleLoesen();
     if (verbindungen.get(this.id) === this) verbindungen.delete(this.id);
     wegMerken(this.key);
+    if (imHeimnetz(this)) lokalWeg.set(this.key, Date.now());
     melden();
     // Bluetooth-Versuch, der nie zustande kam (PIN abgebrochen): nicht von selbst wieder anfangen
     if (!this.wunschGetrennt && (this.fertig || this.art !== "ble")) {
@@ -407,7 +412,7 @@ const BLE_WARTEN = 60000; // so lange darf das Eintippen der PIN dauern
 async function transportOeffnen(art, ziel, hintergrund) {
   const live = await import("./geraet/live.js");
   if (art === "wlan") return live.openWlan(ziel.host);
-  if (art === "bruecke") return brueckeOeffnen(ziel);
+  if (art === "bruecke" || art === "fern") return brueckeOeffnen(ziel);
   if (art === "serial") {
     const { TransportSerial } = await import("./geraet/serial.js");
     return ziel.port ? TransportSerial.createFromPort(ziel.port, 115200) : TransportSerial.create(115200);
@@ -547,7 +552,7 @@ export function aktivSetzen(x) {
 }
 
 // ---------- Verbinden / Trennen ----------
-// art: "wlan" | "ble" | "serial" | "bruecke"; ziel: { host } | { port } | { ble } | { bruecke, chip } | {} (Auswahlfenster)
+// art: "wlan" | "ble" | "serial" | "bruecke" | "fern"; ziel: { host } | { port } | { ble } | { bruecke, chip } | {} (Auswahlfenster)
 // Andere verbundene Geräte bleiben verbunden. Das neue Gerät wird aktiv, wenn noch keins aktiv ist oder aktiv = true.
 export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true, hintergrund = false, nur = null } = {}) {
   if (art === "wlan") {
@@ -562,14 +567,18 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     }
     if (!hintergrund) wlanHostSetzen(ziel.host);
   }
-  if (art === "bruecke") {
-    if (!(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
-    if (reserviert.has(ziel.chip) || reserviert.has(keyVon(gemerkt().find((x) => x.id === "bruecke:" + ziel.chip)))) throw new Error(t("pBelegt"));
-    if (verbindungen.get("bruecke:" + ziel.chip)?.physisch) {
-      if (aktiv) aktivSetzen("bruecke:" + ziel.chip);
+  if (art === "bruecke" || art === "fern") {
+    const id = `${art}:${ziel.chip}`;
+    if (art === "bruecke" && !(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
+    if (reserviert.has(ziel.chip) || reserviert.has(keyVonId(id))) throw new Error(t("pBelegt"));
+    if (verbindungen.get(id)?.physisch) {
+      if (aktiv) aktivSetzen(id);
       return;
     }
   }
+  // Das Gerät gibt jede Antwort nur einmal heraus: die Verbindung über Home Assistant beenden, bevor eine direkte aufgeht
+  if (art === "wlan") await fernSchliessen(keyVonId("wlan:" + ziel.host));
+  if (art === "bruecke") await fernSchliessen(ziel.chip);
   const v = new Verbindung(art);
   if (!hintergrund) {
     letzterFehler = "";
@@ -579,7 +588,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
   try {
     const p = await transportOeffnen(art, ziel, hintergrund);
     const bleId = art === "ble" ? p.tkAdresse || p.gattServer?.device?.id || ziel.ble?.id || "" : "";
-    let id = art === "wlan" ? "wlan:" + ziel.host : art === "bruecke" ? "bruecke:" + ziel.chip : art === "ble" ? "ble:" + bleId : `usb:${usbKennung(p)}:${++usbZaehler}`; // USB: vorläufig, bis die Knotennummer da ist
+    let id = art === "wlan" ? "wlan:" + ziel.host : art === "bruecke" || art === "fern" ? `${art}:${ziel.chip}` : art === "ble" ? "ble:" + bleId : `usb:${usbKennung(p)}:${++usbZaehler}`; // USB: vorläufig, bis die Knotennummer da ist
     // Schon verbunden (z. B. gleiches Gerät noch einmal gewählt): alte Verbindung ersetzen
     const alt = verbindungen.get(id);
     if (alt) await alt.schliessen();
@@ -615,30 +624,35 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       v.id = id;
       verbindungen.set(id, v);
     }
+    // Fremdes WLAN mit denselben Adressen wie zu Hause: Dort antwortet etwas anderes
+    if (art === "wlan" && nur && (!v.num || anderes(v, nur))) throw Object.assign(new Error("anderes Gerät"), { anderes: true });
     // Brücke: Die Chip-Nummer kennt sie selbst. Antwortet ein anderes Gerät, wurde gerade umgesteckt
-    if (art === "bruecke") {
-      if (!v.physisch) throw new Error(t("bWeg"));
+    if (art === "bruecke" || art === "fern") {
+      if (!v.physisch) throw new Error(t(art === "fern" ? "h_bWeg" : "bWeg"));
       if (ziel.bruecke !== "jarvis") {
         if (v.hw && v.hw !== ziel.chip) throw new Error(t("bWeg"));
         v.hw = ziel.chip;
       } else if (!v.hw && !v.num) throw new Error(t("uKeineAntwort"));
     }
-    const gm = gemerkt().find((x) => x.id === id && !anderes(x, v));
+    const gm = gemerkt().find((x) => (art === "fern" ? keyVon(x) === ziel.chip : x.id === id && !anderes(x, v)));
     // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
     v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
     v.geraet = v.geraet || (art === "serial" && USB_CHIPS[chip(p.connection)]) || gm?.geraet || geraetId;
     v.key = v.hw || keyVon(gm) || id;
     if (reserviert.has(v.key)) throw new Error(t("pBelegt")); // bekommt inzwischen Firmware
+    if (art !== "fern") await fernSchliessen(v.key);
+    else if (verbVon(v.key)?.bereit || !fernAn()) throw new Error(t("h_bWeg")); // inzwischen direkt verbunden oder abgemeldet
     v.bereit = v.fertig = true;
     bekannt.set(v.key, { ...(bekannt.get(v.key) || {}), ...zustandVon(v), weg: 0 });
     v.pulsStarten();
     getrenntVomNutzer.delete(id);
+    fernMerker(v, (x) => getrenntVomNutzer.delete(x));
     const vorher = gemerkt().find((x) => ersetzt(x, { art, num: v.num, name: v.name, geraet: v.geraet }) && x.id !== id);
     if (vorher && localStorage.getItem(KEY_AKTIV) === vorher.id) {
       localStorage.setItem(KEY_AKTIV, id); // Eintrag bekommt eine neue Kennung: Wahl des aktiven Geräts mitnehmen
       if (aktivId === vorher.id) (aktivId = id), (aktivKey = v.key);
     }
-    merken({
+    if (art !== "fern") merken({
       id,
       hw: v.hw || gm?.hw || "",
       kurz: v.kurz || gm?.kurz || "",
@@ -654,7 +668,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       geraet: v.geraet,
     });
     const bevorzugt = localStorage.getItem(KEY_AKTIV); // zuletzt gewähltes Gerät
-    const istBevorzugt = id === bevorzugt || (!!v.hw && gemerkt().find((x) => x.id === bevorzugt)?.hw === v.hw);
+    const istBevorzugt = id === bevorzugt || (!!v.hw && keyVonId(bevorzugt) === v.hw);
     if (aktivKey === v.key || (aktiv && !hintergrund) || (hintergrund && istBevorzugt)) aktivSpeichern(id, v.key);
     else if (!verbVon(aktivKey) && !haelt(aktivKey)) {
       if (hintergrund && bevorzugt) (aktivId = id), (aktivKey = v.key); // nur vorläufig, Wahl bleibt gemerkt
@@ -680,6 +694,7 @@ export async function trennen(id = aktivId) {
   const v = verbindungen.get(id);
   if (!v) return;
   getrenntVomNutzer.add(id);
+  fernMerker(v, (x) => getrenntVomNutzer.add(x));
   verbindungen.delete(id);
   await v.schliessen();
   if (!verbVon(v.key)) bekannt.delete(v.key);
@@ -777,6 +792,9 @@ function planeNeuVerbinden(ms) {
   neuTimer = setTimeout(neuVerbinden, ms);
 }
 
+// Im WLAN gefundenes Gerät d ist wohl das gemerkte e
+const passtZu = (d, e) => d.kurzname && ((e.kurz && d.kurzname === e.kurz && (!d.model || d.model === e.geraet)) || (e.name && (d.kurzname === e.name || d.name === e.name)));
+
 async function einVersuch(e) {
   if (e.art === "bruecke") {
     if (!gekoppelt(e.bruecke)) throw new Error("nicht gekoppelt"); // in Jarvis entfernt: erst wieder mit neuem Code
@@ -787,12 +805,12 @@ async function einVersuch(e) {
     // Adresse kann sich geändert haben: per Suche den gleichen Namen finden
     let host = e.host;
     if (versuche % 3 === 2) {
-      const f = (await geraeteSuchen(3000).catch(() => [])).find((d) => d.kurzname && ((e.kurz && d.kurzname === e.kurz && (!d.model || d.model === e.geraet)) || (e.name && (d.kurzname === e.name || d.name === e.name))));
+      const f = (await geraeteSuchen(3000).catch(() => [])).find((d) => passtZu(d, e));
       if (f) host = f.host;
     }
     return verbinden("wlan", { host }, e.geraet, { hintergrund: true });
   }
-  if (e.ip && versuche % 2 === 1) {
+  if (e.ip && versuche % 2 === 1 && (!fernAn() || (await wlanDa(e.ip)))) {
     try {
       return await verbinden("wlan", { host: e.ip }, e.geraet, { hintergrund: true });
     } catch {}
@@ -827,7 +845,12 @@ async function neuVerbinden() {
   laeuft = true;
   let offen = 0;
   try {
-    for (const e of gemerkt()) {
+    let liste = gemerkt();
+    if (fernAn()) {
+      offen += await mitHome(liste.filter(imHeimnetz));
+      liste = liste.filter((e) => !imHeimnetz(e));
+    }
+    for (const e of liste) {
       if (istVerbunden(e) || getrenntVomNutzer.has(e.id) || reserviert.has(keyVon(e))) continue;
       try {
         await einVersuch(e);
@@ -846,6 +869,131 @@ async function neuVerbinden() {
     versuche = 0;
     planeNeuVerbinden(30000); // ab und zu nachsehen, ob ein gemerktes Gerät wieder da ist
   }
+}
+
+// ---------- Über Home Assistant (unterwegs.js) ----------
+// Direkt geht vor: Was im selben Netz antwortet, verbindet das Programm selbst. Alles andere, was Home Assistant erreicht,
+// läuft darüber: unterwegs alle Geräte, zu Hause die am USB von Home Assistant (GAT am Pi, ohne Pi-Brücke und Code).
+const fern = { geraete: [], weg: false, fehler: "" };
+const lokalWeg = new Map(); // key -> wann die direkte Verbindung abgebrochen ist
+const heimPause = new Map(); // key -> bis dahin nicht wieder auf die direkte Verbindung wechseln
+let netzWechsel = 0;
+let runde = 0;
+let darfWechseln = () => true;
+const imHeimnetz = (x) => x.art === "wlan" || x.art === "bruecke";
+const direktDa = () => [...verbindungen.values()].some((v) => v.bereit && imHeimnetz(v));
+const fernVon = (key) => verbindungen.get(FERN + key);
+// Trennt Sven ein Gerät selbst, soll es nicht über den anderen Weg gleich wiederkommen
+const fernMerker = (v, fn) => {
+  if (v.key) fn(FERN + v.key);
+  if (v.art === "fern") for (const x of gemerkt()) if (keyVon(x) === v.key && imHeimnetz(x)) fn(x.id);
+};
+// fn(key): darf das Gerät jetzt von Home Assistant auf die direkte Verbindung wechseln? (Werkzeuge laden dabei neu)
+export const wechselPruefer = (fn) => (darfWechseln = fn);
+// unterwegs: kein Gerät ist direkt im Netz zu erreichen, geraete: was Home Assistant kennt
+export const fernStand = () => ({ unterwegs: fernAn() && fern.weg && !direktDa(), geraete: fernAn() ? fern.geraete : [], fehler: fern.fehler });
+export const fernWeg = (key) => fern.geraete.find((g) => g.id === key)?.weg;
+
+async function fernSchliessen(key) {
+  const v = key && fernVon(key);
+  if (!v) return;
+  verbindungen.delete(v.id);
+  await v.schliessen();
+  wegMerken(key);
+}
+const wlanDa = async (host) => {
+  const { lanFetch } = await import("./geraet/live.js");
+  return (await lanFetch(`http://${host}/api/v1/toradio`, { method: "OPTIONS", signal: AbortSignal.timeout(2500) }).catch(() => null))?.ok === true;
+};
+
+// Eine Runde: nachsehen, was im selben Netz antwortet, das direkt verbinden, den Rest über Home Assistant
+async function mitHome(eintraege) {
+  let offen = 0;
+  const suchen = ++runde % 4 === 0;
+  eintraege = eintraege.filter((e) => !getrenntVomNutzer.has(e.id) && !reserviert.has(keyVon(e)) && (!istVerbunden(e) || fernVon(keyVon(e))));
+  const erlaubt = !eintraege.length || (await netzErlaubnis().catch(() => false));
+  const nah = new Map(); // id -> Adresse
+  const pruefen = async (e, host) => {
+    if (erlaubt && (e.art === "bruecke" ? await brueckeNah(e.bruecke, anBruecke(e), 2500) : await wlanDa(host))) nah.set(e.id, host);
+  };
+  await Promise.all(eintraege.map((e) => pruefen(e, e.host)));
+  const fehlt = eintraege.filter((e) => !nah.has(e.id));
+  if (suchen && erlaubt && fehlt.length) {
+    // Der Router kann neue Adressen verteilt haben
+    const f = await netzSuchen(3000).catch(() => ({ geraete: [], bruecken: [] }));
+    await brueckenAnsehen(f.bruecken).catch(() => {});
+    await Promise.all(fehlt.map((e) => (e.art === "bruecke" ? pruefen(e) : pruefen(e, f.geraete.find((d) => passtZu(d, e))?.host || e.host))));
+  }
+  for (const e of eintraege) {
+    const key = keyVon(e);
+    if (!nah.has(e.id)) {
+      if (!istVerbunden(e)) offen++;
+      continue;
+    }
+    const wechsel = fernVon(key);
+    if (istVerbunden(e) && !wechsel) continue; // eben über einen anderen Eintrag verbunden
+    if (wechsel && (!darfWechseln(key) || Date.now() < (heimPause.get(key) || 0))) continue;
+    try {
+      if (e.art === "bruecke") await verbinden("bruecke", { bruecke: e.bruecke, chip: anBruecke(e) }, e.geraet, { hintergrund: true });
+      else await verbinden("wlan", { host: nah.get(e.id) }, e.geraet, { hintergrund: true, nur: e });
+      heimPause.delete(key);
+    } catch {
+      offen++;
+      if (wechsel) heimPause.set(key, Date.now() + 5 * 60000), nah.delete(e.id);
+    }
+  }
+  fern.weg = !nah.size;
+  return offen + (await fernRunde(new Set(eintraege.filter((e) => nah.has(e.id)).map(keyVon))));
+}
+
+async function fernRunde(nah) {
+  try {
+    fern.geraete = await fernGeraete();
+    fern.fehler = "";
+  } catch (e) {
+    fern.fehler = e?.message || String(e);
+    fern.geraete = fern.geraete.map((g) => ({ ...g, online: false }));
+    melden();
+    return 1;
+  }
+  const kennt = new Set(gemerkt().map(keyVon));
+  let offen = 0;
+  await Promise.all(
+    fern.geraete.map(async (g) => {
+      if (!g.online || reserviert.has(g.id) || getrenntVomNutzer.has(FERN + g.id) || istVerbunden({ id: FERN + g.id, hw: g.id, name: g.name, geraet: g.modell })) return;
+      // Zu Hause: M5 und SX nur als Ersatz, wenn die direkte Verbindung mehrmals nicht ging
+      if ((direktDa() || nah.has(g.id)) && versuche < 3 && (g.weg !== "usb" || nah.has(g.id))) return void (kennt.has(g.id) && offen++);
+      if (direktDa() && g.weg !== "usb" && !kennt.has(g.id)) return;
+      // Eben noch direkt verbunden: meist nur ein Neustart nach dem Speichern, außer das Netz hat gewechselt
+      if (Date.now() - (lokalWeg.get(g.id) || 0) < 25000 && Date.now() - netzWechsel > 60000) return void offen++;
+      await verbinden("fern", { bruecke: "ha", chip: g.id }, g.modell, { hintergrund: true }).catch(() => offen++);
+    }),
+  );
+  melden();
+  return offen;
+}
+
+function fernEinrichten() {
+  const neu = () => {
+    netzWechsel = Date.now();
+    versuche = 0;
+    if (fernAn()) planeNeuVerbinden(1500);
+  };
+  window.addEventListener("online", neu);
+  navigator.connection?.addEventListener?.("change", neu);
+  beiFern(() => {
+    versuche = 0;
+    if (fernAn()) return planeNeuVerbinden(100);
+    Object.assign(fern, { geraete: [], weg: false, fehler: "" });
+    for (const v of [...verbindungen.values()].filter((x) => x.art === "fern")) {
+      verbindungen.delete(v.id);
+      v.schliessen().catch(() => {});
+      bekannt.delete(v.key);
+      if (aktivId === v.id) naechstesAktiv();
+    }
+    melden();
+    planeNeuVerbinden(1000);
+  });
 }
 
 // ---------- Schnittstelle für die Werkzeuge ----------
@@ -915,14 +1063,15 @@ export function hostEinrichten(zeigeVerbinden, appZeilen, mqttStand) {
   mqttStandVon = mqttStand;
   verbindenZeigenVon = zeigeVerbinden;
   appZeilenVon = appZeilen;
-  aktivKey = keyVon(gemerkt().find((x) => x.id === aktivId)) || aktivId || "";
+  aktivKey = keyVonId(aktivId) || aktivId || "";
   // Fenster-weiter Host = aktives Gerät (Ortung; Werkzeuge bekommen ihren eigenen, siehe werkzeuge.js)
   window.ThinkKiraHost = hostBauen(
     () => [verbindungen.get(aktivId)].find((v) => v?.bereit),
     1,
     (fn) => beiAenderung((s) => fn({ verbunden: s.verbunden, art: s.art, name: s.name, geraet: s.geraet, id: s.id, anzahl: s.anzahl })),
   );
-  if (gemerkt().length) planeNeuVerbinden(500);
+  fernEinrichten();
+  if (gemerkt().length || fernAn()) planeNeuVerbinden(500);
   document.addEventListener("visibilitychange", () => !document.hidden && planeNeuVerbinden(500));
 }
 

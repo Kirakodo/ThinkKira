@@ -28,6 +28,13 @@ contextBridge.exposeInMainWorld("thinkkira", {
   bleGewaehlt: () => ipcRenderer.invoke("tk-ble-gewaehlt"),
   beiPcUpdate: (fn) => ipcRenderer.on("tk-pc-update-fortschritt", (_e, d) => fn(d)),
   bereitstellenEnde: () => ipcRenderer.invoke("tk-bereitstellen-ende"),
+  // Unterwegs über Home Assistant (haus.cjs)
+  haus: {
+    stand: () => ipcRenderer.invoke("tk-haus-stand"),
+    anmelden: (a) => ipcRenderer.invoke("tk-haus-anmelden", a),
+    abmelden: () => ipcRenderer.invoke("tk-haus-abmelden"),
+    anfrage: (a) => ipcRenderer.invoke("tk-haus-anfrage", a),
+  },
   // MQTT des GAT: Leitung zum eingetragenen Server
   mqttAuf: (ziel) => ipcRenderer.invoke("tk-mqtt-auf", ziel),
   mqttSenden: (id, daten) => ipcRenderer.invoke("tk-mqtt-senden", id, daten),

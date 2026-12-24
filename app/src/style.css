@@ -2280,3 +2280,132 @@ body.tk-kon-tippt .tk-menue {
 body.tk-kon-tippt .tk-kopf {
   position: static;
 }
+
+/* Unterwegs über Home Assistant */
+.tk-f-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--tk-teal);
+  border-radius: 6px;
+  background: rgba(45, 212, 191, 0.08);
+  font-size: 0.88rem;
+}
+.tk-f-banner i,
+.tk-f-knopf.an > i:first-child {
+  color: var(--tk-teal);
+}
+.tk-f-art {
+  color: var(--tk-teal);
+}
+.tk-f-knopf {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--tk-rand);
+  border-radius: 6px;
+  background: var(--tk-grund);
+  color: var(--tk-text);
+  text-align: left;
+}
+.tk-f-knopf:hover {
+  border-color: var(--tk-blau);
+}
+.tk-f-knopf > i {
+  color: var(--tk-leise);
+}
+.tk-f-knopf .tk-v-text {
+  flex: 1;
+}
+.tk-f-knopf .tk-v-text :is(b, small) {
+  white-space: normal;
+}
+.tk-f-knopf:focus-visible {
+  outline: 2px solid var(--tk-teal);
+  outline-offset: 2px;
+}
+.tk-fern {
+  width: min(94vw, 460px);
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.tk-fern .tk-label {
+  display: block;
+  margin: 0.9rem 0 0.35rem;
+}
+.tk-fern .tk-f-los {
+  margin-top: 0.8rem;
+  background: var(--tk-blau);
+  border-color: var(--tk-blau);
+  white-space: nowrap;
+}
+.tk-f-wo {
+  margin-top: 0.6rem;
+  font-size: 0.88rem;
+}
+.tk-f-wo summary {
+  color: var(--tk-teal);
+  cursor: pointer;
+}
+.tk-f-wo > b {
+  display: block;
+  margin: 0.5rem 0 0.2rem;
+}
+.tk-f-wo p {
+  margin: 0;
+}
+.tk-f-meldung {
+  min-height: 1.5rem;
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+.tk-f-meldung.gut {
+  color: var(--tk-teal);
+}
+.tk-f-meldung.schlecht {
+  color: #f87171;
+}
+.tk-f-liste,
+.tk-f-geraete {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.88rem;
+}
+.tk-f-liste li,
+.tk-f-geraete li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.2rem 0;
+}
+.tk-f-liste i {
+  width: 1.1rem;
+  flex: none;
+  text-align: center;
+  color: var(--tk-teal);
+}
+.tk-f-geraete b {
+  overflow-wrap: anywhere;
+}
+.tk-f-geraete small {
+  color: var(--tk-leise);
+}
+.tk-f-geraete .tk-punkt {
+  align-self: center;
+}
+.tk-f-konto {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.6rem;
+}
+.tk-f-konto > i {
+  color: var(--tk-teal);
+}
+.tk-f-konto small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
