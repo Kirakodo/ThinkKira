@@ -488,12 +488,13 @@ function kopfStatus() {
     b.replaceChildren(icon("fa-download"), el("span", {}, lauf.length === 1 ? t("pUpdate1") : t("pUpdates").replace("{n}", lauf.length)));
     return;
   }
-  b.className = `tk-kopfstatus${st.verbunden && [...verbSeit.keys()].some(istFrisch) ? " frisch" : ""}${st.verbunden ? " gut" : st.verbindet ? " laeuft" : ""}`;
   const n = st.liste.filter((x) => x.verbunden).length;
+  const da = st.verbunden || n > 0; // das gewählte Gerät fehlt gerade, andere sind verbunden: diese zeigen statt „Verbinde …“
+  b.className = `tk-kopfstatus${da && [...verbSeit.keys()].some(istFrisch) ? " frisch" : ""}${da ? " gut" : st.verbindet ? " laeuft" : ""}`;
   b.replaceChildren(
-    icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : "fa-link-slash"),
-    el("span", {}, st.verbunden ? st.name || t("gVerbunden") : t(st.verbindet ? "gVerbindet" : "gNicht")),
-    ...(n > 1 ? [el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n))] : []),
+    icon(st.verbunden ? ART_ICON[st.art] || "fa-link" : da ? "fa-link" : "fa-link-slash"),
+    el("span", {}, st.verbunden ? st.name || t("gVerbunden") : da ? t("gAnzahl").replace("{n}", n) : t(st.verbindet ? "gVerbindet" : "gNicht")),
+    ...(st.verbunden && n > 1 ? [el("span", { class: "tk-anzahl", title: t("gAnzahl").replace("{n}", n) }, String(n))] : []),
   );
 }
 
