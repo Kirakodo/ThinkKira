@@ -1,5 +1,7 @@
 // Texte des Programms auf Deutsch und Englisch. Die Werkzeuge aus den Firmware-Repos lesen dieselbe Einstellung
 // (localStorage „tk-lang“), M5 und SX wechseln dann mit. Der GAT ist bisher nur Deutsch.
+import { istJarvis } from "./plattform.js";
+
 const KEY = "tk-lang";
 
 const TEXTE = {
@@ -106,6 +108,15 @@ const TEXTE = {
     bNeuKoppeln: "Die Pi-Brücke kennt dieses Programm nicht mehr. Bitte neu koppeln.",
     bStartet: "Pi-Brücke lädt die Firmware …",
     bNeuAufText: "Neueste Version über die Pi-Brücke",
+    j_bruecke: "über Jarvis",
+    j_bAn: "über Jarvis",
+    j_bStartet: "Jarvis lädt die Firmware …",
+    j_bWeg: "Das Gerät antwortet über Jarvis nicht.",
+    j_bNeuAufText: "Neueste Version über Jarvis per USB",
+    j_gInNaehe: "in Jarvis eingetragen",
+    j_gSucheWlan: "Jarvis sucht im Heimnetz …",
+    j_gManuellText: "WLAN-Adresse des Geräts eintippen. Ein GAT am Jarvis-Knoten (Pi) erscheint von selbst.",
+    j_gLeer_loader: "Verbinde ein Gerät, um es zu aktualisieren. Neues Gerät ohne ThinkKira: im ThinkKira-Programm am PC mit Kabel aufspielen.",
     wlan: "WLAN",
     bluetooth: "Bluetooth",
     usb: "USB",
@@ -390,6 +401,15 @@ const TEXTE = {
     bNeuKoppeln: "The Pi bridge no longer knows this program. Please pair again.",
     bStartet: "Pi bridge is downloading the firmware …",
     bNeuAufText: "Latest version via the Pi bridge",
+    j_bruecke: "via Jarvis",
+    j_bAn: "via Jarvis",
+    j_bStartet: "Jarvis is downloading the firmware …",
+    j_bWeg: "The device does not respond via Jarvis.",
+    j_bNeuAufText: "Latest version via Jarvis over USB",
+    j_gInNaehe: "listed in Jarvis",
+    j_gSucheWlan: "Jarvis is searching the home network …",
+    j_gManuellText: "Type the device's Wi-Fi address. A GAT on the Jarvis node (Pi) appears by itself.",
+    j_gLeer_loader: "Connect a device to update it. New device without ThinkKira: install it in the ThinkKira program on the PC with a cable.",
     wlan: "Wi-Fi",
     bluetooth: "Bluetooth",
     usb: "USB",
@@ -574,7 +594,9 @@ const TEXTE = {
 };
 
 export const sprache = () => (localStorage.getItem(KEY) === "en" ? "en" : "de");
-export const t = (k) => TEXTE[sprache()][k] ?? TEXTE.de[k] ?? k;
+// In Jarvis heißen einige Dinge anders („j_…“): Dort läuft alles über Jarvis statt über die Pi-Brücke
+const text = (k) => TEXTE[sprache()][k] ?? TEXTE.de[k];
+export const t = (k) => (istJarvis() ? text("j_" + k) : undefined) ?? text(k) ?? k;
 export function spracheSetzen(l) {
   localStorage.setItem(KEY, l === "en" ? "en" : "de");
   location.reload(); // die Werkzeuge lesen die Sprache nur beim Start

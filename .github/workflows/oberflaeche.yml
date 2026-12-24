@@ -1,0 +1,58 @@
+# Oberfläche für Jarvis bauen und als Download bereitstellen. Jarvis zeigt sie im Fenster Geräte (Repo Jarvis_AMP, tka_* in hud_server.py).
+# Ergebnis: https://github.com/Kirakodo/ThinkKira/releases/download/oberflaeche/thinkkira-oberflaeche.zip
+name: Oberfläche für Jarvis
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.js"
+      - "version-basis.txt"
+      - ".github/workflows/oberflaeche.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/oberflaeche.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oberflaeche-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # für die Versionsnummer (.github/scripts/version.sh)
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Bauen und packen
+        run: |
+          export THINKKIRA_VERSION="$(.github/scripts/version.sh)"
+          echo "THINKKIRA_VERSION=$THINKKIRA_VERSION" >> "$GITHUB_ENV"
+          npm ci --ignore-scripts
+          npm run build
+          test -f dist/index.html
+          cd dist && zip -qr ../thinkkira-oberflaeche.zip . && ls -l ../thinkkira-oberflaeche.zip
+      - name: Als Download bereitstellen (Release "oberflaeche")
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTE="ThinkKira-Oberfläche ${THINKKIRA_VERSION} ($(date -u +%Y-%m-%d)) für Jarvis. Zum Installieren: Releases pc-programm und android-app."
+          if gh release view oberflaeche >/dev/null 2>&1; then
+            gh release upload oberflaeche thinkkira-oberflaeche.zip --clobber
+            gh release edit oberflaeche --notes "$NOTE" --prerelease
+          else
+            gh release create oberflaeche thinkkira-oberflaeche.zip --title "ThinkKira-Oberfläche für Jarvis" --notes "$NOTE" --target "$GITHUB_SHA" --prerelease
+          fi

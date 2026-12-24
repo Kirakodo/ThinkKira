@@ -6,10 +6,13 @@
 // Meshtastic-Transport (gleiche Form wie @meshtastic/transport-*: toDevice, fromDevice, disconnect). Pakete vom Gerät
 // gehen an alle virtuellen Transporte dieses Geräts, Pakete der Werkzeuge gehen über seine Verbindung raus.
 import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor deren Laden
-import { istAndroid } from "./plattform.js";
+import { istAndroid, istJarvis } from "./plattform.js";
 import { t } from "./sprache.js";
 import { sicherSchliessen } from "./geraet/anschluss.js";
 import { brueckeOeffnen, brueckenAnsehen, gekoppelt } from "./bruecke.js";
+
+// Kennung eines gemerkten Geräts an seiner Brücke: an der Pi-Brücke die Chip-Nummer, in Jarvis die Nummer in der Geräteliste
+export const anBruecke = (e) => (e?.art === "bruecke" ? e.id.slice("bruecke:".length) : "");
 import { geraeteSuchen, netzSuchen, ohneApiPort, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
 
 const KEY = "tk-gemerkt";
@@ -423,7 +426,7 @@ const chip = (port) => {
 // das Kabel steckt: Beim Abziehen verwirft der Browser das Anschluss-Objekt und damit diesen Eintrag.
 const usbGeraet = new WeakMap(); // Anschluss -> { hw, num, name, geraet }
 const usbStumm = new WeakMap(); // Anschluss -> Versuche ohne Antwort (fremdes Gerät mit gleichem Chip: nicht ewig öffnen)
-const usbPorts = async () => ("serial" in navigator ? await navigator.serial.getPorts() : []);
+const usbPorts = async () => (navigator.serial && !istJarvis() ? await navigator.serial.getPorts() : []);
 const usbFrei = (p) => !p.readable && !p.writable;
 const usbPasst = (p) => chip(p) in USB_CHIPS || gemerkt().some((e) => e.usb?.vendorId && e.usb.vendorId === usbVonPort(p).vendorId && e.usb.productId === usbVonPort(p).productId);
 // Für die Anschluss-Auswahl (waehler.js): alle Anschlüsse mit dem, was gerade dransteckt
@@ -546,7 +549,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
   }
   if (art === "bruecke") {
     if (!(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
-    if (reserviert.has(ziel.chip)) throw new Error(t("pBelegt"));
+    if (reserviert.has(ziel.chip) || reserviert.has(keyVon(gemerkt().find((x) => x.id === "bruecke:" + ziel.chip)))) throw new Error(t("pBelegt"));
     if (verbindungen.get("bruecke:" + ziel.chip)?.physisch) {
       if (aktiv) aktivSetzen("bruecke:" + ziel.chip);
       return;
@@ -593,9 +596,11 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     }
     // Brücke: Die Chip-Nummer kennt sie selbst. Antwortet ein anderes Gerät, wurde gerade umgesteckt
     if (art === "bruecke") {
-      if (v.hw && v.hw !== ziel.chip) throw new Error(t("bWeg"));
       if (!v.physisch) throw new Error(t("bWeg"));
-      v.hw = ziel.chip;
+      if (ziel.bruecke !== "jarvis") {
+        if (v.hw && v.hw !== ziel.chip) throw new Error(t("bWeg"));
+        v.hw = ziel.chip;
+      } else if (!v.hw && !v.num) throw new Error(t("uKeineAntwort"));
     }
     const gm = gemerkt().find((x) => x.id === id && !anderes(x, v));
     // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
@@ -754,7 +759,7 @@ async function einVersuch(e) {
   if (e.art === "bruecke") {
     if (!gekoppelt(e.bruecke)) throw new Error("nicht gekoppelt"); // in Jarvis entfernt: erst wieder mit neuem Code
     if (versuche % 3 === 2) await netzSuchen(3000).then((r) => brueckenAnsehen(r.bruecken), () => {}); // neue Adresse der Brücke übernehmen
-    return verbinden("bruecke", { bruecke: e.bruecke, chip: e.hw }, e.geraet, { hintergrund: true });
+    return verbinden("bruecke", { bruecke: e.bruecke, chip: anBruecke(e) }, e.geraet, { hintergrund: true });
   }
   if (e.art === "wlan") {
     // Adresse kann sich geändert haben: per Suche den gleichen Namen finden

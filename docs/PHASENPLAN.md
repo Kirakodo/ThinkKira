@@ -199,3 +199,10 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Gegenstück: `_tkb_*` in `server/hud/hud_server.py` (Repo Jarvis_AMP), Port 8287, mDNS `_thinkkira._tcp`. Kopplung mit Code, danach eigener Schlüssel je Programm (`tk-bruecken` im Speicher der Oberfläche).
 - `app/src/bruecke.js`: Kopplung, Transport (Rahmen als Base64), Update. Verbindungsart `bruecke` in `verbindung.js`, Weg `bruecke` in `firmware.js`. Suche: `tk-suche` (PC) und `NetzPlugin.java` (Android) fragen beide Dienste ab.
 - Getestet mit dem echten Brücken-Server aus Jarvis und nachgebautem GAT, Oberfläche PC und Android: finden, falscher Code, koppeln, Einstellungen, Update mit Fehlerfall, Kabel ziehen, Neustart, Kopplung entfernt. **Offen:** echter Pi, echtes GAT, mDNS im echten WLAN.
+
+## ThinkKira-Programm in Jarvis (Sven 24.12.: „ThinkKira-Programm in Jarvis einbauen“)
+
+- Dieselbe Oberfläche, dritte Umgebung `istJarvis()` (`plattform.js`, erkannt am Pfad `/j/tk/app/`). `.github/workflows/oberflaeche.yml` legt sie als `thinkkira-oberflaeche.zip` ins Release `oberflaeche`, Jarvis liefert sie aus (`tka_*` in `server/hud/hud_server.py`).
+- Jarvis ist dort die Brücke „jarvis“ in `bruecke.js`: Geräte aus der Geräteliste, ein gemeinsamer Abruf für alle Verbindungen, kein Koppeln. Kennung ist die Nummer aus der Geräteliste, nicht die Chip-Nummer (`anBruecke()`). Weg fürs Update: USB = Jarvis spielt auf, WLAN = Gerät lädt selbst (`wegJarvis` in `firmware.js`).
+- Firmware-Dateien und Wetter über `/j/tk/<modell>/fw`, Live-Standort des GAT über Jarvis. Abweichende Texte in `sprache.js` mit `j_…`.
+- Getestet mit dem echten Jarvis-Server, SX über WLAN und GAT am Knoten nachgebaut: verbinden, Einstellungen, beide gleichzeitig aktualisieren, Ausfall, Neuladen. **Offen:** echte Geräte, MQTT für das GAT in Jarvis.

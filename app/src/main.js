@@ -4,15 +4,15 @@ import "./style.css";
 import "./animation.css";
 import { GERAETE, geraet } from "./geraete.js";
 import { proxyEinrichten } from "./quelle.js";
-import { plattformName, kann, istPC } from "./plattform.js";
+import { plattformName, kann, istPC, istJarvis } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
 import { netzSuchen, sucheMoeglich, wlanHost } from "./netz.js";
-import { brueckeAnsehen, brueckenAnsehen, brueckeName, brueckeHost, koppeln } from "./bruecke.js";
+import { brueckeAnsehen, brueckenAnsehen, brueckeName, brueckeHost, koppeln, jarvisSuchen, jarvisAdresse, jarvisGeraet } from "./bruecke.js";
 import { weiterleitenEinrichten, kannWeiterleiten, einstellung as liveEinstellung, stand as liveStand } from "./weiterleiten.js";
 import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog, liveKasten } from "./livedialog.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon } from "./verbindung.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
@@ -174,12 +174,28 @@ async function wlanGefunden({ geraete, bruecken }) {
   if (bruecken.length && seite === "start") startSeite(); // nicht auf die Bluetooth-Suche warten
 }
 
+// In Jarvis: Geräteliste von Jarvis zeigen, auf Klick lässt Jarvis zusätzlich im Heimnetz suchen. Jedes Gerät wird einmal von
+// selbst verbunden; wer es danach trennt oder vergisst, bekommt es nicht wieder aufgedrängt.
+const KEY_JARVIS = "tk-jarvis-gesehen";
+async function jarvisHolen(ausKlick) {
+  await wlanGefunden({ geraete: [], bruecken: ["jarvis"] });
+  if (ausKlick) {
+    const b = await jarvisSuchen();
+    suche.bruecken = [b];
+    if (b.hinweis) suche.fehler = b.hinweis;
+  }
+  const gesehen = new Set(JSON.parse(localStorage.getItem(KEY_JARVIS) || "[]"));
+  const neu = suche.bruecken.flatMap((b) => b.geraete).filter((g) => g.online && !gesehen.has(g.id));
+  localStorage.setItem(KEY_JARVIS, JSON.stringify([...gesehen, ...neu.map((g) => g.id)]));
+  for (const g of neu) verbinden("bruecke", { bruecke: "jarvis", chip: g.id }, g.modell, { hintergrund: true }).catch(() => {});
+}
+
 async function suchen(ausKlick = false) {
   if (suche.laeuft) return;
   Object.assign(suche, { laeuft: true, fehler: "", einmal: true, klick: ausKlick });
   if (seite === "start") startSeite();
   funkZeigen();
-  const [w, b] = await Promise.allSettled([sucheMoeglich() ? netzSuchen(4000).then(wlanGefunden) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
+  const [w, b] = await Promise.allSettled([istJarvis() ? jarvisHolen(ausKlick) : sucheMoeglich() ? netzSuchen(4000).then(wlanGefunden) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
   if (w.status !== "fulfilled") suche.fehler = String(w.reason?.message || w.reason);
   if (b.status === "fulfilled" && (b.value.length || ausKlick || !istPC())) suche.ble = b.value;
   suche.laeuft = false;
@@ -195,12 +211,12 @@ const kurzName = (id) => (geraet(id)?.name || "").replace(/^ThinkKira\s*/i, "");
 function geraeteListe(st) {
   const m = new Map();
   const dazu = (id, x) => m.set(id, { key: id, ...(m.get(id) || {}), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== "")) });
-  for (const e of gemerkt()) dazu(e.id, { id: e.id, key: keyVon(e), art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId, bruecke: e.bruecke, chip: e.hw });
+  for (const e of gemerkt()) dazu(e.id, { id: e.id, key: keyVon(e), art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId, bruecke: e.bruecke, chip: anBruecke(e) });
   for (const d of suche.wlan) dazu("wlan:" + d.host, { id: "wlan:" + d.host, art: "wlan", name: d.kurzname || d.name, host: d.host, info: [d.host, d.version].filter(Boolean).join(" · "), geraet: GERAETE.find((g) => g.id === d.model)?.id, gefunden: true });
   for (const d of suche.ble) dazu("ble:" + d.id, { id: "ble:" + d.id, art: "ble", name: d.name, bleId: d.id, gefunden: true });
   for (const b of suche.bruecken) {
     if (!b.gekoppelt) dazu("bruecke-neu:" + b.id, { id: "bruecke-neu:" + b.id, art: "bruecke", name: b.name, koppeln: b, gefunden: true });
-    for (const g of b.geraete) dazu("bruecke:" + g.id, { id: "bruecke:" + g.id, key: g.id, art: "bruecke", name: g.name, geraet: g.modell, bruecke: b.id, chip: g.id, gefunden: true });
+    for (const g of b.geraete) dazu("bruecke:" + g.id, { id: "bruecke:" + g.id, key: b.id === "jarvis" ? null : g.id, art: "bruecke", name: g.name, geraet: g.modell, bruecke: b.id, chip: g.id, gefunden: true });
   }
   for (const d of suche.usb) dazu("usb-neu:" + usbNummer.get(d.port), { id: "usb-neu:" + usbNummer.get(d.port), art: "serial", name: d.name || geraet(d.typ)?.name, geraet: d.typ, port: d.port, gefunden: true });
   for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
@@ -286,6 +302,16 @@ function manuellDialog() {
     const host = feld.value.trim();
     if (!host) return;
     zu();
+    if (istJarvis()) {
+      try {
+        const { bruecke, id } = await jarvisAdresse(host);
+        suche.bruecken = [bruecke];
+        return verbindeMit("bruecke", { bruecke: "jarvis", chip: id }, bruecke.geraete.find((g) => g.id === id)?.modell, "bruecke:" + id);
+      } catch (e) {
+        verbFehler = e?.message || String(e);
+        return startSeite();
+      }
+    }
     // Adresse der Pi-Brücke eingetippt? Sonst ist es ein Gerät im WLAN
     const b = await brueckeAnsehen(host.replace(/^https?:\/\//i, "").replace(/[:/].*$/, ""), 2500);
     if (!b) return verbindeMit("wlan", { host }, gewaehlt.id, "wlan:" + host);
@@ -358,11 +384,11 @@ function verbindungPanel() {
 
   const bekannt = geraeteListe(st);
   zeileSeit = new Map(bekannt.map((x) => [x.id, zeileSeit ? (zeileSeit.get(x.id) ?? Date.now()) : 0]));
-  const alle = bekannt.filter((x) => filter === "alle" || x.art === filter || (filter === "wlan" && x.art === "bruecke"));
+  const alle = bekannt.filter((x) => istJarvis() || filter === "alle" || x.art === filter || (filter === "wlan" && x.art === "bruecke"));
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
     const v = laufend(x.key);
-    const info = x.koppeln ? t("bGefunden") : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
+    const info = x.koppeln ? t("bGefunden") : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? jarvisGeraet(x.chip)?.ueber || t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
     return el(
       "div",
       { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
@@ -378,7 +404,7 @@ function verbindungPanel() {
   };
   // USB: keine Suche, sondern Auswahl des Anschlusses (Gerät per Kabel am PC)
   const sucher =
-    filter === "serial"
+    filter === "serial" && !istJarvis()
       ? el("button", { type: "button", class: "tk-such", disabled: laeuftId === "usb-suche", onclick: () => verbindeMit("serial", {}, gewaehlt.id, "usb-suche") }, laeuftId === "usb-suche" ? el("span", { class: "tk-spin" }) : icon("fa-usb"), el("span", {}, t(laeuftId === "usb-suche" ? "gUsbSucht" : "gUsbSuchen")))
       : el("button", { type: "button", class: "tk-such", disabled: suche.laeuft, onclick: () => suchen(true) }, suche.laeuft ? el("span", { class: "tk-spin" }) : icon("fa-magnifying-glass"), el("span", {}, sucheText));
 
@@ -388,7 +414,7 @@ function verbindungPanel() {
     el("div", { class: "tk-label" }, t("gVerbundenTitel").toUpperCase()),
     oben,
     verbFehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("uFehler")} ${verbFehler}`) : null,
-    seg,
+    istJarvis() ? null : seg,
     sucher,
     suche.fehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("sucheFehler")} ${suche.fehler}`) : null,
     el("div", { class: "tk-label" }, t("gGeraete").toUpperCase()),

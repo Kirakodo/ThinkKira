@@ -32,6 +32,7 @@
 - `.github/workflows/pc-programm.yml` → Release `pc-programm` (`thinkkira-setup.exe` mit Inno Setup wie Jarvis, `desktop/installer/`; `thinkkira-portable.exe` von electron-builder).
 - `.github/workflows/android-app.yml` → Release `android-app` (`thinkkira.apk`). Signatur wie WeatherNow/Regalblick über Secrets `THINKKIRA_KEYSTORE_B64`, `THINKKIRA_KEYSTORE_PASSWORD`, `THINKKIRA_KEY_ALIAS`, `THINKKIRA_KEY_PASSWORD`; fehlen sie: nur Test-APK, kein Release.
 - Veröffentlicht wird nur von `main`. Nach jedem Push die Läufe prüfen (`gh api repos/Kirakodo/ThinkKira/actions/runs`).
+- `.github/workflows/oberflaeche.yml` → Release `oberflaeche` (`thinkkira-oberflaeche.zip`): dieselbe Oberfläche für Jarvis (`/j/tk/app/`, Repo Jarvis_AMP). Änderungen in `app/` daher auch dort prüfen (`istJarvis()`).
 
 # Versionsnummern
 
