@@ -154,7 +154,7 @@ Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und
 
 <p align="center"><img src="docs/bilder/handy-karte-orten.png" alt="Karte: Orten" width="26%"> <img src="docs/bilder/handy-karte-routen.png" alt="Karte: Karten und Routen" width="26%"></p>
 
-**Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
+**Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position. **Neu holen** fragt die Position sofort neu ab.
 
 **Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth, an der Pi-Brücke von beiden aus. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
 
@@ -191,6 +191,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 ## Changelog
 
 ### 0.1 (in Arbeit)
+- Fix: Auf der Seite **Karte** erscheint beim SX nicht mehr „Gerät meldet: unbekannter Befehl“. Das Programm fragte im Hintergrund alle 10 Sekunden etwas ab, das nur M5 und GAT kennen. **Neu holen** liest beim SX jetzt wirklich die aktuelle Position, **Piepen**/**Blinken** steht nur da, wenn die Firmware es kann.
 - **ThinkKira in Home Assistant:** dieselbe Oberfläche im Menü von Home Assistant, über die Integration ThinkKira ab Version 0.2.0.
 - Fix: Oben steht „4 verbunden“ statt „Verbinde …“, wenn nur das zuletzt gewählte Gerät fehlt.
 - Fix Konsole: Lange Befehle in `help` laufen nicht mehr in die Beschreibung, das Eingabefeld liegt nicht mehr hinter dem Menü, auch mit offener Tastatur und großer Schrift.
