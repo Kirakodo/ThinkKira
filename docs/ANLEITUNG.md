@@ -60,6 +60,14 @@ Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integratio
 - Firmware: M5 und SX laden über WLAN selbst. Was per USB am Knoten oder PC steckt, spielt Jarvis auf, das GAT auch am Rechner mit Home Assistant. Ein GAT, das nur per Bluetooth erreichbar ist, geht dort nicht.
 - Nicht dabei: MQTT für das GAT, „Ohne Internet“, neue Geräte ohne ThinkKira.
 
+## ThinkKira in Home Assistant
+
+1. Integration [ThinkKira für Home Assistant](https://github.com/Kirakodo/ThinkKiraHA#installation) ab Version 0.2.0 installieren und Home Assistant neu starten.
+2. **Einstellungen → Geräte & Dienste**: die gefundenen ThinkKira-Geräte hinzufügen.
+3. Links im Menü **ThinkKira** öffnen (nur für Administratoren).
+
+- Nicht dabei: MQTT für das GAT, „Ohne Internet“, neue Geräte ohne ThinkKira.
+
 ## Einstellungen ändern
 
 1. Gerät verbinden (Start), dann unten im Menü **Gerät** tippen.

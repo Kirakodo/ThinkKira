@@ -1,6 +1,6 @@
 // Texte des Programms auf Deutsch und Englisch. Die Werkzeuge aus den Firmware-Repos lesen dieselbe Einstellung
 // (localStorage „tk-lang“), M5 und SX wechseln dann mit. Der GAT ist bisher nur Deutsch.
-import { istJarvis } from "./plattform.js";
+import { istHA, istJarvis } from "./plattform.js";
 
 const KEY = "tk-lang";
 
@@ -124,6 +124,14 @@ const TEXTE = {
     bNeuKoppeln: "Die Pi-Brücke kennt dieses Programm nicht mehr. Bitte neu koppeln.",
     bStartet: "Pi-Brücke lädt die Firmware …",
     bNeuAufText: "Neueste Version über die Pi-Brücke",
+    h_bruecke: "über Home Assistant",
+    h_bAn: "über Home Assistant",
+    h_bStartet: "Home Assistant lädt die Firmware …",
+    h_bWeg: "Das Gerät antwortet über Home Assistant nicht.",
+    h_bNeuAufText: "Neueste Version über Home Assistant",
+    h_gInNaehe: "in Home Assistant eingerichtet",
+    h_gSucheWlan: "Home Assistant sucht im Heimnetz …",
+    h_gManuellText: "WLAN-Adresse des Geräts eintippen. Es wird dabei in Home Assistant hinzugefügt.",
     j_bruecke: "über Jarvis",
     j_bAn: "über Jarvis",
     j_bStartet: "Jarvis lädt die Firmware …",
@@ -438,6 +446,14 @@ const TEXTE = {
     bNeuKoppeln: "The Pi bridge no longer knows this program. Please pair again.",
     bStartet: "Pi bridge is downloading the firmware …",
     bNeuAufText: "Latest version via the Pi bridge",
+    h_bruecke: "via Home Assistant",
+    h_bAn: "via Home Assistant",
+    h_bStartet: "Home Assistant is downloading the firmware …",
+    h_bWeg: "The device does not respond via Home Assistant.",
+    h_bNeuAufText: "Latest version via Home Assistant",
+    h_gInNaehe: "set up in Home Assistant",
+    h_gSucheWlan: "Home Assistant is searching the home network …",
+    h_gManuellText: "Type the device's Wi-Fi address. It will also be added to Home Assistant.",
     j_bruecke: "via Jarvis",
     j_bAn: "via Jarvis",
     j_bStartet: "Jarvis is downloading the firmware …",
@@ -636,9 +652,9 @@ const TEXTE = {
 };
 
 export const sprache = () => (localStorage.getItem(KEY) === "en" ? "en" : "de");
-// In Jarvis heißen einige Dinge anders („j_…“): Dort läuft alles über Jarvis statt über die Pi-Brücke
+// In Jarvis und Home Assistant heißen einige Dinge anders („j_…“, „h_…“): Dort läuft alles über Jarvis statt über die Pi-Brücke
 const text = (k) => TEXTE[sprache()][k] ?? TEXTE.de[k];
-export const t = (k) => (istJarvis() ? text("j_" + k) : undefined) ?? text(k) ?? k;
+export const t = (k) => (istHA() ? text("h_" + k) : undefined) ?? (istJarvis() ? text("j_" + k) : undefined) ?? text(k) ?? k;
 export function spracheSetzen(l) {
   localStorage.setItem(KEY, l === "en" ? "en" : "de");
   location.reload(); // die Werkzeuge lesen die Sprache nur beim Start
