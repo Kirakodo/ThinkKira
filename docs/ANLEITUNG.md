@@ -35,17 +35,19 @@ Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Rel
 
 ## GAT an der Pi-Brücke von Jarvis
 
-Das GAT steckt per USB am Jarvis-Knoten (Raspberry Pi) und erscheint im PC-Programm und in der App im selben WLAN.
+Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration ab 1.5.0, oder Jarvis-Knoten) und erscheint im PC-Programm und in der App im selben WLAN.
 
 1. GAT per USB an den Pi stecken, etwa eine halbe Minute warten.
 2. Programm oder App → **Start** → **Nochmal suchen**. Den Pi („Pi-Brücke von Jarvis“) antippen.
-3. In Jarvis: **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen** (oder sagen: „Zeig mir den ThinkKira-Code“).
+3. Code holen (oder zu Jarvis sagen: „Zeig mir den ThinkKira-Code“):
+   - Home Assistant: Einstellungen → Geräte & Dienste → **Jarvis** → Zahnrad → **ThinkKira-Programm oder App koppeln**.
+   - Jarvis-Knoten: in Jarvis **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
 4. Code eintippen → **Koppeln**.
 
 - Der Code gilt 10 Minuten und für ein Programm. PC und Handy brauchen jeweils einmal einen eigenen.
 - PC und Handy können gleichzeitig mit dem GAT arbeiten. **Firmware** → **Aktualisieren** spielt über den Pi auf.
 - Taucht der Pi nicht auf: **Gerät manuell hinzufügen …** → WLAN-Adresse des Pi eintippen.
-- Programm wieder entfernen: in Jarvis im selben Reiter **Entfernen**.
+- Programm wieder entfernen: dort, wo auch der Code steht.
 - Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Von unterwegs geht der Weg über Jarvis.
 
 ## ThinkKira-Programm in Jarvis
@@ -55,7 +57,7 @@ Das GAT steckt per USB am Jarvis-Knoten (Raspberry Pi) und erscheint im PC-Progr
 3. Weiter wie gewohnt: **Karte**, **Gerät**, **Designer**, **Firmware**.
 
 - Geht auch von unterwegs. Zu Hause müssen dafür der PC mit Jarvis, ein Jarvis-Knoten oder Home Assistant laufen.
-- Firmware: M5 und SX laden über WLAN selbst. Was per USB am Knoten oder PC steckt, spielt Jarvis auf. Ein GAT, das nur per Bluetooth erreichbar ist, geht dort nicht.
+- Firmware: M5 und SX laden über WLAN selbst. Was per USB am Knoten oder PC steckt, spielt Jarvis auf, das GAT auch am Rechner mit Home Assistant. Ein GAT, das nur per Bluetooth erreichbar ist, geht dort nicht.
 - Nicht dabei: MQTT für das GAT, „Ohne Internet“, neue Geräte ohne ThinkKira.
 
 ## Einstellungen ändern

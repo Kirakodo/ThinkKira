@@ -201,6 +201,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 ## GAT an der Pi-Brücke von Jarvis (Sven 24.12.: „wenn das gat über die Brücke angeschlossen ist soll es auch bei mir in der App oder am pc auftauchen“)
 
 - Zu Hause direkt im Programm und in der App, von unterwegs über Jarvis. Kein eigener Fernzugriff im Programm. Zuerst nur das GAT, M5 und SX laufen über WLAN und folgen an der Brücke später.
+- Zweites Gegenstück mit gleicher API: Home-Assistant-Integration von Jarvis ab 1.5.0 (`custom_components/jarvis/thinkkira.py`), `/tk/info` meldet `ort: "ha"` (andere Schritte beim Koppeln). Firmware dort über serielles DFU statt Update-Laufwerk. **Offen:** Update am echten GAT.
 - Gegenstück: `_tkb_*` in `server/hud/hud_server.py` (Repo Jarvis_AMP), Port 8287, mDNS `_thinkkira._tcp`. Kopplung mit Code, danach eigener Schlüssel je Programm (`tk-bruecken` im Speicher der Oberfläche).
 - `app/src/bruecke.js`: Kopplung, Transport (Rahmen als Base64), Update. Verbindungsart `bruecke` in `verbindung.js`, Weg `bruecke` in `firmware.js`. Suche: `tk-suche` (PC) und `NetzPlugin.java` (Android) fragen beide Dienste ab.
 - Getestet mit dem echten Brücken-Server aus Jarvis und nachgebautem GAT, Oberfläche PC und Android: finden, falscher Code, koppeln, Einstellungen, Update mit Fehlerfall, Kabel ziehen, Neustart, Kopplung entfernt. **Offen:** echter Pi, echtes GAT, mDNS im echten WLAN.
