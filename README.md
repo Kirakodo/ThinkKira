@@ -193,6 +193,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 ### 0.1 (in Arbeit)
 - **ThinkKira in Home Assistant:** dieselbe Oberfläche im Menü von Home Assistant, über die Integration ThinkKira ab Version 0.2.0.
 - Fix: Oben steht „4 verbunden“ statt „Verbinde …“, wenn nur das zuletzt gewählte Gerät fehlt.
+- Fix Konsole: Lange Befehle in `help` laufen nicht mehr in die Beschreibung, das Eingabefeld liegt nicht mehr hinter dem Menü, auch mit offener Tastatur und großer Schrift.
 - **Konsole** unter Gerät: `help`, `info`, `status`, `update`, `neustart` und mehr auf jedem Gerät, gleich am PC, am Handy und in Jarvis (ab Firmware M5 0.9.16, SX 0.8.15, GAT 0.9.19).
 - Neues Design „Platine“ (dunkel, Elektro-Blau), Logo, Menü unten wie in den anderen Apps.
 - Firmware, Konfigurator, Designer und Karte aus den Firmware-Releases eingebunden (M5, SX, GAT).

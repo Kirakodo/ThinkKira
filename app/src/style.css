@@ -2176,7 +2176,7 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
-  height: max(340px, calc(100dvh - 330px));
+  height: 340px; /* konsole.js misst den freien Platz */
   overflow: hidden;
   background: var(--tk-panel);
   border: 1px solid var(--tk-rand);
@@ -2186,6 +2186,7 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   display: none;
 }
 .tk-kon-aus {
+  container-type: inline-size;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0.9rem 1rem;
@@ -2201,6 +2202,7 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   display: grid;
   grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr);
   gap: 0 0.9rem;
+  align-items: start;
 }
 .tk-kon-z b,
 .tk-kon-t {
@@ -2214,6 +2216,8 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   color: var(--tk-teal);
   font: inherit;
   text-align: left;
+  white-space: normal; /* Knöpfe brechen sonst nie um, lange Befehle liefen in die Beschreibung */
+  overflow-wrap: anywhere;
 }
 .tk-kon-z button:hover {
   text-decoration: underline;
@@ -2259,12 +2263,20 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   flex: none;
   min-width: 3.2rem;
 }
-/* Handy: schmalere Namensspalte, Eingabe bleibt über dem Menü */
-@media (max-width: 950px) {
-  .tk-konsole {
-    height: max(300px, calc(100dvh - 385px));
-  }
+/* Schmal (Handy, kleines Fenster, große Schrift): schmalere Namensspalte, in der Hilfe steht der Befehl über der Beschreibung */
+@container (max-width: 36em) {
   .tk-kon-z {
     grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
   }
+  .tk-kon-z.hilfe {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 0.4rem;
+  }
+}
+/* Tippen mit offener Tastatur: ganzer Platz für die Konsole */
+body.tk-kon-tippt .tk-menue {
+  display: none;
+}
+body.tk-kon-tippt .tk-kopf {
+  position: static;
 }
