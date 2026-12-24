@@ -67,6 +67,7 @@ Das geht erst nach Schritt 1 und 2.
 - **Live-Standort für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, schickt das Programm seine Position an deine Webhook-Adresse (**Gerät** → **GPS** → **Live-Standort**). Ab GAT 0.9.16 stehen die Angaben im GAT und gelten für PC und Handy; sind beide verbunden, wird nicht doppelt gesendet. M5 und SX senden selbst per WLAN. SOS meldet das GAT nicht an die Live-Seite. Beim Verbinden bekommt das GAT auch die Uhrzeit vom PC oder Handy.
 - **MQTT für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, reicht das Programm seine MQTT-Meldungen an den Server weiter und holt von dort. Server, Inhalte und Kanäle stehen unter Gerät → **MQTT** (ab Firmware M5 0.9.14, SX 0.8.12, GAT 0.9.16). M5 und SX verbinden sich selbst per WLAN.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
+- **GAT an der Pi-Brücke von Jarvis:** Steckt das GAT per USB am Jarvis-Knoten (Raspberry Pi), erscheint es im Programm und in der App im selben WLAN wie jedes andere Gerät, mit Einstellungen, Designer, Karte und Firmware-Update. Einmal mit einem Code koppeln ([so geht es](#pi-brücke)).
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Ohne GPS:** Unter GPS (M5, GAT) oder Standort (SX) trägst du einen festen Standort ein. Das GAT bekommt sein Wetter auch für einen eingetragenen Ort.
@@ -82,12 +83,12 @@ Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.
 | | PC (Windows) | Android |
 |---|---|---|
 | Firmware aufspielen (USB) | ja | nein |
-| Update ohne Kabel | M5/SX (WLAN, Bluetooth) | M5/SX (WLAN, Bluetooth), GAT (Bluetooth) |
+| Update ohne Kabel | M5/SX (WLAN, Bluetooth), GAT (Pi-Brücke) | M5/SX (WLAN, Bluetooth), GAT (Bluetooth, Pi-Brücke) |
 | Einstellungen, Designer, Karte | ja | ja |
 | Ortung | ja (eigener Standort je nach PC) | ja (mit Handy-GPS) |
 | Live-Standort des GAT weitersenden | ja (USB, Bluetooth) | ja (Bluetooth) |
 | MQTT des GAT weiterreichen | ja (USB, Bluetooth) | ja (Bluetooth) |
-| Verbindung | WLAN, Bluetooth, USB | WLAN, Bluetooth |
+| Verbindung | WLAN, Bluetooth, USB, Pi-Brücke | WLAN, Bluetooth, Pi-Brücke |
 
 ## Download
 
@@ -121,6 +122,16 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät" width="26%"></p>
 
+<a id="pi-brücke"></a>**GAT an der Pi-Brücke (Jarvis-Knoten):** GAT per USB an den Raspberry Pi stecken. PC oder Handy müssen im selben WLAN sein.
+
+1. Unter **Start** steht in der Liste **Geräte** der Pi mit „Pi-Brücke von Jarvis, antippen zum Koppeln“. Antippen.
+2. In Jarvis: **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
+3. Code eintippen → **Koppeln**. Das GAT verbindet sich, ab jetzt immer von selbst.
+
+Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und SX laufen weiter über ihr WLAN. Von unterwegs geht der Weg über Jarvis.
+
+<p align="center"><img src="docs/bilder/handy-bruecke-koppeln.png" alt="Pi-Brücke mit Code koppeln" width="26%"> <img src="docs/bilder/handy-bruecke-start.png" alt="GAT über die Pi-Brücke verbunden" width="26%"></p>
+
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
 <p align="center"><img src="docs/bilder/pc-mehrere-geraete.png" alt="Mehrere Geräte gleichzeitig verbunden" width="62%"> <img src="docs/bilder/handy-umschalter.png" alt="Umschalter oben im Werkzeug, ein Gerät bekommt gerade Firmware" width="26%"></p>
@@ -131,7 +142,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 **Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
-**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
+**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth, an der Pi-Brücke von beiden aus. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
 
 Unter **Mehr**: **Ohne Internet** (M5, SX: das Programm gibt die Firmware im WLAN weiter) und am PC **Neu aufspielen**, **Ältere Version**, **Sicherung**. Einige Schritte gehen nur nacheinander, dann steht dort **wartet**: mehrere GAT oder mehrere SX am Kabel, GAT per Bluetooth, Ohne Internet.
 
@@ -157,7 +168,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 |---|---|---|---|
 | ThinkKira M5 | Elecrow ThinkNode M5 (ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraM5](https://github.com/Kirakodo/ThinkKiraM5) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraM5?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraM5/releases/latest) |
 | ThinkKira SX | LoRa V4 Kit (SX1262 + ESP32-S3) | WLAN, Bluetooth, USB | [ThinkKiraSX](https://github.com/Kirakodo/ThinkKiraSX) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraSX?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraSX/releases/latest) |
-| ThinkKira GAT | GAT562 30S T9 (nRF52840) | Bluetooth, USB | [ThinkKiraGAT](https://github.com/Kirakodo/ThinkKiraGAT) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraGAT?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraGAT/releases/latest) |
+| ThinkKira GAT | GAT562 30S T9 (nRF52840) | Bluetooth, USB, Pi-Brücke | [ThinkKiraGAT](https://github.com/Kirakodo/ThinkKiraGAT) [![neueste Version](https://img.shields.io/github/v/release/Kirakodo/ThinkKiraGAT?label=neu&color=2DD4BF)](https://github.com/Kirakodo/ThinkKiraGAT/releases/latest) |
 
 ## Changelog
 
@@ -226,6 +237,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **Fix Firmware per USB (M5, SX):** Das Update blieb bei „Lese Chip, Speicher und installierte Firmware“ stehen oder meldete „USB-Anschluss ist belegt“. Das Programm gibt den Anschluss jetzt sicher frei, spart das unnötige Auslesen und überträgt beim M5 langsamer. Klappt es nicht, startet es das Gerät neu und versucht es einmal allein und langsam.
 - **Firmware zeigt je Gerät den Schritt** (Laden, Verbinden, Schreiben, Neustart), Prozent und Restzeit. Antwortet ein Gerät nicht, steht dort seit wann und wann das Programm eingreift. Nach einem Fehler steht der Schritt dabei, in dem es passiert ist.
 - **Fix: Version und „Aktualisieren“ fehlten** auf der Seite Firmware, vor allem beim SX über WLAN. Das Programm fragt jetzt weiter, bis das Gerät seine Version nennt, und holt beim Verbinden die lange Knotenliste nicht mehr mit. Gilt für M5, SX und GAT, am PC und in der Android-App. Verbinden und Updates über WLAN beginnen dadurch schneller.
+- **GAT an der Pi-Brücke von Jarvis:** erscheint im PC-Programm und in der Android-App, auf beiden gleichzeitig. Einmal koppeln mit dem Code aus Jarvis, Firmware-Update inklusive. Braucht Jarvis und den Jarvis-Knoten mit dem Stand vom 24.12.2026 oder neuer.
 - Fix: **Alle aktualisieren** zählt und aktualisiert jetzt auch Geräte, deren Version noch gelesen wird. Vorher stand dort eins zu wenig.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 
@@ -236,6 +248,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 | `app/` | gemeinsame Oberfläche (Vite, JavaScript). Geräte und Werkzeuge: `app/src/geraete.js` |
 | `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
 | `app/src/firmware.js` | Seite Firmware: ein Vorgang je Gerät (Kabel, ohne Kabel, Bluetooth) |
+| `app/src/bruecke.js` | Geräte an der Pi-Brücke von Jarvis: koppeln, Verbindung, Update |
 | `app/src/schritte.js` | Schritte und Restzeit der Firmware-Updates |
 | `app/src/geraet/anschluss.js` | USB-Anschluss sicher öffnen, schließen, Gerät neu starten |
 | `app/src/werkzeuge.js` | baut die Werkzeuge ein, eine Ausgabe je Gerät |

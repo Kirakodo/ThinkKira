@@ -46,7 +46,8 @@ import javax.net.ssl.TrustManagerFactory;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * ThinkKira-Geräte im WLAN finden: mDNS-Dienst „_meshtastic._tcp“ (die Firmware meldet dazu tk_model und thinkkira-Version).
+ * ThinkKira-Geräte im WLAN finden: mDNS-Dienst „_meshtastic._tcp“ (die Firmware meldet dazu tk_model und thinkkira-Version)
+ * und die Pi-Brücke von Jarvis: „_thinkkira._tcp“ (Eintrag mit bruecke = true).
  * Aufruf aus der Oberfläche: Capacitor.Plugins.TkNetz.suche({ dauer: 4000 }) → { geraete: [{ name, host, port, model, version }] }
  */
 @CapacitorPlugin(
@@ -57,7 +58,7 @@ import javax.net.ssl.X509TrustManager;
 )
 public class NetzPlugin extends Plugin {
 
-    private static final String TYP = "_meshtastic._tcp.";
+    private static final String[] TYPEN = { "_meshtastic._tcp.", "_thinkkira._tcp." };
 
     private boolean brauchtErlaubnis() {
         return Build.VERSION.SDK_INT >= 37 && getPermissionState("netz") != PermissionState.GRANTED;
@@ -144,12 +145,14 @@ public class NetzPlugin extends Plugin {
                         g.put("name", s.getServiceName());
                         g.put("host", s.getHost().getHostAddress());
                         g.put("port", s.getPort());
+                        boolean bruecke = String.valueOf(s.getServiceType()).contains("_thinkkira");
+                        if (bruecke) g.put("bruecke", true);
                         Map<String, byte[]> a = s.getAttributes();
                         g.put("model", txt(a, "tk_model"));
                         g.put("version", txt(a, "thinkkira"));
                         g.put("kurzname", txt(a, "shortname"));
                         synchronized (gefunden) {
-                            gefunden.put(s.getHost().getHostAddress(), g);
+                            gefunden.put((bruecke ? "b:" : "") + s.getHost().getHostAddress(), g);
                         }
                     }
                     loest[0] = false;
@@ -158,7 +161,9 @@ public class NetzPlugin extends Plugin {
             });
         };
 
-        final NsdManager.DiscoveryListener suche = new NsdManager.DiscoveryListener() {
+        // Je Dienst ein eigener Zuhörer (Android erlaubt keinen Zuhörer für zwei Suchen)
+        final NsdManager.DiscoveryListener[] suchen = new NsdManager.DiscoveryListener[TYPEN.length];
+        for (int i = 0; i < suchen.length; i++) suchen[i] = new NsdManager.DiscoveryListener() {
             @Override public void onStartDiscoveryFailed(String t, int f) {}
             @Override public void onStopDiscoveryFailed(String t, int f) {}
             @Override public void onDiscoveryStarted(String t) {}
@@ -175,7 +180,7 @@ public class NetzPlugin extends Plugin {
         };
 
         try {
-            nsd.discoverServices(TYP, NsdManager.PROTOCOL_DNS_SD, suche);
+            for (int i = 0; i < TYPEN.length; i++) nsd.discoverServices(TYPEN[i], NsdManager.PROTOCOL_DNS_SD, suchen[i]);
         } catch (Exception e) {
             if (lock != null && lock.isHeld()) lock.release();
             call.reject("Suche im WLAN nicht möglich: " + e.getMessage());
@@ -183,9 +188,11 @@ public class NetzPlugin extends Plugin {
         }
 
         h.postDelayed(() -> {
-            try {
-                nsd.stopServiceDiscovery(suche);
-            } catch (Exception ignored) {
+            for (NsdManager.DiscoveryListener suche : suchen) {
+                try {
+                    nsd.stopServiceDiscovery(suche);
+                } catch (Exception ignored) {
+                }
             }
             if (lock != null && lock.isHeld()) lock.release();
             JSArray liste = new JSArray();

@@ -232,25 +232,29 @@ ipcMain.handle("tk-wetter", async (_e, { url, token, zertifikat }) => {
   }
 });
 
-// mDNS-Suche nach „_meshtastic._tcp“ (die ThinkKira-Firmware meldet tk_model und thinkkira-Version)
+// mDNS-Suche nach „_meshtastic._tcp“ (die ThinkKira-Firmware meldet tk_model und thinkkira-Version) und nach der
+// Pi-Brücke von Jarvis („_thinkkira._tcp“)
+const DIENSTE = ["_meshtastic._tcp.local", "_thinkkira._tcp.local"];
 ipcMain.handle("tk-suche", async (_e, dauer = 4000) => {
   const mdns = require("multicast-dns")();
   const geraete = new Map(); // Dienstname -> Eintrag
   const adressen = new Map(); // Hostname -> IPv4
   const fertig = new Promise((ok) => setTimeout(ok, Math.max(1500, Math.min(dauer, 15000))));
   const txt = (daten) => Object.fromEntries((daten || []).map((b) => String(b).split("=")).map(([k, ...v]) => [k, v.join("=")]));
+  const eintrag = (name, dienst) => geraete.get(name) || geraete.set(name, { name: name.slice(0, -dienst.length - 1), ...(dienst === DIENSTE[1] && { bruecke: true }) }).get(name);
   mdns.on("response", (antwort) => {
     for (const r of [...antwort.answers, ...antwort.additionals]) {
       if (r.type === "A") adressen.set(r.name, r.data);
-      if (r.type === "PTR" && r.name === "_meshtastic._tcp.local") geraete.set(r.data, geraete.get(r.data) || { name: r.data.split("._meshtastic")[0] });
-      if (r.type === "SRV" && r.name.endsWith("_meshtastic._tcp.local")) Object.assign(geraete.get(r.name) || geraete.set(r.name, { name: r.name.split("._meshtastic")[0] }).get(r.name), { ziel: r.data.target, port: r.data.port });
-      if (r.type === "TXT" && r.name.endsWith("_meshtastic._tcp.local")) {
+      if (r.type === "PTR" && DIENSTE.includes(r.name)) eintrag(r.data, r.name);
+      const dienst = DIENSTE.find((d) => r.name.endsWith("." + d));
+      if (r.type === "SRV" && dienst) Object.assign(eintrag(r.name, dienst), { ziel: r.data.target, port: r.data.port });
+      if (r.type === "TXT" && dienst) {
         const t = txt(r.data);
-        Object.assign(geraete.get(r.name) || geraete.set(r.name, { name: r.name.split("._meshtastic")[0] }).get(r.name), { model: t.tk_model || "", version: t.thinkkira || "", kurzname: t.shortname || "" });
+        Object.assign(eintrag(r.name, dienst), { model: t.tk_model || "", version: t.thinkkira || "", kurzname: t.shortname || "" });
       }
     }
   });
-  const frage = () => mdns.query({ questions: [{ name: "_meshtastic._tcp.local", type: "PTR" }] });
+  const frage = () => mdns.query({ questions: DIENSTE.map((name) => ({ name, type: "PTR" })) });
   frage();
   const wieder = setInterval(frage, 1200);
   await fertig;

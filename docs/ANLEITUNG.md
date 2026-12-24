@@ -33,6 +33,21 @@ Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0
 
 Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Release).
 
+## GAT an der Pi-Brücke von Jarvis
+
+Das GAT steckt per USB am Jarvis-Knoten (Raspberry Pi) und erscheint im PC-Programm und in der App im selben WLAN.
+
+1. GAT per USB an den Pi stecken, etwa eine halbe Minute warten.
+2. Programm oder App → **Start** → **Nochmal suchen**. Den Pi („Pi-Brücke von Jarvis“) antippen.
+3. In Jarvis: **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen** (oder sagen: „Zeig mir den ThinkKira-Code“).
+4. Code eintippen → **Koppeln**.
+
+- Der Code gilt 10 Minuten und für ein Programm. PC und Handy brauchen jeweils einmal einen eigenen.
+- PC und Handy können gleichzeitig mit dem GAT arbeiten. **Firmware** → **Aktualisieren** spielt über den Pi auf.
+- Taucht der Pi nicht auf: **Gerät manuell hinzufügen …** → WLAN-Adresse des Pi eintippen.
+- Programm wieder entfernen: in Jarvis im selben Reiter **Entfernen**.
+- Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Von unterwegs geht der Weg über Jarvis.
+
 ## Einstellungen ändern
 
 1. Gerät verbinden (Start), dann unten im Menü **Gerät** tippen.
@@ -114,7 +129,7 @@ Beim Gerät steht der laufende Schritt (z. B. **Schritt 3 von 4: Schreiben**), P
 
 - **M5 / SX per WLAN oder Bluetooth:** Das Gerät lädt die Firmware selbst und startet neu. Es muss in einem WLAN mit Internet sein.
 - **Am USB-Kabel (PC):** Das Programm spielt auf (M5 und SX meist 1 bis 2 Minuten). Klappt es nicht, startet es das Gerät neu und macht von selbst einen zweiten, langsameren Versuch (ca. 5 Minuten). Einstellungen, Bluetooth-Kopplung und Design bleiben erhalten.
-- **GAT:** am PC mit Kabel, in der Android-App per Bluetooth (beim ersten Mal PIN eingeben, steht am Gerät).
+- **GAT:** am PC mit Kabel, in der Android-App per Bluetooth (beim ersten Mal PIN eingeben, steht am Gerät), an der Pi-Brücke von PC und Handy aus.
 - **Mehr → Ohne Internet (M5/SX):** Das Programm lädt die Firmware und gibt sie dem Gerät im selben WLAN. Programm offen lassen. Am PC beim ersten Mal die Windows-Firewall-Frage mit „Zulassen“ beantworten.
 - **Mehr → Mit Kabel (PC):** Neu aufspielen, Ältere Version, Sicherung (Backup erstellen und zurückspielen).
 - **Neues Gerät mit Kabel aufspielen (PC):** für ein Gerät, auf dem noch kein ThinkKira ist.

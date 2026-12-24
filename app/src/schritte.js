@@ -10,6 +10,7 @@ const PLAN = {
   "kabel:gat": { verbinden: 12, laden: 5, schreiben: 60, neustart: 20 },
   funk: { verbinden: 6, installieren: 120 },
   lan: { laden: 5, verbinden: 6, uebertragen: 40, installieren: 60 },
+  bruecke: { laden: 8, verbinden: 15, schreiben: 45, neustart: 25 },
   ble: { laden: 5, verbinden: 25, schreiben: 150, neustart: 10 },
 };
 const TITEL = { laden: "sLaden", verbinden: "sVerbinden", schreiben: "sSchreiben", neustart: "sNeustart", uebertragen: "sUebertragen", installieren: "sInstallieren" };
