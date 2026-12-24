@@ -48,7 +48,20 @@ Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integratio
 - PC und Handy können gleichzeitig mit dem GAT arbeiten. **Firmware** → **Aktualisieren** spielt über den Pi auf.
 - Taucht der Pi nicht auf: **Gerät manuell hinzufügen …** → WLAN-Adresse des Pi eintippen.
 - Programm wieder entfernen: dort, wo auch der Code steht.
-- Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Von unterwegs geht der Weg über Jarvis.
+- Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Den Port 8287 nie im Router öffnen. Von unterwegs geht der Weg über Home Assistant (nächster Abschnitt) oder Jarvis.
+
+## Unterwegs über Home Assistant
+
+Einmal am PC und einmal am Handy einrichten:
+
+1. In Home Assistant die Integration ThinkKira ab Version 0.2.0 haben und alle Geräte dort hinzufügen, auch das GAT.
+2. Internet-Adresse nachsehen: **Einstellungen** → **Home Assistant Cloud** → **Fernzugriff** (endet auf `.ui.nabu.casa`). Eine eigene https-Adresse geht auch.
+3. ThinkKira → **Start** → **Unterwegs einrichten** → Adresse einfügen → **Bei Home Assistant anmelden**.
+4. Mit einem Konto mit Administrator-Rechten anmelden.
+
+- Test: am Handy WLAN ausschalten. Nach kurzer Zeit steht oben „Du bist unterwegs“.
+- Zu Hause geht alles wieder direkt. Ist etwas nicht gespeichert oder läuft ein Update, wartet das Umschalten darauf.
+- Zugriff wegnehmen: **Abmelden** im Programm, oder in Home Assistant im eigenen Profil → **Sicherheit** den Eintrag löschen.
 
 ## ThinkKira-Programm in Jarvis
 
@@ -173,7 +186,8 @@ Sprache: oben rechts **DE / EN**.
 
 | Funktion | PC | Android |
 |---|---|---|
-| Firmware aktualisieren | ja (Kabel, WLAN, Bluetooth) | ja (WLAN, Bluetooth) |
+| Firmware aktualisieren | ja (Kabel, WLAN, Bluetooth, Home Assistant) | ja (WLAN, Bluetooth, Home Assistant) |
+| Von unterwegs (Home Assistant) | ja | ja |
 | Neu aufspielen, Sicherung | ja (Kabel) | nein |
 | Konfigurator, Designer | ja | ja |
 | Karten, Wegpunkte, Routen | ja | ja |

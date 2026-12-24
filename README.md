@@ -71,6 +71,7 @@ Das geht erst nach Schritt 1 und 2.
 - **GAT an der Pi-Brücke von Jarvis:** Steckt das GAT per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration oder Jarvis-Knoten), erscheint es im Programm und in der App im selben WLAN wie jedes andere Gerät, mit Einstellungen, Designer, Karte und Firmware-Update. Einmal mit einem Code koppeln ([so geht es](#pi-brücke)).
 - **Auch direkt in Jarvis:** Dieselbe Oberfläche läuft im Fenster Geräte von Jarvis, auch von unterwegs, mit allen ThinkKira-Geräten, die Jarvis erreicht ([so geht es](#in-jarvis)).
 - **Auch in Home Assistant:** Mit der Integration [ThinkKira für Home Assistant](https://github.com/Kirakodo/ThinkKiraHA) steht dieselbe Oberfläche dort im Menü, dazu Werte, Schalter und Updates für jedes Gerät ([so geht es](#in-home-assistant)).
+- **Von unterwegs auf deine Geräte:** Einmal bei deinem Home Assistant anmelden. Unterwegs gehen PC-Programm und App dann von selbst über Home Assistant, zu Hause wieder direkt, mit Einstellungen, Karte, Designer, Ortung, Konsole und Firmware-Update ([so geht es](#unterwegs)).
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Ohne GPS:** Unter GPS (M5, GAT) oder Standort (SX) trägst du einen festen Standort ein. Das GAT bekommt sein Wetter auch für einen eingetragenen Ort.
@@ -86,12 +87,13 @@ Die Werkzeuge kommen unverändert aus den Firmware-Repos, genau wie auf devsven.
 | | PC (Windows) | Android |
 |---|---|---|
 | Firmware aufspielen (USB) | ja | nein |
-| Update ohne Kabel | M5/SX (WLAN, Bluetooth), GAT (Pi-Brücke) | M5/SX (WLAN, Bluetooth), GAT (Bluetooth, Pi-Brücke) |
+| Update ohne Kabel | M5/SX (WLAN, Bluetooth, Home Assistant), GAT (Pi-Brücke, Home Assistant) | M5/SX (WLAN, Bluetooth, Home Assistant), GAT (Bluetooth, Pi-Brücke, Home Assistant) |
 | Einstellungen, Designer, Karte | ja | ja |
 | Ortung | ja (eigener Standort je nach PC) | ja (mit Handy-GPS) |
 | Live-Standort des GAT weitersenden | ja (USB, Bluetooth) | ja (Bluetooth) |
 | MQTT des GAT weiterreichen | ja (USB, Bluetooth) | ja (Bluetooth) |
-| Verbindung | WLAN, Bluetooth, USB, Pi-Brücke | WLAN, Bluetooth, Pi-Brücke |
+| Verbindung | WLAN, Bluetooth, USB, Pi-Brücke, Home Assistant | WLAN, Bluetooth, Pi-Brücke, Home Assistant |
+| Von unterwegs (über Home Assistant) | ja | ja |
 
 ## Download
 
@@ -134,7 +136,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
    - **Jarvis-Knoten:** in Jarvis **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
 3. Code eintippen → **Koppeln**. Das GAT verbindet sich, ab jetzt immer von selbst.
 
-Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und SX laufen weiter über ihr WLAN. Von unterwegs geht der Weg über Jarvis.
+Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und SX laufen weiter über ihr WLAN. Von unterwegs geht der Weg über [Home Assistant](#unterwegs) oder Jarvis.
 
 <p align="center"><img src="docs/bilder/handy-bruecke-koppeln.png" alt="Pi-Brücke mit Code koppeln" width="26%"> <img src="docs/bilder/handy-bruecke-start.png" alt="GAT über die Pi-Brücke verbunden" width="26%"></p>
 
@@ -146,6 +148,23 @@ Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und
 
 <p align="center"><img src="docs/bilder/home-assistant.png" alt="ThinkKira-Oberfläche im Menü von Home Assistant" width="70%"></p>
 
+<a id="unterwegs"></a>**Unterwegs über Home Assistant:** PC-Programm und App erreichen deine Geräte auch, wenn du nicht zu Hause bist.
+
+Das brauchst du: Home Assistant mit der Integration [ThinkKira](https://github.com/Kirakodo/ThinkKiraHA#installation) ab Version 0.2.0, deine Geräte dort hinzugefügt, und eine Internet-Adresse mit `https://` (Home Assistant Cloud oder eine eigene).
+
+1. **Adresse nachsehen:** in Home Assistant **Einstellungen** → **Home Assistant Cloud** → **Fernzugriff**. Sie endet auf `.ui.nabu.casa`. Eine eigene https-Adresse geht auch.
+2. Im Programm oder in der App: **Start** → unter der Geräteliste **Unterwegs einrichten**.
+3. Adresse einfügen → **Bei Home Assistant anmelden**.
+4. Auf der Seite von Home Assistant mit einem Konto mit Administrator-Rechten anmelden. Fertig.
+
+Ab jetzt schaltet es von selbst um: zu Hause direkt, unterwegs über Home Assistant. Oben steht dann „Du bist unterwegs“. Ein GAT am USB von Home Assistant erscheint so auch zu Hause, ohne Code. Die Pi-Brücke von Jarvis geht weiter wie bisher, jedes Gerät steht nur einmal in der Liste. PC und Handy brauchen die Anmeldung jeweils einmal. **Abmelden** steht an derselben Stelle.
+
+ThinkKira speichert dein Passwort nicht, nur einen Schlüssel, verschlüsselt auf dem Gerät. Am Router ist nichts zu ändern. Port 8287 der Pi-Brücke bitte nie ins Internet öffnen. Nur direkt am Gerät gehen: neue Geräte zum ersten Mal einrichten, Bluetooth, USB-Kabel und „Ohne Internet“.
+
+<p align="center"><img src="docs/bilder/handy-unterwegs-anmelden.png" alt="Unterwegs einrichten: Adresse von Home Assistant eingeben" width="26%"> <img src="docs/bilder/handy-unterwegs-angemeldet.png" alt="Bei Home Assistant angemeldet, drei Geräte erreichbar" width="26%"> <img src="docs/bilder/handy-unterwegs.png" alt="Unterwegs: alle Geräte über Home Assistant verbunden" width="26%"></p>
+
+<p align="center"><img src="docs/bilder/pc-unterwegs.png" alt="PC-Programm unterwegs über Home Assistant verbunden" width="62%"></p>
+
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
 <p align="center"><img src="docs/bilder/pc-mehrere-geraete.png" alt="Mehrere Geräte gleichzeitig verbunden" width="62%"> <img src="docs/bilder/handy-umschalter.png" alt="Umschalter oben im Werkzeug, ein Gerät bekommt gerade Firmware" width="26%"></p>
@@ -156,7 +175,7 @@ Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und
 
 **Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position.
 
-**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth, an der Pi-Brücke von beiden aus. Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
+**Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth, an der Pi-Brücke von beiden aus. Unterwegs läuft das Update über [Home Assistant](#unterwegs). Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
 
 Unter **Mehr**: **Ohne Internet** (M5, SX: das Programm gibt die Firmware im WLAN weiter) und am PC **Neu aufspielen**, **Ältere Version**, **Sicherung**. Einige Schritte gehen nur nacheinander, dann steht dort **wartet**: mehrere GAT oder mehrere SX am Kabel, GAT per Bluetooth, Ohne Internet.
 
@@ -261,6 +280,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **GAT an der Pi-Brücke von Jarvis:** erscheint im PC-Programm und in der Android-App, auf beiden gleichzeitig. Einmal koppeln mit dem Code aus Jarvis, Firmware-Update inklusive. Braucht Jarvis und den Jarvis-Knoten mit dem Stand vom 24.12.2026 oder neuer.
 - **Pi mit Home Assistant als Pi-Brücke:** Das GAT darf auch am Rechner mit Home Assistant stecken, Firmware-Update über das Kabel inklusive. Das Programm zeigt beim Koppeln, wo der Code steht. Braucht die Jarvis-Integration 1.5.0.
 - **ThinkKira-Programm in Jarvis:** gleiche Oberfläche im Fenster Geräte, mit Einstellungen, Designer, Karte und Firmware-Update für alle Geräte über Jarvis. Braucht Jarvis mit dem Stand vom 24.12.2026 oder neuer.
+- **Von unterwegs auf die Geräte:** PC-Programm und App melden sich einmal bei Home Assistant an und schalten von selbst um, zu Hause direkt, unterwegs über Home Assistant. Firmware-Update inklusive. Braucht die Integration ThinkKira 0.2.0 in Home Assistant.
 - Fix: **Alle aktualisieren** zählt und aktualisiert jetzt auch Geräte, deren Version noch gelesen wird. Vorher stand dort eins zu wenig.
 - **Firmware sucht von selbst nach neuen Versionen:** alle 2 Minuten, solange die Seite offen ist, sonst alle 15 Minuten und immer, wenn das Programm oder die App wieder nach vorne kommt. Trennen und neu verbinden ist nicht mehr nötig. Oben steht, wann zuletzt gesucht wurde.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
@@ -274,6 +294,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 | `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
 | `app/src/firmware.js` | Seite Firmware: ein Vorgang je Gerät (Kabel, ohne Kabel, Bluetooth) |
 | `app/src/bruecke.js` | Geräte an der Pi-Brücke von Jarvis: koppeln, Verbindung, Update. In Jarvis selbst: alle Geräte über `/j/tk/app/api/`, in Home Assistant über `/api/thinkkira/app/` (Repo ThinkKiraHA) |
+| `app/src/unterwegs.js`, `unterwegsdialog.js` | Anmeldung und Verbindung über Home Assistant. Den Schlüssel hält nur `desktop/haus.cjs` (PC) bzw. `HausPlugin.java` (Android) |
 | `app/src/schritte.js` | Schritte und Restzeit der Firmware-Updates |
 | `app/src/geraet/anschluss.js` | USB-Anschluss sicher öffnen, schließen, Gerät neu starten |
 | `app/src/werkzeuge.js` | baut die Werkzeuge ein, eine Ausgabe je Gerät |

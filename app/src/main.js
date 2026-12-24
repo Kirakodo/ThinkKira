@@ -181,6 +181,7 @@ async function wlanGefunden({ geraete, bruecken }) {
   suche.wlan = geraete;
   if (seite === "start") startSeite();
   suche.bruecken = await brueckenAnsehen(bruecken);
+  suche.daheim = geraete.length || suche.bruecken.length ? Date.now() : 0;
   if (bruecken.length && seite === "start") startSeite(); // nicht auf die Bluetooth-Suche warten
 }
 
@@ -217,6 +218,9 @@ const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bru
 const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke", fern: "fern" };
 const kurzName = (id) => (geraet(id)?.name || "").replace(/^ThinkKira\s*/i, "");
 
+// Unterwegs? Nicht, wenn die Suche eben noch etwas im selben Netz gefunden hat (z. B. eine Pi-Brücke, die noch nicht gekoppelt ist)
+const unterwegs = () => fernStand().unterwegs && Date.now() - (suche.daheim || 0) > 60000;
+
 // Alle bekannten Geräte zusammen: verbunden, gemerkt, gefunden (WLAN/Bluetooth)
 function geraeteListe(st) {
   const m = new Map();
@@ -230,7 +234,7 @@ function geraeteListe(st) {
   }
   for (const d of suche.usb) dazu("usb-neu:" + usbNummer.get(d.port), { id: "usb-neu:" + usbNummer.get(d.port), art: "serial", name: d.name || geraet(d.typ)?.name, geraet: d.typ, port: d.port, gefunden: true });
   // Über Home Assistant: jedes Gerät nur einmal. Unterwegs alle, zu Hause nur, was dort am USB steckt
-  const fern = fernStand();
+  const fern = { geraete: fernStand().geraete, unterwegs: unterwegs() };
   for (const g of fern.geraete) {
     const v = st.liste.find((x) => x.verbunden && x.key === g.id);
     if (v ? v.art !== "fern" : !fern.unterwegs && g.weg !== "usb") continue;
@@ -433,7 +437,7 @@ function verbindungPanel() {
     "div",
     { class: "tk-panel tk-verbindung", id: "tk-verbindung" },
     el("div", { class: "tk-label" }, t("gVerbundenTitel").toUpperCase()),
-    verb.some((x) => x.art === "fern") && fernStand().unterwegs ? el("div", { class: "tk-f-banner" }, icon("fa-house-signal"), el("span", {}, el("b", {}, t("fBanner")), " ", t("fBannerText"))) : null,
+    verb.some((x) => x.art === "fern") && unterwegs() ? el("div", { class: "tk-f-banner" }, icon("fa-house-signal"), el("span", {}, el("b", {}, t("fBanner")), " ", t("fBannerText"))) : null,
     oben,
     verbFehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("uFehler")} ${verbFehler}`) : null,
     istJarvis() ? null : seg,
