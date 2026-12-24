@@ -79,6 +79,14 @@ Dann gelten sie im Funknetz als ein Gerät. Gib einem davon eine neue Nummer (Fi
 2. **Neue Mesh-Nummer** tippen und bestätigen.
 3. Warten, bis das Gerät neu gestartet ist. Name, Kanäle und Einstellungen bleiben, andere sehen es als neues Gerät.
 
+## Konsole: Befehle ans Gerät
+
+1. Gerät verbinden, dann **Gerät** → oben **Konsole**.
+2. `help` antippen: Es erscheinen alle Befehle dieses Geräts.
+3. Befehl antippen oder eintippen, z. B. `status`. Die Antwort steht darunter.
+
+Steht dort „Ältere Firmware hat noch keine Konsole“: erst unter **Firmware** aktualisieren (ab M5 0.9.16, SX 0.8.15, GAT 0.9.19).
+
 ## Gerät orten
 
 1. Gerät verbinden (Start → Gerät in der Liste antippen).

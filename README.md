@@ -64,6 +64,7 @@ Das geht erst nach Schritt 1 und 2.
 
 - **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, jedes behält seine offene Seite. Während eines Firmware bekommt, arbeitest du an den anderen weiter. **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
 - **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt, das SX hat keinen Ton und blinkt nur), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
+- **Konsole:** Unter **Gerät** → **Konsole** Befehle ans Gerät schicken, am PC, am Handy und in Jarvis. `help` zeigt alle Befehle des Geräts, `info`, `status`, `version`, `update`, `neustart`, `nodes`, `funk`, `suchen` und mehr gibt es bei M5, SX und GAT (ab Firmware M5 0.9.16, SX 0.8.15, GAT 0.9.19).
 - **Live-Standort für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, schickt das Programm seine Position an deine Webhook-Adresse (**Gerät** → **GPS** → **Live-Standort**). Ab GAT 0.9.16 stehen die Angaben im GAT und gelten für PC und Handy; sind beide verbunden, wird nicht doppelt gesendet. M5 und SX senden selbst per WLAN. SOS meldet das GAT nicht an die Live-Seite. Beim Verbinden bekommt das GAT auch die Uhrzeit vom PC oder Handy.
 - **MQTT für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, reicht das Programm seine MQTT-Meldungen an den Server weiter und holt von dort. Server, Inhalte und Kanäle stehen unter Gerät → **MQTT** (ab Firmware M5 0.9.14, SX 0.8.12, GAT 0.9.16). M5 und SX verbinden sich selbst per WLAN.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
@@ -159,6 +160,10 @@ Unter **Mehr**: **Ohne Internet** (M5, SX: das Programm gibt die Firmware im WLA
 
 <p align="center"><img src="docs/bilder/handy-einstellungen.png" alt="Einstellungen am Handy: Suche und Karten mit aktuellem Wert" width="26%"> <img src="docs/bilder/pc-einstellungen.png" alt="Einstellungen am PC: Liste links, Bereich rechts" width="62%"></p>
 
+**Konsole:** Menü → **Gerät** → oben **Konsole**. `help` eintippen oder antippen: Die Liste zeigt, was dieses Gerät kann. Einen Befehl in der Liste antippen führt ihn aus, bei Befehlen mit Auswahl (z. B. `live [an|aus]`) steht er zum Ergänzen im Feld. Pfeil hoch holt frühere Befehle zurück. `update` sucht eine neue Version, `update start` installiert sie (M5, SX). Beim GAT führt der Knopf **Zur Firmware** zum Update.
+
+<p align="center"><img src="docs/bilder/pc-konsole.png" alt="Konsole am PC: Befehl status" width="62%"> <img src="docs/bilder/handy-konsole.png" alt="Konsole am Handy" width="26%"></p>
+
 **Animationen:** Menü → **Gerät** → Gruppe **App** → **Animationen**: **Voll** (Standard), **Dezent** (nur wenn etwas passiert, spart Strom) oder **Aus**. Ist am Gerät „Bewegung verringern“ eingestellt, startet das Programm mit **Aus**.
 
 <p align="center"><img src="docs/bilder/handy-suche-radar.png" alt="Radar während der Gerätesuche" width="26%"></p>
@@ -180,6 +185,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 ## Changelog
 
 ### 0.1 (in Arbeit)
+- **Konsole** unter Gerät: `help`, `info`, `status`, `update`, `neustart` und mehr auf jedem Gerät, gleich am PC, am Handy und in Jarvis (ab Firmware M5 0.9.16, SX 0.8.15, GAT 0.9.19).
 - Neues Design „Platine“ (dunkel, Elektro-Blau), Logo, Menü unten wie in den anderen Apps.
 - Firmware, Konfigurator, Designer und Karte aus den Firmware-Releases eingebunden (M5, SX, GAT).
 - Deutsch und Englisch.

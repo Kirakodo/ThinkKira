@@ -212,3 +212,10 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Jarvis ist dort die Brücke „jarvis“ in `bruecke.js`: Geräte aus der Geräteliste, ein gemeinsamer Abruf für alle Verbindungen, kein Koppeln. Kennung ist die Nummer aus der Geräteliste, nicht die Chip-Nummer (`anBruecke()`). Weg fürs Update: USB = Jarvis spielt auf, WLAN = Gerät lädt selbst (`wegJarvis` in `firmware.js`).
 - Firmware-Dateien und Wetter über `/j/tk/<modell>/fw`, Live-Standort des GAT über Jarvis. Abweichende Texte in `sprache.js` mit `j_…`.
 - Getestet mit dem echten Jarvis-Server, SX über WLAN und GAT am Knoten nachgebaut: verbinden, Einstellungen, beide gleichzeitig aktualisieren, Ausfall, Neuladen. **Offen:** echte Geräte, MQTT für das GAT in Jarvis.
+
+## Gerätekonsole (Sven 24.12.: „mach den befehl help in der gerätekonsole überall möglich und so standards wie info update status etc bei jedem gerät“, Entwurf A)
+
+- Firmware: `KiraCli` in M5, SX und GAT gleich (Änderungen immer in allen drei). Port 287: `c|<Befehl>` → `c|zeile\nzeile…`, am Ende `c|end`, Tab trennt Name und Wert. `info`, `upd`, `live` ohne `c|` behalten ihr altes Format.
+- `app/src/konsole.js`: Reiter **Einstellungen · Konsole** unter „Gerät“, je Gerät eine eigene Ausgabe. Eingaben mit `|` gehen roh ans Gerät. Beim GAT sucht das Programm die neueste Version.
+- Jarvis: Reiter Steuern/Befehle und Sprache nutzen dieselben Befehle (`_tk_konsole` in `server/hud/hud_server.py`).
+- Getestet mit nachgebauten M5, SX und GAT, PC und Android-Oberfläche: help, status, update, Neustart, Gerätewechsel, alte Firmware, keine Antwort. **Offen:** echte Geräte.
