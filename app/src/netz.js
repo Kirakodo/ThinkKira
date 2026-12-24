@@ -1,4 +1,5 @@
-// WLAN: ThinkKira-Geräte im eigenen Netz finden (mDNS „_meshtastic._tcp“, TXT tk_model + thinkkira).
+// WLAN: ThinkKira-Geräte im eigenen Netz finden (mDNS „_meshtastic._tcp“, TXT tk_model + thinkkira) und die Pi-Brücke
+// von Jarvis („_thinkkira._tcp“, siehe bruecke.js).
 // PC: Hauptprogramm (multicast-dns). Android: eigenes Plugin „TkNetz“ (NsdManager). Browser: keine Suche.
 import { istAndroid } from "./plattform.js";
 
@@ -21,7 +22,8 @@ export function wlanHostSetzen(host) {
   return h !== alt;
 }
 
-export async function geraeteSuchen(dauer = 4000) {
+export const geraeteSuchen = async (dauer) => (await netzSuchen(dauer)).geraete;
+export async function netzSuchen(dauer = 4000) {
   let liste = [];
   if (window.thinkkira?.sucheGeraete) liste = await window.thinkkira.sucheGeraete(dauer);
   else if (istAndroid() && window.Capacitor?.Plugins?.TkNetz) {
@@ -29,10 +31,13 @@ export async function geraeteSuchen(dauer = 4000) {
     liste = (await window.Capacitor.Plugins.TkNetz.suche({ dauer })).geraete || [];
   }
   const gesehen = new Set();
-  return liste
+  const bruecken = liste.filter((g) => g.bruecke && g.host).map((g) => g.host);
+  const geraete = liste
+    .filter((g) => !g.bruecke)
     .map((g) => ({ ...g, host: ohneApiPort(g.host) }))
     .filter((g) => g.host && !gesehen.has(g.host) && gesehen.add(g.host))
     .map((g) => ({ ...g, model: String(g.model || "").toLowerCase(), version: g.version ? "v" + String(g.version).replace(/^v/, "") : "" }));
+  return { geraete, bruecken };
 }
 
 // Android 17: Zugriff aufs lokale Netz (Suche und HTTP zu Geräten) braucht einmal die Erlaubnis „Geräte in der Nähe“.

@@ -9,7 +9,8 @@ import "./geraet/shim.js"; // process/Buffer für die Meshtastic-Bibliothek, vor
 import { istAndroid } from "./plattform.js";
 import { t } from "./sprache.js";
 import { sicherSchliessen } from "./geraet/anschluss.js";
-import { geraeteSuchen, ohneApiPort, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
+import { brueckeOeffnen, brueckenAnsehen, gekoppelt } from "./bruecke.js";
+import { geraeteSuchen, netzSuchen, ohneApiPort, wlanHost, wlanHostSetzen, netzErlaubnis, ERLAUBNIS_FEHLT } from "./netz.js";
 
 const KEY = "tk-gemerkt";
 const KEY_AKTIV = "tk-aktiv";
@@ -390,6 +391,7 @@ const MODELL = { 107: "m5", 110: "sx", 132: "sx", 9: "gat", 255: "gat" };
 async function transportOeffnen(art, ziel) {
   const live = await import("./geraet/live.js");
   if (art === "wlan") return live.openWlan(ziel.host);
+  if (art === "bruecke") return brueckeOeffnen(ziel);
   if (art === "serial") {
     const { TransportSerial } = await import("./geraet/serial.js");
     return ziel.port ? TransportSerial.createFromPort(ziel.port, 115200) : TransportSerial.create(115200);
@@ -527,7 +529,7 @@ export function aktivSetzen(x) {
 }
 
 // ---------- Verbinden / Trennen ----------
-// art: "wlan" | "ble" | "serial"; ziel: { host } | { port } | { ble } | {} (Auswahlfenster)
+// art: "wlan" | "ble" | "serial" | "bruecke"; ziel: { host } | { port } | { ble } | { bruecke, chip } | {} (Auswahlfenster)
 // Andere verbundene Geräte bleiben verbunden. Das neue Gerät wird aktiv, wenn noch keins aktiv ist oder aktiv = true.
 export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true, hintergrund = false, nur = null } = {}) {
   if (art === "wlan") {
@@ -542,6 +544,14 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     }
     if (!hintergrund) wlanHostSetzen(ziel.host);
   }
+  if (art === "bruecke") {
+    if (!(await netzErlaubnis())) throw new Error(ERLAUBNIS_FEHLT);
+    if (reserviert.has(ziel.chip)) throw new Error(t("pBelegt"));
+    if (verbindungen.get("bruecke:" + ziel.chip)?.physisch) {
+      if (aktiv) aktivSetzen("bruecke:" + ziel.chip);
+      return;
+    }
+  }
   const v = new Verbindung(art);
   if (!hintergrund) {
     letzterFehler = "";
@@ -551,7 +561,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
   try {
     const p = await transportOeffnen(art, ziel);
     const bleId = art === "ble" ? p.tkAdresse || p.gattServer?.device?.id || ziel.ble?.id || "" : "";
-    let id = art === "wlan" ? "wlan:" + ziel.host : art === "ble" ? "ble:" + bleId : `usb:${usbKennung(p)}:${++usbZaehler}`; // USB: vorläufig, bis die Knotennummer da ist
+    let id = art === "wlan" ? "wlan:" + ziel.host : art === "bruecke" ? "bruecke:" + ziel.chip : art === "ble" ? "ble:" + bleId : `usb:${usbKennung(p)}:${++usbZaehler}`; // USB: vorläufig, bis die Knotennummer da ist
     // Schon verbunden (z. B. gleiches Gerät noch einmal gewählt): alte Verbindung ersetzen
     const alt = verbindungen.get(id);
     if (alt) await alt.schliessen();
@@ -581,6 +591,12 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       v.id = id;
       verbindungen.set(id, v);
     }
+    // Brücke: Die Chip-Nummer kennt sie selbst. Antwortet ein anderes Gerät, wurde gerade umgesteckt
+    if (art === "bruecke") {
+      if (v.hw && v.hw !== ziel.chip) throw new Error(t("bWeg"));
+      if (!v.physisch) throw new Error(t("bWeg"));
+      v.hw = ziel.chip;
+    }
     const gm = gemerkt().find((x) => x.id === id && !anderes(x, v));
     // Antwortet das Gerät beim Erkennen nicht vollständig: Angaben vom letzten Mal nehmen
     v.name = v.name || gm?.name || (art === "wlan" ? ziel.host : "");
@@ -603,6 +619,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       num: v.num || gm?.num || 0,
       art,
       host: ziel.host || "",
+      bruecke: ziel.bruecke || "",
       bleId,
       usb: art === "serial" ? usbInfo(p) : null,
       name: v.name,
@@ -734,6 +751,11 @@ function planeNeuVerbinden(ms) {
 }
 
 async function einVersuch(e) {
+  if (e.art === "bruecke") {
+    if (!gekoppelt(e.bruecke)) throw new Error("nicht gekoppelt"); // in Jarvis entfernt: erst wieder mit neuem Code
+    if (versuche % 3 === 2) await netzSuchen(3000).then((r) => brueckenAnsehen(r.bruecken), () => {}); // neue Adresse der Brücke übernehmen
+    return verbinden("bruecke", { bruecke: e.bruecke, chip: e.hw }, e.geraet, { hintergrund: true });
+  }
   if (e.art === "wlan") {
     // Adresse kann sich geändert haben: per Suche den gleichen Namen finden
     let host = e.host;

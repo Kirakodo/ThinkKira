@@ -192,3 +192,10 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Firmware (M5, SX, GAT): `KiraMqtt.h` filtert je Datenart, Befehl `mqtt|maske`. Seite im Konfigurator: `mqtt.js`, in allen drei Repos gleich.
 - `app/src/mqtt.js`: MQTT 3.1.1 für Geräte ohne WLAN (Meshtastic „MQTT Client Proxy“). Server, Kanäle und Thema liest es beim Verbinden mit (`beiErkennen` in `verbindung.js`). Leitung: `tk-mqtt-…` in `desktop/main.cjs`, `MqttPlugin.java` auf Android, beide nur für MQTT und mit Prüfung des TLS-Zertifikats.
 - Getestet mit nachgebautem GAT gegen einen echten MQTT-Server (Senden, Holen, falsches Passwort, Abbruch, Ausschalten). **Offen:** echtes GAT, TLS, Android selbst, Hintergrund.
+
+## GAT an der Pi-Brücke von Jarvis (Sven 24.12.: „wenn das gat über die Brücke angeschlossen ist soll es auch bei mir in der App oder am pc auftauchen“)
+
+- Zu Hause direkt im Programm und in der App, von unterwegs über Jarvis. Kein eigener Fernzugriff im Programm. Zuerst nur das GAT, M5 und SX laufen über WLAN und folgen an der Brücke später.
+- Gegenstück: `_tkb_*` in `server/hud/hud_server.py` (Repo Jarvis_AMP), Port 8287, mDNS `_thinkkira._tcp`. Kopplung mit Code, danach eigener Schlüssel je Programm (`tk-bruecken` im Speicher der Oberfläche).
+- `app/src/bruecke.js`: Kopplung, Transport (Rahmen als Base64), Update. Verbindungsart `bruecke` in `verbindung.js`, Weg `bruecke` in `firmware.js`. Suche: `tk-suche` (PC) und `NetzPlugin.java` (Android) fragen beide Dienste ab.
+- Getestet mit dem echten Brücken-Server aus Jarvis und nachgebautem GAT, Oberfläche PC und Android: finden, falscher Code, koppeln, Einstellungen, Update mit Fehlerfall, Kabel ziehen, Neustart, Kopplung entfernt. **Offen:** echter Pi, echtes GAT, mDNS im echten WLAN.

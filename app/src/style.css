@@ -1809,6 +1809,19 @@ body:not([data-seite="loader"]) .tk-werkzeug .tk-devbar > .border-top {
   background: var(--tk-blau);
   border-color: var(--tk-blau);
 }
+.tk-koppeln-weg {
+  padding-left: 1.2rem;
+  margin: 0 0 0.8rem;
+}
+.tk-koppeln-weg li::marker {
+  color: var(--tk-blau);
+  font-weight: 700;
+}
+.tk-code {
+  font-size: 1.3rem;
+  letter-spacing: 0.25em;
+  text-align: center;
+}
 .tk-m-knoepfe {
   display: flex;
   flex-wrap: wrap;

@@ -7,7 +7,8 @@ import { proxyEinrichten } from "./quelle.js";
 import { plattformName, kann, istPC } from "./plattform.js";
 import { waehlerEinrichten } from "./waehler.js";
 import { zeigen, alleVerstecken, ungespeichert, beiUngespeichert, setzeUngespeichert } from "./werkzeuge.js";
-import { geraeteSuchen, sucheMoeglich, wlanHost } from "./netz.js";
+import { netzSuchen, sucheMoeglich, wlanHost } from "./netz.js";
+import { brueckeAnsehen, brueckenAnsehen, brueckeName, brueckeHost, koppeln } from "./bruecke.js";
 import { weiterleitenEinrichten, kannWeiterleiten, einstellung as liveEinstellung, stand as liveStand } from "./weiterleiten.js";
 import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog, liveKasten } from "./livedialog.js";
@@ -95,7 +96,7 @@ function geraetKarte(g) {
 // Geräteliste unter Start (Sven 22.12., Entwurf B + Umschalter als Filter): eine Liste für WLAN, Bluetooth und USB.
 // Suche: WLAN (mDNS) und Bluetooth (Android: Scan, PC: nur nach Klick, Chromium verlangt ihn) gleichzeitig.
 const MS_DIENST = "6ba1b218-15a8-461f-9fa8-5dcae273eafd";
-const suche = { laeuft: false, wlan: [], ble: [], usb: [], fehler: "", einmal: false };
+const suche = { laeuft: false, wlan: [], ble: [], usb: [], bruecken: [], fehler: "", einmal: false };
 let verbFehler = "";
 let laeuftId = null;
 // Bewegung: Zeitpunkte merken, damit sie beim Neuaufbau der Seite weiterläuft statt neu zu beginnen
@@ -131,6 +132,7 @@ async function verbindeMit(art, ziel, geraetId, id = null) {
     const g = geraet(status().geraet);
     if (g && g !== gewaehlt) typSetzen(g);
   } catch (e) {
+    if (e?.koppeln) koppelnDialog({ id: e.koppeln, name: brueckeName(e.koppeln), host: brueckeHost(e.koppeln) }); // in Jarvis entfernt
     const m = String(e?.message || e);
     if (!/cancel|abgebrochen|No port selected|User cancelled|NotFoundError/i.test(m + e?.name)) verbFehler = /already open|Failed to open/i.test(m) ? t("gUsbBelegt") : m;
   }
@@ -165,31 +167,40 @@ async function usbNachsehen() {
   if (seite === "start") startSeite();
 }
 
+async function wlanGefunden({ geraete, bruecken }) {
+  suche.wlan = geraete;
+  if (seite === "start") startSeite();
+  suche.bruecken = await brueckenAnsehen(bruecken);
+}
+
 async function suchen(ausKlick = false) {
   if (suche.laeuft) return;
   Object.assign(suche, { laeuft: true, fehler: "", einmal: true, klick: ausKlick });
   if (seite === "start") startSeite();
   funkZeigen();
-  const [w, b] = await Promise.allSettled([sucheMoeglich() ? geraeteSuchen(4000).then((l) => ((suche.wlan = l), seite === "start" && startSeite(), l)) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
-  if (w.status === "fulfilled") suche.wlan = w.value;
-  else suche.fehler = String(w.reason?.message || w.reason);
+  const [w, b] = await Promise.allSettled([sucheMoeglich() ? netzSuchen(4000).then(wlanGefunden) : Promise.resolve([]), kann().bluetooth ? bleSuchen(5000, ausKlick) : Promise.resolve(suche.ble)]);
+  if (w.status !== "fulfilled") suche.fehler = String(w.reason?.message || w.reason);
   if (b.status === "fulfilled" && (b.value.length || ausKlick || !istPC())) suche.ble = b.value;
   suche.laeuft = false;
   funkZeigen();
   if (seite === "start") startSeite();
 }
 
-const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb" };
-const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb" };
+const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bruecke: "fa-server" };
+const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke" };
 const kurzName = (id) => (geraet(id)?.name || "").replace(/^ThinkKira\s*/i, "");
 
 // Alle bekannten Geräte zusammen: verbunden, gemerkt, gefunden (WLAN/Bluetooth)
 function geraeteListe(st) {
   const m = new Map();
   const dazu = (id, x) => m.set(id, { key: id, ...(m.get(id) || {}), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== "")) });
-  for (const e of gemerkt()) dazu(e.id, { id: e.id, key: keyVon(e), art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId });
+  for (const e of gemerkt()) dazu(e.id, { id: e.id, key: keyVon(e), art: e.art, name: e.name, host: e.host, info: e.host || e.ip, geraet: e.geraet, zuletzt: e.zuletzt, gemerkt: e, bleId: e.bleId, bruecke: e.bruecke, chip: e.hw });
   for (const d of suche.wlan) dazu("wlan:" + d.host, { id: "wlan:" + d.host, art: "wlan", name: d.kurzname || d.name, host: d.host, info: [d.host, d.version].filter(Boolean).join(" · "), geraet: GERAETE.find((g) => g.id === d.model)?.id, gefunden: true });
   for (const d of suche.ble) dazu("ble:" + d.id, { id: "ble:" + d.id, art: "ble", name: d.name, bleId: d.id, gefunden: true });
+  for (const b of suche.bruecken) {
+    if (!b.gekoppelt) dazu("bruecke-neu:" + b.id, { id: "bruecke-neu:" + b.id, art: "bruecke", name: b.name, koppeln: b, gefunden: true });
+    for (const g of b.geraete) dazu("bruecke:" + g.id, { id: "bruecke:" + g.id, key: g.id, art: "bruecke", name: g.name, geraet: g.modell, bruecke: b.id, chip: g.id, gefunden: true });
+  }
   for (const d of suche.usb) dazu("usb-neu:" + usbNummer.get(d.port), { id: "usb-neu:" + usbNummer.get(d.port), art: "serial", name: d.name || geraet(d.typ)?.name, geraet: d.typ, port: d.port, gefunden: true });
   for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, info: x.ip });
   return [...m.values()].sort((a, b) => (b.verbunden ? 1 : 0) - (a.verbunden ? 1 : 0) || (b.gefunden ? 1 : 0) - (a.gefunden ? 1 : 0) || (b.zuletzt || 0) - (a.zuletzt || 0));
@@ -215,9 +226,53 @@ async function verbindeEintrag(x) {
     if (navigator.bluetooth?.tkGeraet && x.bleId) return verbindeMit("ble", { ble: navigator.bluetooth.tkGeraet(x.bleId, x.name) }, gid, x.id);
     return verbindeMit("ble", {}, gid, x.id);
   }
+  if (x.koppeln) return koppelnDialog(x.koppeln);
+  if (x.art === "bruecke") return verbindeMit("bruecke", { bruecke: x.bruecke, chip: x.chip }, gid, x.id);
   // USB: das Gerät an seiner Chip-Nummer suchen, egal an welchem Anschluss
   if (x.port) return verbindeMit("serial", { port: x.port }, gid, x.id);
   return verbindeMit("serial", { nur: x.gemerkt || x }, gid, x.id);
+}
+
+// Pi-Brücke von Jarvis einmal koppeln: Code aus Jarvis eintippen, danach die angesteckten Geräte gleich verbinden
+function koppelnDialog(b) {
+  if (document.querySelector(".tk-koppeln")) return;
+  const dlg = el("dialog", { class: "tk-waehler tk-manuell tk-koppeln" });
+  const zu = () => (dlg.close(), dlg.remove());
+  const feld = el("input", { class: "form-control tk-code", type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", placeholder: "000000", "aria-label": t("bCode") });
+  const fehler = el("div", { class: "tk-hinweis text-danger", role: "alert" });
+  const knopf = el("button", { type: "button", class: "btn btn-primary" }, t("bKoppeln"));
+  const los = async () => {
+    const code = feld.value.replace(/\D/g, "");
+    if (code.length !== 6) return void (fehler.textContent = t("bCodeKurz"));
+    knopf.disabled = true;
+    try {
+      await koppeln(b, code);
+    } catch (e) {
+      knopf.disabled = false;
+      fehler.textContent = e?.code ? e.message : t("bWeg");
+      return feld.select();
+    }
+    zu();
+    verbFehler = "";
+    const neu = await brueckeAnsehen(b.host);
+    suche.bruecken = [...suche.bruecken.filter((x) => x.id !== b.id), ...(neu ? [neu] : [])];
+    if (seite === "start") startSeite();
+    for (const g of neu?.geraete || []) await verbindeMit("bruecke", { bruecke: b.id, chip: g.id }, g.modell, "bruecke:" + g.id);
+    if (neu && !neu.geraete.length) (verbFehler = t("bLeer")), startSeite();
+  };
+  knopf.addEventListener("click", los);
+  feld.addEventListener("keydown", (e) => e.key === "Enter" && los());
+  dlg.append(
+    el("h3", {}, t("bTitel")),
+    el("p", { class: "tk-hinweis" }, t("bText").replace("{name}", b.name)),
+    el("ol", { class: "tk-koppeln-weg" }, [t("bSchritt1"), t("bSchritt2"), t("bSchritt3")].map((s) => el("li", {}, s))),
+    el("div", { class: "tk-wlan-zeile" }, feld, knopf),
+    fehler,
+    el("button", { type: "button", class: "btn btn-outline-secondary", onclick: zu }, t("abbrechen")),
+  );
+  dlg.addEventListener("cancel", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 // Gerät manuell hinzufügen: WLAN-Adresse, Bluetooth- oder USB-Auswahlfenster
@@ -226,7 +281,17 @@ function manuellDialog() {
   const dlg = el("dialog", { class: "tk-waehler tk-manuell" });
   const zu = () => (dlg.close(), dlg.remove());
   const feld = el("input", { class: "form-control", type: "text", inputmode: "url", placeholder: "192.168.1.50", value: wlanHost(), "aria-label": t("adresse") });
-  const perWlan = () => feld.value.trim() && (zu(), verbindeMit("wlan", { host: feld.value.trim() }, gewaehlt.id, "wlan:" + feld.value.trim()));
+  const perWlan = async () => {
+    const host = feld.value.trim();
+    if (!host) return;
+    zu();
+    // Adresse der Pi-Brücke eingetippt? Sonst ist es ein Gerät im WLAN
+    const b = await brueckeAnsehen(host.replace(/^https?:\/\//i, "").replace(/[:/].*$/, ""), 2500);
+    if (!b) return verbindeMit("wlan", { host }, gewaehlt.id, "wlan:" + host);
+    suche.bruecken = [...suche.bruecken.filter((x) => x.id !== b.id), b];
+    startSeite();
+    if (!b.gekoppelt) koppelnDialog(b);
+  };
   feld.addEventListener("keydown", (e) => e.key === "Enter" && perWlan());
   dlg.append(
     el("h3", {}, t("gManuellTitel")),
@@ -292,11 +357,11 @@ function verbindungPanel() {
 
   const bekannt = geraeteListe(st);
   zeileSeit = new Map(bekannt.map((x) => [x.id, zeileSeit ? (zeileSeit.get(x.id) ?? Date.now()) : 0]));
-  const alle = bekannt.filter((x) => filter === "alle" || x.art === filter);
+  const alle = bekannt.filter((x) => filter === "alle" || x.art === filter || (filter === "wlan" && x.art === "bruecke"));
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
     const v = laufend(x.key);
-    const info = v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
+    const info = x.koppeln ? t("bGefunden") : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt)].filter(Boolean).join(" · ");
     return el(
       "div",
       { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
@@ -336,7 +401,7 @@ function radar() {
   return el(
     "div",
     { class: "tk-radar", style: takt(), "aria-hidden": "true" },
-    [...suche.wlan.map((d) => "wlan:" + d.host), ...suche.ble.map((d) => "ble:" + d.id)].slice(0, 8).map((id) => {
+    [...suche.wlan.map((d) => "wlan:" + d.host), ...suche.bruecken.map((b) => "bruecke-neu:" + b.id), ...suche.ble.map((d) => "ble:" + d.id)].slice(0, 8).map((id) => {
       let h = 7;
       for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
       h = Math.imul(h, 2654435761) >>> 0; // ähnliche Adressen weit auseinander

@@ -2,6 +2,7 @@
 // Firmware bekommt, bleiben die anderen verbunden, bedienbar und können gleichzeitig aufgespielt werden.
 // Wege: kabel = Loader-Werkzeug des Geräts per USB (nur PC, mit Prozent)
 //       funk  = M5/SX: „upd|go“ auf Port 287, das Gerät lädt selbst aus GitHub; „upd|lan|url“ = Firmware kommt von hier
+//       bruecke = GAT am Jarvis-Knoten (Pi): die Brücke lädt und spielt selbst auf
 //       ble   = GAT: Bluetooth-Update (Nordic-DFU), nur in der Android-App
 import { t } from "./sprache.js";
 import { haken } from "./animation.js";
@@ -10,6 +11,7 @@ import { schritte, schrittNr, phaseAus, bewegt, zeitenMerken, restText } from ".
 import { kann, istAndroid } from "./plattform.js";
 import { holeBytes, neuesteVersion } from "./quelle.js";
 import { GERAETE, geraet } from "./geraete.js";
+import { brueckeUpdate } from "./bruecke.js";
 import { geraeteStand, geraetStand, reservieren, freigeben, istReserviert, versionMerken, neuAnmelden, beiAenderung, gemerkt, keyVon, portVergessen } from "./verbindung.js";
 import { werkzeug, stil, leise, verwerfen, loaderListe, ungespeichert, setzeUngespeichert } from "./werkzeuge.js";
 
@@ -103,6 +105,7 @@ async function starten(key, weg) {
   try {
     let version;
     if (weg === "kabel") version = g.id === "m5" ? await kabel(v, g) : await nacheinander(`usb-${g.id}`, v, () => kabel(v, g));
+    else if (weg === "bruecke") version = await bruecke(v, g);
     else if (weg === "ble") version = await nacheinander("ble", v, () => ble(v, g));
     else if (weg === "lan") version = await nacheinander("lan", v, (frei) => funk(v, g, frei));
     else version = await funk(v, g);
@@ -360,6 +363,19 @@ async function funk(v, g, frei) {
   });
 }
 
+// ---------- GAT an der Pi-Brücke ----------
+async function bruecke(v, g) {
+  const e = gemerkt().find((x) => x.art === "bruecke" && x.hw === v.key);
+  if (!e) throw new Error(t("bWeg"));
+  setze(v, { schritt: t("bStartet") });
+  await reservieren(v.key, g.id); // Verbindung des Programms beenden, die Brücke braucht das Gerät allein
+  try {
+    await brueckeUpdate(e.bruecke, e.hw, (j) => setze(v, { phase: j.prozent >= 90 ? "neustart" : j.prozent >= 50 ? "schreiben" : j.prozent >= 15 ? "verbinden" : "laden", schritt: j.schritt || v.schritt }));
+  } finally {
+    freigeben(v.key);
+  }
+}
+
 // ---------- GAT per Bluetooth (Android) ----------
 async function ble(v, g) {
   const SCHRITT = { verbinden: "uVerbinde", koppeln: "uKoppeln", neustart: "uNeustart", bootloader: "uBootloader", start: "uLoeschen", senden: "uSenden", pruefen: "uPruefen", fertig: "uFertig" };
@@ -394,15 +410,15 @@ export async function versionenHolen(fertig = () => {}) {
 }
 
 // ---------- Seite ----------
-const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb" };
-const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb" };
+const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bruecke: "fa-server" };
+const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke" };
 const kurz = (g) => g?.name.replace(/^ThinkKira\s*/i, "") || "";
 const offen = { key: null, teil: null }; // aufgeklapptes „Mehr“ und darin der Bereich „Mit Kabel“
 const zeilen = new Map(); // key -> { el, … }
 let seite = null;
 let teileDerSeite = null;
 
-const wegFuer = (s) => (s.geraet === "gat" ? (kann().usb ? "kabel" : istAndroid() ? "ble" : null) : s.art === "serial" ? "kabel" : "funk");
+const wegFuer = (s) => (s.art === "bruecke" ? "bruecke" : s.geraet === "gat" ? (kann().usb ? "kabel" : istAndroid() ? "ble" : null) : s.art === "serial" ? "kabel" : "funk");
 const hatUpdate = (s) => !!s.geraet && s.verbunden && !laufend(s.key) && !istReserviert(s.key) && !!wegFuer(s) && neuer(versionen[s.geraet], s.version);
 const liestVersion = (s) => !!s.geraet && s.verbunden && !s.version && !laufend(s.key) && !istReserviert(s.key);
 const sicher = (l) => {
@@ -577,7 +593,8 @@ function mehrPunkte(s) {
   return [
     esp && s.verbunden && s.art === "serial" ? ["fa-wifi", "pOhneKabel", "pOhneKabelText", los("funk")] : null,
     esp && s.verbunden && kannBereitstellen() ? ["fa-house-signal", "uOhneInternet", "pOhneInternetText", los("lan")] : null,
-    !esp && s.verbunden && istAndroid() ? ["fa-rotate", "pNeuAuf", "pNeuAufText", los("ble")] : null,
+    s.art === "bruecke" && s.verbunden ? ["fa-rotate", "pNeuAuf", "bNeuAufText", los("bruecke")] : null,
+    !esp && s.verbunden && s.art !== "bruecke" && istAndroid() ? ["fa-rotate", "pNeuAuf", "pNeuAufText", los("ble")] : null,
     kann().usb ? "kabel" : null,
   ].filter(Boolean);
 }

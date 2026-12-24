@@ -1,4 +1,4 @@
-// Übernommen aus Kirakodo/ThinkKiraM5 web/config/src/live.js (Änderungen zuerst dort). Hier anders: deFehler, id bei „host“, ohneKnoten.
+// Übernommen aus Kirakodo/ThinkKiraM5 web/config/src/live.js (Änderungen zuerst dort). Hier anders: deFehler, lanFetch exportiert, id bei „host“, ohneKnoten.
 // ThinkKira – schlanke Geräteverbindung (USB, Bluetooth, WLAN) für ThinkKira-Befehle auf Port 287.
 // Genutzt vom Designer für Live-Änderungen; der Konfigurator nutzt openWlan() für „Per WLAN verbinden“.
 // SPDX-License-Identifier: GPL-3.0-only
@@ -24,7 +24,7 @@ export const cleanHost = (h) =>
 // wenn fetch() das Ziel als „local“ kennzeichnet (Local Network Access). Der Browser fragt dann einmal
 // „Geräte im lokalen Netzwerk“ und merkt sich die Erlaubnis für die Seite. Ältere Namen: „private“.
 let lanSpace = "local";
-async function lanFetch(url, opt = {}) {
+export async function lanFetch(url, opt = {}) {
   if (!url.startsWith("http:")) return fetch(url, opt);
   try {
     return await fetch(url, { ...opt, targetAddressSpace: lanSpace });
