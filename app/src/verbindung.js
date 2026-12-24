@@ -32,7 +32,8 @@ const getrenntVomNutzer = new Set(); // ids, die Sven selbst getrennt hat (kein 
 // ---------- Gemerkte Geräte ----------
 export const gemerkt = () => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "[]");
+    // Bluetooth-Eintrag, bei dem das Gerät nie geantwortet hat: Sein Typ war bis 0.1.99 nur der unter Start gewählte, also geraten
+    return JSON.parse(localStorage.getItem(KEY) || "[]").map((x) => (x.art === "ble" && !x.hw && !x.num && istAdresse(x.bleId) ? { ...x, geraet: null } : x));
   } catch {
     return [];
   }
@@ -106,7 +107,11 @@ const zustandVon = (v) => ({
   ip: v.ip,
   aktiv: v.id === aktivId,
   key: v.key,
+  mac: v.mac,
+  kurz: v.kurz,
 });
+// So heißt ein Gerät bei der Bluetooth-Suche: Kurzname + letzte 4 Stellen seiner MAC-Adresse (getDeviceName() in der Firmware)
+export const bleName = (x) => (x.mac && x.kurz ? `${x.kurz}_${x.mac.slice(-4)}`.toLowerCase() : "");
 export const alle = () => [...verbindungen.values()].filter((v) => v.physisch).map(zustandVon);
 // Status des aktiven Geräts (wie früher) + Anzahl und Liste aller Verbindungen
 export function status() {
@@ -165,6 +170,7 @@ class Verbindung {
     this.ip = "";
     this.kurz = "";
     this.hw = ""; // Nummer des Chips (MyNodeInfo.device_id), bei jedem Gerät anders
+    this.mac = ""; // feste Adresse des Geräts (NodeInfo.user.macaddr)
     this.num = 0; // Knotennummer des Geräts (0 = hat nicht geantwortet)
     this.wunschGetrennt = false;
     this.fertig = false; // war schon einmal bereit
@@ -350,6 +356,8 @@ class Verbindung {
     const n = knoten.get(ich);
     if (n?.user?.longName) this.name = n.user.longName;
     this.kurz = n?.user?.shortName || "";
+    const mac = [...(n?.user?.macaddr || [])];
+    if (mac.length === 6 && mac.some(Boolean)) this.mac = mac.map((x) => x.toString(16).padStart(2, "0")).join("");
     const zu = async () => (device.complete?.(), v.disconnect());
     if (this.version || !(ich || geantwortet)) await zu();
     else this.versionNachholen(frage).finally(zu); // läuft im Hintergrund weiter, das Gerät ist schon bedienbar
@@ -642,6 +650,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       id,
       hw: v.hw || gm?.hw || "",
       kurz: v.kurz || gm?.kurz || "",
+      mac: v.mac || gm?.mac || "",
       num: v.num || gm?.num || 0,
       art,
       host: ziel.host || "",

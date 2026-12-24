@@ -265,6 +265,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **Firmware sucht von selbst nach neuen Versionen:** alle 2 Minuten, solange die Seite offen ist, sonst alle 15 Minuten und immer, wenn das Programm oder die App wieder nach vorne kommt. Trennen und neu verbinden ist nicht mehr nötig. Oben steht, wann zuletzt gesucht wurde.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 - Bluetooth: „Abbrechen“ bei der PIN gilt jetzt, die Abfrage kommt erst wieder, wenn du das Gerät selbst antippst (App und PC). Die App lässt genug Zeit zum Eintippen (vorher brach sie nach 5 Sekunden ab) und erklärt vorher, wo die PIN steht. Nicht gekoppelte Geräte landen nicht mehr in der Liste.
+- Geräteliste: Das Schild (M5, SX, GAT) kommt nur noch vom Gerät selbst, nie geraten. Ein verbundenes Gerät steht unter **Alle** nur einmal da, mit dem Hinweis „auch per Bluetooth da“; der Filter **Bluetooth** zeigt den Eintrag weiter. Bei verbundenen Geräten steht immer die Version.
 
 ## Für Entwickler
 
