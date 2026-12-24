@@ -1,0 +1,22 @@
+const {chromium}=require('playwright'); const {execSync}=require('child_process'); const sh=c=>execSync(c,{encoding:'utf8'}); const w=ms=>new Promise(r=>setTimeout(r,ms));
+let mist=0; const pr=(ok,x)=>{if(!ok)mist++;console.log(ok?'ok  ':'FEHL',x)}; const st=(p='stand')=>fetch('http://127.0.0.1:18124/'+p).then(r=>r.json()); const bild=n=>sh(`adb exec-out screencap -p > bild-${n}.png`);
+const verbinden=async()=>{for(let i=0;i<60;i++){try{const pid=sh('adb shell pidof de.devsven.thinkkira').trim();sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${pid}`);const b=await chromium.connectOverCDP('http://127.0.0.1:9333');return b}catch(e){await w(1000)}}throw new Error('kein CDP')};
+const seite=async(b,re)=>{for(let i=0;i<60;i++){for(const c of b.contexts())for(const p of c.pages())if(re.test(p.url()))return p;await w(500)}console.log(b.contexts().flatMap(c=>c.pages().map(p=>p.url())));return null};
+(async()=>{
+ sh('adb reverse tcp:18123 tcp:18123'); sh('adb shell pm grant de.devsven.thinkkira android.permission.BLUETOOTH_SCAN || true'); sh('adb shell pm grant de.devsven.thinkkira android.permission.BLUETOOTH_CONNECT || true'); sh('adb shell pm grant de.devsven.thinkkira android.permission.POST_NOTIFICATIONS || true');
+ const start=()=>sh('adb shell am start -n de.devsven.thinkkira/.MainActivity'); start(); let b=await verbinden(); let p=await seite(b,/^https?:\/\/localhost/); await p.waitForSelector('.tk-f-knopf',{timeout:60000}); await p.evaluate(()=>localStorage.setItem('tk-anim','aus'));
+ const los=async()=>{await p.evaluate(()=>{document.querySelector('#tk-fern-adresse').value='http://127.0.0.1:18123/lovelace';document.querySelector('.tk-f-los').click()})};
+ const meld=async()=>p.evaluate(()=>document.querySelector('.tk-f-meldung')?.innerText);
+ await p.evaluate(()=>document.querySelector('.tk-f-knopf').click()); await los(); await w(6000); bild('1-anmeldeseite'); sh('adb shell input keyevent 4'); await w(1500); pr(/abgebrochen/.test(await meld()),'Zurück bricht ab: '+await meld());
+ const an=async(n,foto)=>{await los(); const l=await seite(b,/18123\/auth\/authorize/); if(!l){bild('fehler');throw new Error('Anmeldeseite fehlt')} await l.waitForSelector('input[autocomplete="username"]',{timeout:60000}); await l.fill('input[autocomplete="username"]',n); await l.click('input[type="password"]'); await l.fill('input[type="password"]','test1234'); await w(1500); if(foto)bild(foto); await l.keyboard.press('Enter').catch(()=>{}); await w(5000)};
+ const vorher=(await st()).tokens; await an('gast'); pr(/Administrator/.test(await meld()),'ohne Admin: '+await meld()); pr((await st()).tokens===vorher,'in HA gelöscht');
+ await an('sven','2-eingabe'); console.log(await meld()); pr(/3 Geräte/.test(await meld()),'angemeldet'); bild('3-angemeldet'); await p.evaluate(()=>document.querySelector('.tk-fern > button:last-child').click());
+ const anzahl=()=>p.evaluate(()=>document.querySelectorAll('.tk-verbunden').length); const warte=async(n,ms)=>{const e=Date.now()+ms;while(Date.now()<e&&(await anzahl())!==n)await w(500);return (await anzahl())===n};
+ pr(await warte(3,60000),'drei Geräte verbunden'); bild('4-start');
+ pr(await p.evaluate(()=>window.Capacitor.Plugins.TkHaus.anfrage({pfad:'../../states'}).then(()=>false,()=>true)),'andere Pfade gesperrt');
+ const prefs=sh('adb shell run-as de.devsven.thinkkira cat shared_prefs/tk-haus.xml'); pr(/zugang/.test(prefs)&&!/18123/.test(prefs),'verschlüsselt gespeichert');
+ sh('adb shell am force-stop de.devsven.thinkkira'); await b.close().catch(()=>{}); await w(2000); start(); b=await verbinden(); p=await seite(b,/^https?:\/\/localhost/); await p.waitForSelector('.tk-f-knopf',{timeout:60000}); pr(await warte(3,60000),'nach Neustart von selbst verbunden');
+ sh('adb shell input keyevent 3'); await w(60000); start(); await w(6000); pr(await warte(3,40000),'nach 1 Minute im Hintergrund');
+ await st('sperren'); pr(await warte(0,60000),'in HA gesperrt: getrennt'); await w(1000); pr(/neu anmelden/.test(await p.innerText('.tk-f-knopf')),'Hinweis '+await p.innerText('.tk-f-knopf')); bild('5-gesperrt');
+ console.log(mist?mist+' FEHLER':'ALLES OK'); process.exit(mist?1:0);
+})().catch(e=>{console.error(e);try{bild('fehler')}catch{}process.exit(1)});
