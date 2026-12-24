@@ -24,6 +24,39 @@ function el(tag, attr = {}, ...kinder) {
 }
 const icon = (n) => el("i", { class: `fa-solid ${n}`, "aria-hidden": "true" });
 
+// Antippen nimmt dem Eingabefeld den Fokus nicht weg: Sonst klappt die Tastatur zu und der Knopf rutscht unter dem Finger weg
+const halten = (e) => e.preventDefault();
+
+// Höhe messen statt schätzen (Kopf und Menü sind je nach Schriftgröße, Geräteliste und Handy verschieden hoch): Die Eingabe
+// endet immer über dem Menü. Bleibt mit offener Tastatur zu wenig Platz, rückt die Konsole nach oben und das Menü verschwindet.
+const MIN_HOEHE = 260;
+function anpassen() {
+  const k = [...konsolen.values()].find((x) => !x.box.hidden && x.box.offsetParent);
+  const vv = window.visualViewport;
+  const hoch = vv && vv.scale === 1 ? vv.height : window.innerHeight;
+  const oben = k ? k.box.getBoundingClientRect().top + window.scrollY : 0;
+  const menue = document.getElementById("tk-menue");
+  const tippt = document.body.classList.contains("tk-kon-tippt");
+  if (menue?.offsetHeight) menueHoch = menue.offsetHeight;
+  else if (!tippt) menueHoch = 0; // eingebettet ohne Menü
+  const frei = hoch - oben - menueHoch - 12;
+  const eng = !!k && document.activeElement === k.eingabe && frei < MIN_HOEHE;
+  document.body.classList.toggle("tk-kon-tippt", eng);
+  if (!k) return;
+  const rand = parseFloat(getComputedStyle(document.querySelector(".tk-kopf")).paddingTop) || 6; // Abstand zur Statusleiste des Handys
+  const unten = k.ausgabe.scrollHeight - k.ausgabe.scrollTop - k.ausgabe.clientHeight < 40;
+  const h = `${Math.floor(eng ? Math.max(180, hoch - rand - 6) : Math.max(MIN_HOEHE, frei))}px`;
+  if (k.box.style.height !== h) k.box.style.height = h;
+  if (unten) k.ausgabe.scrollTop = k.ausgabe.scrollHeight;
+  if (eng) window.scrollTo(0, oben - rand);
+}
+let menueHoch = 0;
+let geplant = 0;
+const planen = () => {
+  cancelAnimationFrame(geplant);
+  geplant = requestAnimationFrame(anpassen);
+};
+
 class Konsole {
   constructor(key) {
     this.key = key;
@@ -31,12 +64,12 @@ class Konsole {
     this.verlauf = [];
     this.stelle = 0;
     this.ausgabe = el("div", { class: "tk-kon-aus", role: "log", "aria-live": "polite", tabindex: "0", "aria-label": t("kAusgabe") }, el("div", { class: "tk-kon-t" }, t("kBegruessung")));
-    this.eingabe = el("input", { class: "form-control", type: "text", placeholder: t("kEingabe"), "aria-label": t("kEingabe"), autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "send", maxlength: "200", onkeydown: (e) => this.taste(e) });
+    this.eingabe = el("input", { class: "form-control", type: "text", placeholder: t("kEingabe"), "aria-label": t("kEingabe"), autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "send", maxlength: "200", onkeydown: (e) => this.taste(e), onfocus: planen, onblur: planen });
     this.box = el(
       "div",
       { class: "tk-konsole" },
       this.ausgabe,
-      el("div", { class: "tk-kon-schnell" }, SCHNELL.map((b) => el("button", { type: "button", onclick: () => this.antippen(b) }, b))),
+      el("div", { class: "tk-kon-schnell" }, SCHNELL.map((b) => el("button", { type: "button", onmousedown: halten, onclick: () => this.antippen(b) }, b))),
       el(
         "form",
         {
@@ -48,7 +81,7 @@ class Konsole {
           },
         },
         this.eingabe,
-        el("button", { type: "submit", class: "btn btn-primary", "aria-label": t("kSenden"), title: t("kSenden") }, icon("fa-paper-plane")),
+        el("button", { type: "submit", onmousedown: halten, class: "btn btn-primary", "aria-label": t("kSenden"), title: t("kSenden") }, icon("fa-paper-plane")),
       ),
     );
   }
@@ -81,9 +114,9 @@ class Konsole {
     if (!name) return this.text(wert);
     const wort = name.split(" ")[0];
     const links = this.frage?.hilfe
-      ? el("button", { type: "button", onclick: () => (name === wort ? this.antippen(wort) : this.vorlegen(wort)) }, name)
+      ? el("button", { type: "button", onmousedown: halten, onclick: () => (name === wort ? this.antippen(wort) : this.vorlegen(wort)) }, name)
       : el("b", {}, name);
-    this.zeile(el("div", { class: "tk-kon-z" }, links, el("span", {}, wert)));
+    this.zeile(el("div", { class: `tk-kon-z${this.frage?.hilfe ? " hilfe" : ""}` }, links, el("span", {}, wert)));
   }
   // Befehl mit Auswahl, z. B. „live [an|aus]“: ins Feld schreiben, den Rest tippt der Nutzer
   vorlegen(wort) {
@@ -199,9 +232,17 @@ export function konsoleZeigen(bereich, key) {
   if (!k) konsolen.set(key, (k = new Konsole(key)));
   if (k.box.parentNode !== bereich) bereich.append(k.box);
   k.box.hidden = false;
+  anpassen();
   k.ausgabe.scrollTop = k.ausgabe.scrollHeight;
 }
 export function konsoleVerstecken() {
   for (const k of konsolen.values()) k.box.hidden = true;
+  document.body.classList.remove("tk-kon-tippt");
 }
-export const konsoleEinrichten = (oeffneFirmware) => (zurFirmware = oeffneFirmware);
+export function konsoleEinrichten(oeffneFirmware) {
+  zurFirmware = oeffneFirmware;
+  window.addEventListener("resize", planen);
+  window.visualViewport?.addEventListener("resize", planen);
+  // Geräte-Chips kommen dazu, Schriften werden geladen, Kopf bricht um
+  new ResizeObserver(planen).observe(document.body);
+}
