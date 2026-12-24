@@ -38,7 +38,7 @@ async function bis(pruefen, ms) {
     await warte(100);
   }
 }
-const neuer = (a, b) => {
+export const neuer = (a, b) => {
   const [x, y] = [a, b].map((v) => (/^v?(\d+)\.(\d+)\.(\d+)/.exec(v || "") || []).slice(1).map(Number));
   if (!x.length || !y.length) return false;
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];

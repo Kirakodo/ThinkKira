@@ -72,6 +72,8 @@ const verbVon = (key) => {
   const l = [...verbindungen.values()].filter((v) => v.key === key && v.physisch);
   return l.find((v) => v.bereit && v.id === aktivId) || l.find((v) => v.bereit) || l[0];
 };
+// Bereite Leitung zum Gerät (konsole.js), undefined = nicht verbunden
+export const leitungFuer = (key) => [verbVon(key)].find((v) => v?.bereit);
 // Alle Geräte: verbunden, gerade im Neustart oder beim Aufspielen. Feste Reihenfolge.
 export function geraeteStand() {
   const liste = [];

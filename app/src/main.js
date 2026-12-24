@@ -15,6 +15,7 @@ import { liveDialog, liveKasten } from "./livedialog.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenBeobachten } from "./firmware.js";
+import { konsoleZeigen, konsoleVerstecken, konsoleEinrichten } from "./konsole.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
 import { appUpdateEinrichten, appUpdateSuchen, appUpdateMoeglich } from "./appupdate.js";
 import { animEinrichten, animStufe, animSetzen, einblenden, takt, seit } from "./animation.js";
@@ -61,7 +62,8 @@ function menue() {
   }
   for (const b of nav.querySelectorAll("button")) {
     // Karte und Ortung sind ein Menüpunkt (Sven 22.12.): oben umschalten, Menü merkt den letzten Teil
-    const an = b.dataset.art === seite || (b.dataset.art === "karte" && seite === "ortung");
+    // Ebenso Einstellungen und Konsole unter „Gerät“ (Sven 24.12.), das Menü öffnet immer die Einstellungen
+    const an = b.dataset.art === seite || (b.dataset.art === "karte" && seite === "ortung") || (b.dataset.art === "config" && seite === "konsole");
     b.classList.toggle("aktiv", an);
     if (an) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
@@ -79,6 +81,12 @@ function karteUmschalter() {
   const teil = (art, ic, txt) =>
     el("button", { type: "button", role: "tab", class: seite === art ? "an" : "", "aria-selected": String(seite === art), onclick: () => seite !== art && (localStorage.setItem("tk-karte-teil", art), oeffne(art)) }, icon(ic), el("span", {}, t(txt)));
   return el("div", { class: "tk-seg tk-k-seg", role: "tablist", "aria-label": t("karte") }, teil("ortung", "fa-location-crosshairs", "kOrten"), teil("karte", "fa-route", "kKarten"));
+}
+
+// Umschalter oben auf der Seite Gerät: Einstellungen · Konsole
+function geraetUmschalter() {
+  const teil = (art, ic, txt) => el("button", { type: "button", role: "tab", class: seite === art ? "an" : "", "aria-selected": String(seite === art), onclick: () => seite !== art && oeffne(art) }, icon(ic), el("span", {}, t(txt)));
+  return el("div", { class: "tk-seg tk-k-seg", role: "tablist", "aria-label": t("menueGeraet") }, teil("config", "fa-sliders", "einstellungen"), teil("konsole", "fa-terminal", "konsole"));
 }
 
 function geraetKarte(g) {
@@ -602,7 +610,7 @@ function waehle(g) {
   startSeite();
 }
 
-const WERKZEUGE = ["config", "designer", "karte"];
+const WERKZEUGE = ["config", "konsole", "designer", "karte"];
 // Welches Gerät zeigen die Werkzeugseiten? Immer das verbundene aktive, auch wenn unter Start gerade ein anderer Typ
 // angetippt ist (Sven 23.12.2026: GAT verbunden, aber keine Einstellungen). key "" = keins
 function ziel() {
@@ -627,6 +635,7 @@ function werkzeugZeigen() {
   bereich.querySelector(".tk-fehlt")?.remove();
   if (gesperrt) {
     alleVerstecken();
+    konsoleVerstecken();
     sperre = el("div", { class: "tk-panel tk-fw-sperre" }, el("b", {}, t(v ? "pSperre" : "pKabelText").replace("{name}", z.name)));
     if (v) {
       sperre.lauf = fortschritt(v);
@@ -634,6 +643,10 @@ function werkzeugZeigen() {
     }
     bereich.append(sperre);
     return;
+  }
+  if (seite === "konsole") {
+    alleVerstecken();
+    return konsoleZeigen(bereich, z.key);
   }
   if (!zeigen(gewaehlt, seite, bereich, z.key)) bereich.append(el("div", { class: "alert alert-secondary tk-fehlt" }, t("fehlt")));
 }
@@ -647,6 +660,7 @@ function oeffne(art) {
   kopfStatus();
   menue();
   ortungVerstecken();
+  konsoleVerstecken();
   document.querySelectorAll(".tk-ortung").forEach((o) => (o.hidden = true));
   const start = $("#tk-start"),
     bereich = $("#tk-werkzeugbereich");
@@ -669,6 +683,9 @@ function oeffne(art) {
   if (art === "ortung" || art === "karte") {
     localStorage.setItem("tk-karte-teil", art);
     anker = karteUmschalter();
+    kopf.after(anker);
+  } else if (art === "config" || art === "konsole") {
+    anker = geraetUmschalter();
     kopf.after(anker);
   }
   if (art === "ortung") {
@@ -713,6 +730,7 @@ async function start() {
   });
   if (istPC()) document.body.classList.add("tk-pc");
   mqttEinrichten();
+  konsoleEinrichten(() => oeffne("loader"));
   hostEinrichten(verbindenZeigen, appZeilen, mqttStand);
   $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
   weiterleitenEinrichten();
