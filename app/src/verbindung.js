@@ -154,6 +154,15 @@ function melden() {
 }
 
 // ---------- Eine Verbindung ----------
+const bytes = (text) => new TextEncoder().encode(text);
+const UNBEKANNT = bytes("err|unbekannter Befehl");
+const LEBENSZEICHEN = [2, ...bytes("hb")]; // „hb“ schicken Werkzeuge von selbst, das kennt jede Firmware
+const enthaelt = (d, muster) => {
+  for (let i = 0; i + muster.length <= (d?.length || 0); i++) if (muster.every((x, k) => d[i + k] === x)) return true;
+  return false;
+};
+// ThinkKira-Befehl in einem Paket ans Gerät: Data.portnum = 287 (08 9f 02), dann payload (12)
+const kiraBefehl = (d) => enthaelt(d, [0x08, 0x9f, 0x02, 0x12]) && !enthaelt(d, [0x08, 0x9f, 0x02, 0x12, ...LEBENSZEICHEN]);
 class Verbindung {
   constructor(art) {
     this.id = null;
@@ -185,7 +194,12 @@ class Verbindung {
       start: (c) => (v.ctrl = c),
       cancel: () => this.virtuelle.delete(v),
     });
-    v.toDevice = new WritableStream({ write: (daten) => this.senden(daten) });
+    v.toDevice = new WritableStream({
+      write: (daten) => {
+        if (kiraBefehl(daten)) v.gefragt = Date.now();
+        return this.senden(daten);
+      },
+    });
     v.disconnect = async () => {
       this.virtuelle.delete(v);
       try {
@@ -203,7 +217,11 @@ class Verbindung {
   }
 
   verteilen(ausgabe) {
+    // Antworten gehen an alle, auch an Werkzeuge im Hintergrund, und M5/SX haben im WLAN eine Warteschlange für alle
+    // Programme (Jarvis, Home Assistant). „unbekannter Befehl“ deshalb nur an den, der gerade selbst etwas gefragt hat.
+    const fremd = ausgabe?.type === "packet" && enthaelt(ausgabe.data, UNBEKANNT);
     for (const v of this.virtuelle) {
+      if (fremd && !(Date.now() - v.gefragt < 30000)) continue;
       try {
         v.ctrl?.enqueue(ausgabe);
       } catch {

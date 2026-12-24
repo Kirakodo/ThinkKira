@@ -13,6 +13,7 @@ import { alle, gemerkt, beiAenderung, keyVon } from "./verbindung.js";
 import { geraet as geraetVon } from "./geraete.js";
 import { kannWeiterleiten, einstellung } from "./weiterleiten.js";
 import { liveDialog } from "./livedialog.js";
+import { neuer } from "./firmware.js";
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -24,6 +25,9 @@ function el(tag, attr = {}, ...kinder) {
   e.append(...kinder.flat().filter((k) => k != null && k !== false));
   return e;
 }
+// Befehle, die nicht jede Firmware kennt: ab welcher Version (fehlt das Gerät hier, kennt es den Befehl nicht)
+const AB = { pos: { m5: "0.7.15", gat: "0.8.0" }, find: { m5: "0.9.6", sx: "0.8.4", gat: "0.9.8" } };
+const kennt = (tr, befehl) => !!AB[befehl][tr.geraet] && !neuer(AB[befehl][tr.geraet], tr.version);
 const icon = (n) => el("i", { class: `fa-solid ${n}`, "aria-hidden": "true" });
 
 // ---------- Rechnen ----------
@@ -110,6 +114,7 @@ function baue() {
       id: e.id,
       name: e.name || e.host || e.id,
       geraet: e.geraet,
+      version: e.version || "",
       key: keyVon(e),
       pos: JSON.parse(localStorage.getItem(SPEICHER) || "null"), // {lat, lon, zeit(ms), fix, sats, quelle}
       link: null,
@@ -144,8 +149,7 @@ function baue() {
       }
     };
     // Meshtastic-Position des eigenen Knotens (SX hat kein „pos“; auch Ersatz für ältere Firmware)
-    tr.knotenPos = () => {
-      const l = tr.link;
+    tr.knotenPos = (l = tr.link) => {
       if (!l?.myNode) return;
       const n = l.nodes?.get(l.myNode);
       const p = n?.position;
@@ -158,8 +162,32 @@ function baue() {
     };
     tr.abfragen = () => {
       if (!tr.link?.connected) return;
-      tr.link.send("pos");
+      if (kennt(tr, "pos")) tr.link.send("pos"); // das SX antwortet sonst alle 10 s mit „unbekannter Befehl“
       tr.knotenPos();
+    };
+    // „Neu holen“: Ohne „pos“ (SX) steht die Position nur in den Knotendaten, also diese noch einmal anfordern
+    tr.neuHolen = async () => {
+      if (kennt(tr, "pos")) return tr.abfragen();
+      if (!tr.link?.connected || tr.holt) return;
+      tr.holt = true;
+      knoepfeZeigen();
+      let l = null;
+      try {
+        const { KiraLink } = await import("./geraet/live.js");
+        await new Promise((ok, nein) => {
+          setTimeout(ok, 15000);
+          l = new KiraLink(() => {}, (_txt, da) => da && ok());
+          l.ohneKnoten = true; // nur das eigene Gerät, nicht alle Knoten
+          l.connect("host", tr.id).catch(nein);
+        });
+        tr.knotenPos(l);
+      } catch (err) {
+        if (tr.id === auswahl) zeig(`${t("uFehler")} ${err?.message || err}`, "schlecht");
+      } finally {
+        l?.disconnect().catch(() => {});
+        tr.holt = false;
+        allesZeigen();
+      }
     };
     // Das SX hat keinen Tongeber: dort „Blinken“ statt „Piepen“
     tr.text = (key) => t(tr.geraet === "sx" ? key + "Sx" : key);
@@ -186,7 +214,7 @@ function baue() {
             allesZeigen();
           }
         });
-        l.onNodes = tr.knotenPos;
+        l.onNodes = () => tr.knotenPos();
         tr.link = l;
         await l.connect("host", tr.id);
       } catch (err) {
@@ -214,6 +242,7 @@ function baue() {
       tr.verbunden = true;
       tr.name = v.name || tr.name;
       tr.geraet = v.geraet || tr.geraet;
+      tr.version = v.version || tr.version;
       tr.key = v.key;
       if (sichtbar) tr.verbinden();
     }
@@ -265,7 +294,7 @@ function baue() {
             el("span", { class: `tk-punkt${tr.verbunden ? "" : " aus"}` }),
             el("span", { class: "tk-v-text" }, el("b", {}, tr.name), el("small", {}, [kurz(tr.geraet), abstand(tr)].filter(Boolean).join(" · "))),
           ),
-          tr.link?.connected
+          tr.link?.connected && kennt(tr, "find")
             ? el("button", { type: "button", class: `btn btn-sm ${tr.findAktiv ? "btn-warning" : "btn-outline-primary"}`, title: tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), "aria-label": tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), onclick: () => ((auswahl = tr.id), tr.piepen(), allesZeigen()) }, icon(tr.findIcon()))
             : null,
         ),
@@ -279,11 +308,11 @@ function baue() {
     knoepfe.replaceChildren(
       ...[
         tr?.link?.connected
-          ? knopf(tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), tr.findIcon(), tr.piepen, tr.findAktiv ? "btn-warning piept" : "btn-primary")
+          ? kennt(tr, "find") && knopf(tr.text(tr.findAktiv ? "oPiepenAus" : "oPiepen"), tr.findIcon(), tr.piepen, tr.findAktiv ? "btn-warning piept" : "btn-primary")
           : knopf(t("gZumStart"), "fa-link", () => host()?.verbindenZeigen(), "btn-outline-primary"),
         knopf(t("oHinfuehren"), "fa-route", hinfuehren, "btn-outline-primary", { disabled: !ok }),
         knopf(t("oTeilen"), "fa-share-nodes", teilen, "btn-outline-primary", { disabled: !ok }),
-        tr?.link?.connected ? knopf(t("oAktualisieren"), "fa-rotate", tr.abfragen, "btn-outline-secondary") : null,
+        tr?.link?.connected ? knopf(t("oAktualisieren"), "fa-rotate", tr.neuHolen, "btn-outline-primary", { disabled: tr.holt }) : null,
         tr?.verbunden && kannWeiterleiten(tr.geraet) ? knopf(t("lKnopf"), "fa-tower-broadcast", () => liveDialog(tr, knoepfeZeigen), einstellung(tr.key).an ? "btn-primary" : "btn-outline-primary") : null,
       ].filter(Boolean),
     );
