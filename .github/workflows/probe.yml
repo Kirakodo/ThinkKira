@@ -20,7 +20,7 @@ jobs:
           cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - name: Home Assistant
         run: |
-          pip install -q pytest-homeassistant-custom-component pyserial
+          pip install -q pillow pytest-homeassistant-custom-component pyserial
           C=$(python -c "import homeassistant,os;print(os.path.dirname(homeassistant.__file__))")/package_constraints.txt
           pip install -q $(grep -E '^(habluetooth|home-assistant-frontend)==' "$C")
           git clone -q --depth 1 https://github.com/Kirakodo/ThinkKiraHA ha
@@ -42,8 +42,8 @@ jobs:
           script: |
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
-            NODE_PATH=/tmp/pw/node_modules timeout 600 node .github/probe/handy.cjs || (adb logcat -d | grep -iE "FATAL|thinkkira|chromium" | tail -80; exit 1)
+            NODE_PATH=/tmp/pw/node_modules timeout 600 node .github/probe/handy.cjs || (adb logcat -d | grep -E "FATAL|AndroidRuntime|Capacitor|TkHaus" | tail -60; exit 1)
       - if: always()
         run: |
           tail -5 ha.log
-          for f in bild-*.png; do echo "BILD $f"; convert "$f" -resize 540x -quality 70 jpg:- | base64 -w 4000; echo "ENDE"; done
+          for f in bild-*.png; do echo "BILD $f"; python -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((540,1200));i.save('k.jpg',quality=70)" "$f"; base64 -w 4000 k.jpg; echo "ENDE"; done
