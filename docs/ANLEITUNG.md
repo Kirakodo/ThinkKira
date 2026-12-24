@@ -15,7 +15,7 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
    - Gerät in der Liste antippen: Kreis dreht sich, teal = verbunden. Gemerkte Geräte stehen immer in der Liste, bis du sie mit dem Papierkorb löschst.
    - Umschalter **Alle · WLAN · Bluetooth · USB** zeigt nur Geräte dieser Art.
    - **USB (PC):** Ein neu angestecktes Gerät steht nach etwa 2 Sekunden in der Liste („angesteckt, antippen zum Verbinden“). Umschalter **USB** → **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte auf einmal, egal an welchem Anschluss.
-   - **Gerät manuell hinzufügen …:** WLAN-Adresse eintippen (steht am Gerät unter Menü → WLAN & Web), oder **Bluetooth** / **USB** (nur PC) über das Auswahlfenster. Bluetooth beim ersten Mal: PIN vom Gerät eingeben.
+   - **Gerät manuell hinzufügen …:** WLAN-Adresse eintippen (steht am Gerät unter Menü → WLAN & Web), oder **Bluetooth** / **USB** (nur PC) über das Auswahlfenster. Bluetooth beim ersten Mal: PIN vom Gerät eingeben. Es gilt die 6-stellige PIN, die beim Koppeln am Gerät erscheint; 123456 nur im Bluetooth-Modus „Fester PIN“. „Abbrechen“ gilt: Gefragt wird erst wieder, wenn du das Gerät selbst antippst.
 3. Fertig. Das Programm merkt sich das Gerät und verbindet sich beim nächsten Start und nach Abbrüchen im Hintergrund von selbst neu. Oben rechts steht, womit es verbunden ist (antippen = zur Verbindung).
 4. Unten im Menü das Werkzeug wählen. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** und den Knopf **Verbindung einrichten**, der zu Start → Verbinden springt.
 5. **Trennen:** oben bei **Verbunden** auf **✕**. **Vergessen:** Papierkorb in der Liste.

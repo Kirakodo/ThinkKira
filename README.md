@@ -120,7 +120,8 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 2. In der Liste **Geräte** das Gerät antippen: Der Kreis dreht sich, wird er teal, ist das Gerät verbunden. Der Umschalter **Alle · WLAN · Bluetooth · USB** filtert die Liste.
 3. Per Kabel (PC): Ein neu angestecktes Gerät steht nach etwa 2 Sekunden in der Liste, einfach antippen. Umschalter **USB** → **USB-Geräte suchen** verbindet alle angesteckten ThinkKira-Geräte, egal an welchem Anschluss.
 4. Nicht in der Liste? **Gerät manuell hinzufügen …**: WLAN-Adresse eintippen oder per Bluetooth bzw. USB auswählen.
-5. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
+5. Bluetooth fragt beim ersten Mal nach einer PIN: die 6 Ziffern eintippen, die dann auf dem Bildschirm des Geräts stehen. 123456 gilt nur im Modus **Fester PIN** (**Gerät** → **Bluetooth**). M5 und SX haben Bluetooth nur, solange ihr WLAN aus ist.
+6. Unten im Menü wählen: **Karte** (Orten und Karten & Routen), **Gerät** (Einstellungen), **Designer** oder **Firmware**. Alles ist sofort verbunden. Ohne Gerät zeigt die Seite **Kein Gerät verbunden** mit dem Knopf **Verbindung einrichten**, der direkt hierher springt.
 
 <p align="center"><img src="docs/bilder/handy-kein-geraet.png" alt="Unterseite ohne Gerät mit Knopf Verbindung einrichten" width="26%"> <img src="docs/bilder/handy-firmware-kein-geraet.png" alt="Firmware ohne Gerät" width="26%"></p>
 
@@ -256,6 +257,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - Fix: **Alle aktualisieren** zählt und aktualisiert jetzt auch Geräte, deren Version noch gelesen wird. Vorher stand dort eins zu wenig.
 - **Firmware sucht von selbst nach neuen Versionen:** alle 2 Minuten, solange die Seite offen ist, sonst alle 15 Minuten und immer, wenn das Programm oder die App wieder nach vorne kommt. Trennen und neu verbinden ist nicht mehr nötig. Oben steht, wann zuletzt gesucht wurde.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
+- Bluetooth: „Abbrechen“ bei der PIN gilt jetzt, die Abfrage kommt erst wieder, wenn du das Gerät selbst antippst (App und PC). Die App lässt genug Zeit zum Eintippen (vorher brach sie nach 5 Sekunden ab) und erklärt vorher, wo die PIN steht. Nicht gekoppelte Geräte landen nicht mehr in der Liste.
 
 ## Für Entwickler
 

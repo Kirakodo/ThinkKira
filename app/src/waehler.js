@@ -78,6 +78,32 @@ export function serialFuer(key, typ) {
   }
 }
 
+// Vor der PIN-Frage von Android: wo die PIN steht. Rückgabe: true = weiter
+export function pinHinweis(name) {
+  return new Promise((ok) => {
+    const d = document.createElement("dialog");
+    d.className = "tk-waehler tk-pin-hinweis";
+    const fertig = (ja) => (d.close(), d.remove(), ok(ja));
+    const h = document.createElement("h3");
+    h.textContent = t("wPinTitel").replace("{name}", name || "Bluetooth");
+    const texte = ["wPinHinweis", "wPinHinweis2"].map((k) => {
+      const p = document.createElement("p");
+      p.textContent = t(k);
+      return p;
+    });
+    const weiter = document.createElement("button");
+    weiter.textContent = t("wKoppeln");
+    weiter.onclick = () => fertig(true);
+    const ab = document.createElement("button");
+    ab.textContent = t("abbrechen");
+    ab.onclick = () => fertig(false);
+    d.addEventListener("cancel", (e) => (e.preventDefault(), fertig(false)));
+    d.append(h, ...texte, weiter, ab);
+    document.body.append(d);
+    d.showModal();
+  });
+}
+
 function usbDialog(liste, holen) {
   return new Promise((ok) => {
     const d = document.createElement("dialog");

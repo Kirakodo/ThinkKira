@@ -69,6 +69,11 @@ function fenster() {
   });
   // Bluetooth-Kopplung mit PIN (Meshtastic-Geräte verlangen sie): Abfrage in der Oberfläche
   ses.setBluetoothPairingHandler?.((details, callback) => {
+    // Beim Neu-Verbinden im Hintergrund nie nach der PIN fragen, sonst käme das Fenster trotz „Abbrechen“ immer wieder
+    if (bleHintergrund) {
+      bleOhneKopplung.add(bleHintergrund);
+      return callback({ confirmed: false });
+    }
     kopplung = callback;
     win.webContents.send("tk-kopplung", { art: details.pairingKind, pin: details.pin || "" });
   });
@@ -122,6 +127,8 @@ let bleSuche = null; // { liste, callback, ende } während einer Suche
 let bleFenster = 0; // bis dahin darf das Auswahlfenster aufgehen
 let bleVorwahl = null; // { id, bis }
 let bleVorwahlZeit = null;
+let bleHintergrund = ""; // Gerät, das sich gerade von selbst verbindet (leer = Sven hat geklickt)
+const bleOhneKopplung = new Set(); // nicht mehr gekoppelt: erst wieder nach einem Klick versuchen
 ipcMain.handle("tk-ble-suche", (_e, dauer) => {
   bleSucheBeenden();
   return new Promise((ok) => {
@@ -143,6 +150,8 @@ const bleVorwaehlen = (id) => {
 // Klick in der Oberfläche: Gerät aus der Liste (id) oder Auswahlfenster (ohne id). Eine laufende Suche endet dafür
 ipcMain.on("tk-ble-vorwahl", (_e, id) => {
   bleSucheBeenden();
+  bleHintergrund = "";
+  bleOhneKopplung.delete(String(id));
   bleVorwaehlen(id);
   bleFenster = id ? 0 : Date.now() + 15000;
 });
@@ -152,12 +161,14 @@ let bleGewaehltZeit = 0;
 const bleNehmen = (id) => {
   bleGewaehlt = id;
   if (id) bleGewaehltZeit = Date.now();
+  if (!bleHintergrund) bleOhneKopplung.delete(id); // selbst gewählt: darf wieder nach der PIN fragen
 };
 ipcMain.handle("tk-ble-gewaehlt", () => bleGewaehlt);
 // Gemerktes Gerät im Hintergrund neu verbinden: requestDevice() verlangt einen Klick, userGesture ersetzt ihn.
 // Läuft gerade eine Suche, ist das Auswahlfenster offen oder wird schon verbunden: nicht dazwischenfunken.
 ipcMain.handle("tk-ble-geste", async (e, id) => {
-  if (!id || bleSuche || (bleVorwahl && Date.now() < bleVorwahl.bis) || Date.now() < bleFenster || offen?.art === "bluetooth") return false;
+  if (!id || bleOhneKopplung.has(String(id)) || bleSuche || (bleVorwahl && Date.now() < bleVorwahl.bis) || Date.now() < bleFenster || offen?.art === "bluetooth") return false;
+  bleHintergrund = String(id);
   bleVorwaehlen(id);
   await e.sender.executeJavaScript("0", true);
   return true;

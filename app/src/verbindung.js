@@ -167,6 +167,8 @@ class Verbindung {
     this.hw = ""; // Nummer des Chips (MyNodeInfo.device_id), bei jedem Gerät anders
     this.num = 0; // Knotennummer des Geräts (0 = hat nicht geantwortet)
     this.wunschGetrennt = false;
+    this.fertig = false; // war schon einmal bereit
+    this.angemeldet = new Promise((ok) => (this.anmeldung = ok)); // Bluetooth: true = gekoppelt und bereit, false = abgelehnt oder weg
   }
 
   // Virtueller Transport (für ein Werkzeug oder die Erkennung)
@@ -237,11 +239,13 @@ class Verbindung {
           break;
         }
         if (value?.type === "status" && value.data?.status === S.VERBINDE) continue;
+        if (value?.type === "status" && value.data?.status === S.VERBUNDEN) this.anmeldung(true);
         this.verteilen(value);
       }
     } catch (e) {
       console.warn("Verbindung:", e);
     } finally {
+      this.anmeldung(false);
       try {
         r.releaseLock();
       } catch {}
@@ -268,7 +272,8 @@ class Verbindung {
     if (verbindungen.get(this.id) === this) verbindungen.delete(this.id);
     wegMerken(this.key);
     melden();
-    if (!this.wunschGetrennt) {
+    // Bluetooth-Versuch, der nie zustande kam (PIN abgebrochen): nicht von selbst wieder anfangen
+    if (!this.wunschGetrennt && (this.fertig || this.art !== "ble")) {
       versuche = 0; // meist nur ein Neustart nach dem Speichern: zuerst in kurzen Abständen versuchen
       planeNeuVerbinden(3000);
     }
@@ -393,7 +398,13 @@ export const NUR_EINSTELLUNGEN = 69420;
 // Das GAT meldet sich als RAK4631 (9): seine variant.h setzt RAK4630, das zählt in architecture.h vor PRIVATE_HW (255)
 const MODELL = { 107: "m5", 110: "sx", 132: "sx", 9: "gat", 255: "gat" };
 
-async function transportOeffnen(art, ziel) {
+// Bluetooth: Gerät, das nicht gekoppelt ist, fragt nach einer PIN. Das darf nur passieren, wenn Sven es selbst antippt.
+// Am PC lehnt das Hauptprogramm solche Fragen im Hintergrund ab (desktop/main.cjs).
+const bleGekoppelt = async (id) => !navigator.bluetooth?.tkGekoppelt || navigator.bluetooth.tkGekoppelt(id).catch(() => false);
+const bleOhnePin = (id) => gemerkt().some((x) => x.bleId === id && x.ohnePin);
+const BLE_WARTEN = 60000; // so lange darf das Eintippen der PIN dauern
+
+async function transportOeffnen(art, ziel, hintergrund) {
   const live = await import("./geraet/live.js");
   if (art === "wlan") return live.openWlan(ziel.host);
   if (art === "bruecke") return brueckeOeffnen(ziel);
@@ -402,8 +413,10 @@ async function transportOeffnen(art, ziel) {
     return ziel.port ? TransportSerial.createFromPort(ziel.port, 115200) : TransportSerial.create(115200);
   }
   const { TransportWebBluetooth } = await import("@meshtastic/transport-web-bluetooth");
-  if (ziel.ble) return TransportWebBluetooth.createFromDevice(ziel.ble);
-  const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [TransportWebBluetooth.ServiceUuid] }] });
+  const d = ziel.ble || (await navigator.bluetooth.requestDevice({ filters: [{ services: [TransportWebBluetooth.ServiceUuid] }] }));
+  // Android zeigt beim Koppeln nur „0000 oder 1234“: vorher erklären, wo die richtige PIN steht
+  if (!hintergrund && !bleOhnePin(d.id) && !(await bleGekoppelt(d.id)) && !(await (await import("./waehler.js")).pinHinweis(d.name))) throw new DOMException("User cancelled", "NotFoundError");
+  if (ziel.ble) return TransportWebBluetooth.createFromDevice(d);
   // PC: Chromium vergibt d.id bei jedem Start neu, deshalb gleich nach der Auswahl die Adresse vom Hauptprogramm holen
   const adresse = await window.thinkkira?.bleGewaehlt?.();
   return Object.assign(await TransportWebBluetooth.createFromDevice(d), { tkAdresse: adresse || "" });
@@ -564,7 +577,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     melden();
   }
   try {
-    const p = await transportOeffnen(art, ziel);
+    const p = await transportOeffnen(art, ziel, hintergrund);
     const bleId = art === "ble" ? p.tkAdresse || p.gattServer?.device?.id || ziel.ble?.id || "" : "";
     let id = art === "wlan" ? "wlan:" + ziel.host : art === "bruecke" ? "bruecke:" + ziel.chip : art === "ble" ? "ble:" + bleId : `usb:${usbKennung(p)}:${++usbZaehler}`; // USB: vorläufig, bis die Knotennummer da ist
     // Schon verbunden (z. B. gleiches Gerät noch einmal gewählt): alte Verbindung ersetzen
@@ -575,7 +588,13 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     if (art === "serial" && !portErlaubt(p.connection)) throw new Error(t("pBelegt")); // Werkzeug hat ihn in der Zwischenzeit bekommen
     verbindungen.set(id, v);
     v.lesen(p);
-    await v.erkennen();
+    if (art === "ble") {
+      const ende = Date.now() + BLE_WARTEN;
+      const zeit = new Promise((ok) => setTimeout(ok, BLE_WARTEN, false));
+      if (await Promise.race([v.angemeldet, zeit])) await v.erkennen();
+      while (!hintergrund && v.physisch && !v.num && Date.now() < ende) await v.erkennen(); // PC: die PIN-Frage kommt erst hier
+      if (!v.physisch || !v.num) throw new Error(t("gBtFehler")); // nicht gekoppelt oder keine Antwort: nicht merken
+    } else await v.erkennen();
     if (art === "serial") {
       if (!v.num && !hintergrund && v.physisch) await v.erkennen(); // startet vielleicht gerade: noch einmal fragen
       // Im Hintergrund geöffnet und keine Antwort: startet gerade neu oder ist kein ThinkKira-Gerät → später noch einmal
@@ -610,7 +629,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
     v.geraet = v.geraet || (art === "serial" && USB_CHIPS[chip(p.connection)]) || gm?.geraet || geraetId;
     v.key = v.hw || keyVon(gm) || id;
     if (reserviert.has(v.key)) throw new Error(t("pBelegt")); // bekommt inzwischen Firmware
-    v.bereit = true;
+    v.bereit = v.fertig = true;
     bekannt.set(v.key, { ...(bekannt.get(v.key) || {}), ...zustandVon(v), weg: 0 });
     v.pulsStarten();
     getrenntVomNutzer.delete(id);
@@ -628,6 +647,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       host: ziel.host || "",
       bruecke: ziel.bruecke || "",
       bleId,
+      ...(art === "ble" && !(await bleGekoppelt(bleId)) ? { ohnePin: true } : {}), // verbunden, obwohl nicht gekoppelt
       usb: art === "serial" ? usbInfo(p) : null,
       name: v.name,
       ip: v.ip || (art === "wlan" ? ziel.host : ""),
@@ -641,7 +661,7 @@ export async function verbinden(art, ziel = {}, geraetId = null, { aktiv = true,
       else aktivSpeichern(id, v.key);
     }
   } catch (e) {
-    if (hintergrund || art === "serial") v.wunschGetrennt = true; // neuVerbinden() plant den nächsten Versuch selbst
+    if (hintergrund || art === "serial" || art === "ble") v.wunschGetrennt = true; // neuVerbinden() plant den nächsten Versuch selbst
     if (v.id && verbindungen.get(v.id) === v) verbindungen.delete(v.id);
     try {
       await v.physisch?.disconnect();
@@ -785,7 +805,10 @@ async function einVersuch(e) {
       if (istVerbunden(e)) return;
     }
   }
-  if (e.art === "ble" && e.bleId && istAndroid() && navigator.bluetooth?.tkGeraet) return verbinden("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet, { hintergrund: true });
+  if (e.art === "ble" && e.bleId && istAndroid() && navigator.bluetooth?.tkGeraet) {
+    if (!e.ohnePin && !(await bleGekoppelt(e.bleId))) throw new Error("nicht gekoppelt"); // sonst käme die PIN-Abfrage immer wieder
+    return verbinden("ble", { ble: navigator.bluetooth.tkGeraet(e.bleId, e.name) }, e.geraet, { hintergrund: true });
+  }
   if (e.art === "ble" && window.thinkkira?.bleGeste && navigator.bluetooth && !altEintrag(e)) {
     // PC: Chromium verlangt für Bluetooth einen Klick, das Hauptprogramm ersetzt ihn und wählt das gemerkte Gerät aus
     if (await window.thinkkira.bleGeste(e.bleId)) return verbinden("ble", {}, e.geraet, { hintergrund: true });

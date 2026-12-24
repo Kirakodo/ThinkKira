@@ -66,7 +66,7 @@ export async function bleBrueckeEinrichten() {
       await BleClient.startNotifications(...this._a, (v) => {
         this.value = v;
         this._senden("characteristicvaluechanged");
-      });
+      }, { timeout: 45000 }); // hier fragt Android nach der PIN: Das Plugin bräche sonst nach 5 s ab, mitten im Eintippen
       return this;
     }
     async stopNotifications() {
@@ -171,6 +171,11 @@ export async function bleBrueckeEinrichten() {
       await new Promise((ok) => setTimeout(ok, dauer));
       await BleClient.stopLEScan().catch(() => {});
       return [...gefunden.values()];
+    },
+    // Ist das Handy mit dem Gerät gekoppelt? Sonst fragt Android beim Verbinden nach der PIN
+    async tkGekoppelt(id) {
+      await start();
+      return BleClient.isBonded(id);
     },
     // Gemerktes Gerät ohne Auswahlfenster wieder ansprechen (Neu-Verbinden im Hintergrund)
     tkGeraet(id, name) {
