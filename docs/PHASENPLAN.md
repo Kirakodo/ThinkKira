@@ -200,7 +200,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 
 ## GAT an der Pi-Brücke von Jarvis (Sven 24.12.: „wenn das gat über die Brücke angeschlossen ist soll es auch bei mir in der App oder am pc auftauchen“)
 
-- Zu Hause direkt im Programm und in der App, von unterwegs über Jarvis. Kein eigener Fernzugriff im Programm. Zuerst nur das GAT, M5 und SX laufen über WLAN und folgen an der Brücke später.
+- Zu Hause direkt im Programm und in der App, von unterwegs über Jarvis. Kein eigener Fernzugriff im Programm (überholt, siehe „Unterwegs über Home Assistant“). Zuerst nur das GAT, M5 und SX laufen über WLAN und folgen an der Brücke später.
 - Zweites Gegenstück mit gleicher API: Home-Assistant-Integration von Jarvis ab 1.5.0 (`custom_components/jarvis/thinkkira.py`), `/tk/info` meldet `ort: "ha"` (andere Schritte beim Koppeln). Firmware dort über serielles DFU statt Update-Laufwerk. **Offen:** Update am echten GAT.
 - Gegenstück: `_tkb_*` in `server/hud/hud_server.py` (Repo Jarvis_AMP), Port 8287, mDNS `_thinkkira._tcp`. Kopplung mit Code, danach eigener Schlüssel je Programm (`tk-bruecken` im Speicher der Oberfläche).
 - `app/src/bruecke.js`: Kopplung, Transport (Rahmen als Base64), Update. Verbindungsart `bruecke` in `verbindung.js`, Weg `bruecke` in `firmware.js`. Suche: `tk-suche` (PC) und `NetzPlugin.java` (Android) fragen beide Dienste ab.
@@ -225,3 +225,11 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Eigene Integration im Repo Kirakodo/ThinkKiraHA. Dieselbe Oberfläche, vierte Umgebung `istHA()` (`plattform.js`, erkannt am Pfad `/thinkkira_app/`). `istJarvis()` gilt dort auch, weil Home Assistant dieselbe Schnittstelle wie Jarvis anbietet, nur unter `/api/thinkkira/app/`. Abweichende Texte in `sprache.js` mit `h_…`.
 - `hausFetch` meldet jeden Abruf mit der Anmeldung von Home Assistant an, `hausFirmware` holt Firmware-Dateien über Home Assistant.
 - Getestet mit einem echten Home Assistant 2026.12 und vier nachgebauten Geräten, PC- und Handygröße. **Offen:** echte Geräte.
+
+## Unterwegs über Home Assistant (Sven 24.12.: „über die ha Brücke von außen über think kira app auf meine Geräte zugreifen“, alle 4 Phasen freigegeben)
+
+- Ersetzt die frühere Festlegung „kein eigener Fernzugriff“. Jarvis und die Pi-Brücke bleiben daneben, jedes Gerät erscheint nur einmal.
+- Anmeldung auf der Seite von Home Assistant (OAuth, `client_id` und `redirect_uri` auf devsven.de; das eigene Fenster fängt die Weiterleitung ab, die Seite wird nie geladen). Den Schlüssel hält nur die native Schicht: `desktop/haus.cjs` (safeStorage), `HausPlugin.java` (AndroidKeyStore). Die Oberfläche bekommt ihn nie. Nur https, nur `/api/thinkkira/`.
+- `app/src/unterwegs.js` + `unterwegsdialog.js`, Umschalten in `verbindung.js` (`fernRunde`): direkte Verbindung hat Vorrang. `art: "fern"`, Kennung `fern:<Chip>`, wird nicht gemerkt.
+- Schnittstelle `/api/thinkkira/app/` der Integration ThinkKira (Repo ThinkKiraHA), ab 0.2.0, nur Administratoren.
+- Getestet mit echtem Home Assistant und nachgebauten M5, SX und GAT. **Offen:** echte Geräte über Home Assistant Cloud.

@@ -12,7 +12,9 @@ import { brueckeAnsehen, brueckenAnsehen, brueckeName, brueckeHost, koppeln, jar
 import { weiterleitenEinrichten, kannWeiterleiten, einstellung as liveEinstellung, stand as liveStand } from "./weiterleiten.js";
 import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog, liveKasten } from "./livedialog.js";
-import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke, bleName } from "./verbindung.js";
+import { fernMoeglich, fernAn, fernGrund, fernLaden } from "./unterwegs.js";
+import { unterwegsDialog } from "./unterwegsdialog.js";
+import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke, fernStand, wechselPruefer, bleName } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenBeobachten } from "./firmware.js";
 import { konsoleZeigen, konsoleVerstecken, konsoleEinrichten } from "./konsole.js";
@@ -179,6 +181,7 @@ async function wlanGefunden({ geraete, bruecken }) {
   suche.wlan = geraete;
   if (seite === "start") startSeite();
   suche.bruecken = await brueckenAnsehen(bruecken);
+  suche.daheim = geraete.length || suche.bruecken.length ? Date.now() : 0;
   if (bruecken.length && seite === "start") startSeite(); // nicht auf die Bluetooth-Suche warten
 }
 
@@ -211,9 +214,12 @@ async function suchen(ausKlick = false) {
   if (seite === "start") startSeite();
 }
 
-const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bruecke: "fa-server" };
-const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke" };
+const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bruecke: "fa-server", fern: "fa-house-signal" };
+const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke", fern: "fern" };
 const kurzName = (id) => (geraet(id)?.name || "").replace(/^ThinkKira\s*/i, "");
+
+// Unterwegs? Nicht, wenn die Suche eben noch etwas im selben Netz gefunden hat (z. B. eine Pi-Brücke, die noch nicht gekoppelt ist)
+const unterwegs = () => fernStand().unterwegs && Date.now() - (suche.daheim || 0) > 60000;
 
 // Alle bekannten Geräte zusammen: verbunden, gemerkt, gefunden (WLAN/Bluetooth)
 function geraeteListe(st) {
@@ -227,6 +233,16 @@ function geraeteListe(st) {
     for (const g of b.geraete) dazu("bruecke:" + g.id, { id: "bruecke:" + g.id, key: b.id === "jarvis" ? null : g.id, art: "bruecke", name: g.name, geraet: g.modell, bruecke: b.id, chip: g.id, gefunden: true });
   }
   for (const d of suche.usb) dazu("usb-neu:" + usbNummer.get(d.port), { id: "usb-neu:" + usbNummer.get(d.port), art: "serial", name: d.name || geraet(d.typ)?.name, geraet: d.typ, port: d.port, gefunden: true });
+  // Über Home Assistant: jedes Gerät nur einmal. Unterwegs alle, zu Hause nur, was dort am USB steckt
+  const fern = { geraete: fernStand().geraete, unterwegs: unterwegs() };
+  for (const g of fern.geraete) {
+    const v = st.liste.find((x) => x.verbunden && x.key === g.id);
+    if (v ? v.art !== "fern" : !fern.unterwegs && g.weg !== "usb") continue;
+    const gleiche = [...m.values()].filter((x) => x.key === g.id);
+    if (!v && gleiche.some((x) => x.gefunden)) continue; // auch direkt zu sehen
+    for (const x of gleiche) m.delete(x.id);
+    dazu("fern:" + g.id, { id: "fern:" + g.id, key: g.id, art: "fern", name: g.name, geraet: g.modell, chip: g.id, online: g.online, unterwegs: fern.unterwegs });
+  }
   for (const x of st.liste.filter((y) => y.verbunden)) dazu(x.id, { id: x.id, art: x.art, name: x.name, geraet: x.geraet, verbunden: x.verbunden, aktiv: x.aktiv, key: x.key, info: [x.ip || x.id.match(/^wlan:(.+)/)?.[1], x.version && "v" + x.version.replace(/^v/, "")].filter(Boolean).join(" · ") });
   // Bluetooth-Fund, der ein schon bekanntes Gerät ist (am Namen erkennbar): als dieses Gerät führen
   const namen = new Map([...gemerkt(), ...st.liste.filter((y) => y.verbunden)].filter(bleName).map((x) => [bleName(x), x]));
@@ -258,6 +274,7 @@ async function verbindeEintrag(x) {
     return verbindeMit("ble", {}, gid, x.id);
   }
   if (x.koppeln) return koppelnDialog(x.koppeln);
+  if (x.art === "fern") return verbindeMit("fern", { bruecke: "ha", chip: x.chip }, gid, x.id);
   if (x.art === "bruecke") return verbindeMit("bruecke", { bruecke: x.bruecke, chip: x.chip }, gid, x.id);
   // USB: das Gerät an seiner Chip-Nummer suchen, egal an welchem Anschluss
   if (x.port) return verbindeMit("serial", { port: x.port }, gid, x.id);
@@ -402,11 +419,11 @@ function verbindungPanel() {
   const verbKeys = new Set(bekannt.filter((x) => x.verbunden).map((x) => x.key));
   const doppelt = (x) => !x.verbunden && verbKeys.has(x.key);
   const auch = (x) => [...new Set(bekannt.filter((y) => y.gefunden && doppelt(y) && y.key === x.key && y.art !== x.art).map((y) => t(ART_TEXT[y.art])))];
-  const alle = bekannt.filter((x) => (filter === "alle" && !istJarvis() ? !doppelt(x) : true) && (istJarvis() || filter === "alle" || x.art === filter || (filter === "wlan" && x.art === "bruecke")));
+  const alle = bekannt.filter((x) => (filter === "alle" && !istJarvis() ? !doppelt(x) : true) && (istJarvis() || filter === "alle" || x.art === filter || (filter === "wlan" && /^(bruecke|fern)$/.test(x.art))));
   const zeile = (x) => {
     const lauf = laeuftId === x.id;
     const v = laufend(x.key);
-    const info = x.koppeln ? t("bGefunden") : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? jarvisGeraet(x.chip)?.ueber || t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt), x.verbunden && filter === "alle" && auch(x).length ? t("gAuch").replace("{art}", auch(x).join(", ")) : ""].filter(Boolean).join(" · ");
+    const info = x.koppeln ? t("bGefunden") : x.art === "fern" && !v ? (x.verbunden || x.online ? [t("fern"), x.verbunden && t("gVerbunden")].filter(Boolean).join(" · ") : t("fKeineVerb")) : v ? `${t("pSperreKurz")} · ${kurzStand(v)}` : [x.art === "ble" ? t("bluetooth") : x.art === "serial" ? t("usb") : x.art === "bruecke" ? jarvisGeraet(x.chip)?.ueber || t("bAn") : x.info, x.verbunden ? t("gVerbunden") : x.gefunden ? t(x.port ? "gUsbSteckt" : "gInNaehe") : zeitText(x.zuletzt), x.verbunden && filter === "alle" && auch(x).length ? t("gAuch").replace("{art}", auch(x).join(", ")) : ""].filter(Boolean).join(" · ");
     return el(
       "div",
       { class: `tk-gz${x.verbunden ? " verb" : ""}${lauf ? " lauf" : Date.now() - zeileSeit.get(x.id) < 500 ? " neu" : ""}`, style: lauf ? takt() : seit(zeileSeit.get(x.id)) },
@@ -414,7 +431,7 @@ function verbindungPanel() {
         "button",
         { type: "button", class: "tk-gz-haupt", disabled: lauf || !!v, "aria-pressed": String(!!x.verbunden), onclick: () => (x.verbunden ? aktivSetzen(x.id) : verbindeEintrag(x)) },
         icon(ART_ICON[x.art] || "fa-microchip"),
-        el("span", { class: "tk-v-text" }, el("b", {}, x.name || x.host || x.id, x.geraet ? el("span", { class: "tk-art" }, kurzName(x.geraet)) : null), el("small", v ? { "data-vorgang": x.key } : {}, info)),
+        el("span", { class: "tk-v-text" }, el("b", {}, x.name || x.host || x.id, x.geraet ? el("span", { class: "tk-art" }, kurzName(x.geraet)) : null, x.unterwegs ? el("span", { class: "tk-art tk-f-art" }, t("fUnterwegs")) : null), el("small", v ? { "data-vorgang": x.key } : {}, info)),
         el("span", { class: `tk-kreis${x.verbunden ? " voll" : lauf ? " lauf" : ""}`, "aria-hidden": "true" }),
       ),
       x.gemerkt && !x.verbunden && !v ? el("button", { type: "button", class: "tk-gz-weg", title: t("gVergessen"), "aria-label": t("gVergessen"), onclick: () => (vergessen(x.id), startSeite()) }, icon("fa-trash-can")) : null,
@@ -430,6 +447,7 @@ function verbindungPanel() {
     "div",
     { class: "tk-panel tk-verbindung", id: "tk-verbindung" },
     el("div", { class: "tk-label" }, t("gVerbundenTitel").toUpperCase()),
+    verb.some((x) => x.art === "fern") && unterwegs() ? el("div", { class: "tk-f-banner" }, icon("fa-house-signal"), el("span", {}, el("b", {}, t("fBanner")), " ", t("fBannerText"))) : null,
     oben,
     verbFehler ? el("div", { class: "tk-hinweis text-danger" }, `${t("uFehler")} ${verbFehler}`) : null,
     istJarvis() ? null : seg,
@@ -438,6 +456,15 @@ function verbindungPanel() {
     el("div", { class: "tk-label" }, t("gGeraete").toUpperCase()),
     alle.length ? el("div", { class: "tk-gz-liste" }, alle.map(zeile)) : el("div", { class: "tk-hinweis" }, t(suche.laeuft ? "sucht" : "gLeerListe")),
     el("button", { type: "button", class: "tk-neu", onclick: manuellDialog }, icon("fa-plus"), ` ${t("gManuell")}`),
+    fernMoeglich()
+      ? el(
+          "button",
+          { type: "button", class: `tk-f-knopf${fernAn() ? " an" : ""}`, onclick: unterwegsDialog },
+          icon("fa-house-signal"),
+          el("span", { class: "tk-v-text" }, el("b", {}, t(fernAn() ? "fKnopf" : "fEinrichten")), el("small", {}, fernAn() ? fernStand().fehler || t("fKnopfAn") : fernGrund() || t("fEinrichtenText"))),
+          icon("fa-chevron-right"),
+        )
+      : null,
   );
 }
 
@@ -742,6 +769,9 @@ async function start() {
   if (istPC()) document.body.classList.add("tk-pc");
   mqttEinrichten();
   konsoleEinrichten(() => oeffne("loader"));
+  // Zurück im Heimnetz: nicht mitten in einer Eingabe oder einem Update umschalten
+  wechselPruefer((key) => !ungespeichert(key) && !laufend(key));
+  await fernLaden();
   hostEinrichten(verbindenZeigen, appZeilen, mqttStand);
   $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
   weiterleitenEinrichten();

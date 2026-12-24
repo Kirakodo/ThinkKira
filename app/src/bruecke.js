@@ -1,10 +1,11 @@
 // ThinkKira-Brücke: Geräte, die per USB an einem Jarvis-Knoten (Raspberry Pi) stecken, wie eigene Geräte im Programm und
 // in der App (Sven 24.12.2026: zuerst das GAT). Die Brücke meldet sich im WLAN als „_thinkkira._tcp“ und spricht HTTP
 // (Gegenstück: _tkb_* in server/hud/hud_server.py im Repo Jarvis_AMP). Einmal koppeln mit dem Code aus Jarvis, danach
-// weist sich das Programm mit einem eigenen Schlüssel aus. Nur im Heimnetz, von unterwegs geht der Weg über Jarvis:
-// Dort läuft dieselbe Oberfläche, und Jarvis selbst ist die Brücke „jarvis“ zu allen Geräten (unten, ohne Koppeln).
+// weist sich das Programm mit einem eigenen Schlüssel aus. Nur im Heimnetz. Läuft die Oberfläche in Jarvis, ist Jarvis selbst
+// die Brücke „jarvis“ zu allen Geräten (unten, ohne Koppeln). Unterwegs ist Home Assistant genauso die Brücke „ha“ (unterwegs.js).
 import { t } from "./sprache.js";
 import { plattformName, istJarvis, hausFetch } from "./plattform.js";
+import { fernFetch } from "./unterwegs.js";
 
 export const BRUECKE_PORT = 8287;
 const KEY = "tk-bruecken"; // { <Kennung der Brücke>: { token, host, name } }
@@ -51,12 +52,14 @@ async function rufMit(id, pfad, opt) {
   }
 }
 
-// ---------- In Jarvis und in Home Assistant ----------
+// ---------- In Jarvis und in Home Assistant, oder unterwegs über Home Assistant ----------
+const imHaus = (id) => id === "jarvis" || id === "ha";
 const jarvisInfo = new Map(); // Gerät -> { weg: wlan|usb|ble, ueber, online, version }
 export const jarvisGeraet = (id) => jarvisInfo.get(id);
 async function jarvisRuf(pfad, daten, zeit = 40000, abbruch) {
   const uhr = AbortSignal.timeout(zeit);
-  const r = await hausFetch(pfad, {
+  const r = await (istJarvis() ? hausFetch : fernFetch)(pfad, {
+    zeit,
     method: daten ? "POST" : "GET",
     cache: "no-store",
     ...(daten && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) }),
@@ -65,6 +68,15 @@ async function jarvisRuf(pfad, daten, zeit = 40000, abbruch) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw fehlerVon(d.fehler || d.text || `HTTP ${r.status}`, { code: r.status });
   return d;
+}
+// Geräte, die Home Assistant kennt: [{ id: Chip-Nummer, modell, name, kurz, version, weg, online }]
+export async function fernGeraete() {
+  try {
+    return (await jarvisRuf("geraete", undefined, 12000)).geraete || [];
+  } catch (e) {
+    if (e?.code === 404) throw fehlerVon(t("f_alt"), { code: 404 }); // Integration fehlt oder ist älter als 0.2.0
+    throw e;
+  }
 }
 function jarvisListe({ geraete }) {
   jarvisInfo.clear();
@@ -101,6 +113,9 @@ async function jarvisLesen() {
   jarvisLiest = false;
 }
 
+// Ist die gekoppelte Brücke im selben Netz zu erreichen, und steckt das Gerät dort?
+export const brueckeNah = async (id, chip, zeit) => gekoppelt(id) && !!(await rufMit(id, "geraete", { zeit }).catch(() => null))?.geraete?.some((g) => g.id === chip);
+
 // Steht unter dieser Adresse eine Brücke? Dann mit Namen und, falls gekoppelt, mit den angesteckten Geräten; sonst null
 export async function brueckeAnsehen(host, zeit = 5000) {
   if (istJarvis()) return jarvisListe(await jarvisRuf("geraete"));
@@ -124,11 +139,11 @@ export async function koppeln(b, code) {
 // Verbindung zu einem Gerät an der Brücke, gleiche Form wie die Transporte von Meshtastic
 export async function brueckeOeffnen({ bruecke, chip }) {
   const sitzung = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");
-  const jarvis = bruecke === "jarvis";
+  const jarvis = imHaus(bruecke);
   const g = `g/${encodeURIComponent(chip)}`;
   const senden = (rahmen) => (jarvis ? jarvisRuf(`${g}/senden`, { sitzung, rahmen }) : rufMit(bruecke, `${g}/senden`, { daten: { sitzung, rahmen }, zeit: 30000 }));
   await (jarvis ? jarvisRuf(`${g}/auf`, { sitzung }) : senden([])).catch((e) => {
-    throw e?.code || e?.koppeln ? e : fehlerVon(t("bWeg"));
+    throw e?.code || e?.koppeln ? e : fehlerVon(t(bruecke === "ha" ? "h_bWeg" : "bWeg"));
   });
   const ende = new AbortController();
   let raus = null;
@@ -176,7 +191,7 @@ export async function brueckeOeffnen({ bruecke, chip }) {
 
 // Neueste Firmware aufspielen lassen. Die Brücke lädt sie selbst; mehrere Programme sehen denselben Auftrag.
 export async function brueckeUpdate(bruecke, chip, stand) {
-  const jarvis = bruecke === "jarvis";
+  const jarvis = imHaus(bruecke);
   const { job } = await (jarvis ? jarvisRuf(`g/${encodeURIComponent(chip)}/update`, {}, 80000) : rufMit(bruecke, `g/${chip}/update`, { daten: {} }));
   let stumm = 0;
   for (;;) {

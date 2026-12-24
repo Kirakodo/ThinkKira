@@ -38,9 +38,9 @@ Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Rel
 Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration ab 1.5.0, oder Jarvis-Knoten) und erscheint im PC-Programm und in der App im selben WLAN.
 
 1. GAT per USB an den Pi stecken, etwa eine halbe Minute warten.
-2. Programm oder App → **Start** → **Nochmal suchen**. Den Pi („Pi-Brücke von Jarvis“) antippen.
+2. Programm oder App → **Start** → **Nochmal suchen**. Den Pi („Pi-Brücke“) antippen.
 3. Code holen (oder zu Jarvis sagen: „Zeig mir den ThinkKira-Code“):
-   - Home Assistant: Einstellungen → Geräte & Dienste → **Jarvis** → Zahnrad → **ThinkKira-Programm oder App koppeln**.
+   - Home Assistant: Einstellungen → Geräte & Dienste → **ThinkKira** (ab 0.3.0, sonst **Jarvis**) → Zahnrad → **ThinkKira-Programm oder App koppeln**.
    - Jarvis-Knoten: in Jarvis **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
 4. Code eintippen → **Koppeln**.
 
@@ -48,7 +48,20 @@ Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integratio
 - PC und Handy können gleichzeitig mit dem GAT arbeiten. **Firmware** → **Aktualisieren** spielt über den Pi auf.
 - Taucht der Pi nicht auf: **Gerät manuell hinzufügen …** → WLAN-Adresse des Pi eintippen.
 - Programm wieder entfernen: dort, wo auch der Code steht.
-- Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Von unterwegs geht der Weg über Jarvis.
+- Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Den Port 8287 nie im Router öffnen. Von unterwegs geht der Weg über Home Assistant (nächster Abschnitt) oder Jarvis.
+
+## Unterwegs über Home Assistant
+
+Einmal am PC und einmal am Handy einrichten:
+
+1. In Home Assistant die Integration ThinkKira ab Version 0.2.0 haben und alle Geräte dort hinzufügen, auch das GAT.
+2. Internet-Adresse nachsehen: **Einstellungen** → **Home Assistant Cloud** → **Fernzugriff** (endet auf `.ui.nabu.casa`). Eine eigene https-Adresse geht auch.
+3. ThinkKira → **Start** → **Unterwegs einrichten** → Adresse einfügen → **Bei Home Assistant anmelden**.
+4. Mit einem Konto mit Administrator-Rechten anmelden.
+
+- Test: am Handy WLAN ausschalten. Nach kurzer Zeit steht oben „Du bist unterwegs“.
+- Zu Hause geht alles wieder direkt. Ist etwas nicht gespeichert oder läuft ein Update, wartet das Umschalten darauf.
+- Zugriff wegnehmen: **Abmelden** im Programm, oder in Home Assistant im eigenen Profil → **Sicherheit** den Eintrag löschen.
 
 ## ThinkKira-Programm in Jarvis
 
@@ -173,7 +186,8 @@ Sprache: oben rechts **DE / EN**.
 
 | Funktion | PC | Android |
 |---|---|---|
-| Firmware aktualisieren | ja (Kabel, WLAN, Bluetooth) | ja (WLAN, Bluetooth) |
+| Firmware aktualisieren | ja (Kabel, WLAN, Bluetooth, Home Assistant) | ja (WLAN, Bluetooth, Home Assistant) |
+| Von unterwegs (Home Assistant) | ja | ja |
 | Neu aufspielen, Sicherung | ja (Kabel) | nein |
 | Konfigurator, Designer | ja | ja |
 | Karten, Wegpunkte, Routen | ja | ja |

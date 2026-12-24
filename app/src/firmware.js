@@ -12,7 +12,7 @@ import { kann, istAndroid } from "./plattform.js";
 import { holeBytes, neuesteVersion } from "./quelle.js";
 import { GERAETE, geraet } from "./geraete.js";
 import { brueckeUpdate, jarvisGeraet } from "./bruecke.js";
-import { geraeteStand, geraetStand, reservieren, freigeben, istReserviert, versionMerken, neuAnmelden, beiAenderung, gemerkt, keyVon, anBruecke, portVergessen } from "./verbindung.js";
+import { geraeteStand, geraetStand, reservieren, freigeben, istReserviert, versionMerken, neuAnmelden, beiAenderung, gemerkt, keyVon, anBruecke, portVergessen, fernWeg } from "./verbindung.js";
 import { werkzeug, stil, leise, verwerfen, loaderListe, ungespeichert, setzeUngespeichert } from "./werkzeuge.js";
 
 function el(tag, attr = {}, ...kinder) {
@@ -365,12 +365,13 @@ async function funk(v, g, frei) {
 
 // ---------- GAT an der Pi-Brücke ----------
 async function bruecke(v, g) {
-  const e = gemerkt().find((x) => x.art === "bruecke" && keyVon(x) === v.key);
+  const ha = v.art === "fern"; // unterwegs über Home Assistant
+  const e = ha ? { bruecke: "ha" } : gemerkt().find((x) => x.art === "bruecke" && keyVon(x) === v.key);
   if (!e) throw new Error(t("bWeg"));
-  setze(v, { schritt: t("bStartet") });
+  setze(v, { schritt: t(ha ? "h_bStartet" : "bStartet") });
   await reservieren(v.key, g.id); // Verbindung des Programms beenden, die Brücke braucht das Gerät allein
   try {
-    await brueckeUpdate(e.bruecke, anBruecke(e), (j) => setze(v, { phase: j.prozent >= 90 ? "neustart" : j.prozent >= 50 ? "schreiben" : j.prozent >= 15 ? "verbinden" : "laden", schritt: j.schritt || v.schritt }));
+    await brueckeUpdate(e.bruecke, ha ? v.key : anBruecke(e), (j) => setze(v, { phase: j.prozent >= 90 ? "neustart" : j.prozent >= 50 ? "schreiben" : j.prozent >= 15 ? "verbinden" : "laden", schritt: j.schritt || v.schritt }));
   } finally {
     freigeben(v.key);
   }
@@ -437,8 +438,8 @@ async function loaderFuer(g, key) {
 }
 
 // ---------- Seite ----------
-const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bruecke: "fa-server" };
-const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke" };
+const ART_ICON = { wlan: "fa-wifi", ble: "fa-bluetooth-b", serial: "fa-usb", bruecke: "fa-server", fern: "fa-house-signal" };
+const ART_TEXT = { wlan: "wlan", ble: "bluetooth", serial: "usb", bruecke: "bruecke", fern: "fern" };
 const kurz = (g) => g?.name.replace(/^ThinkKira\s*/i, "") || "";
 const offen = { key: null, teil: null }; // aufgeklapptes „Mehr“ und darin der Bereich „Mit Kabel“
 const zeilen = new Map(); // key -> { el, … }
@@ -450,7 +451,9 @@ const wegJarvis = (s) => {
   const weg = jarvisGeraet(anBruecke({ art: "bruecke", id: s.id || "" }))?.weg;
   return !weg || weg === "usb" ? "bruecke" : s.geraet === "gat" ? null : "funk";
 };
-const wegFuer = (s) => (s.art === "bruecke" ? wegJarvis(s) : s.geraet === "gat" ? (kann().usb ? "kabel" : istAndroid() ? "ble" : null) : s.art === "serial" ? "kabel" : "funk");
+// Über Home Assistant genauso: am USB (immer das GAT) spielt Home Assistant auf
+const wegFern = (s) => (s.geraet === "gat" || fernWeg(s.key) === "usb" ? "bruecke" : "funk");
+const wegFuer = (s) => (s.art === "bruecke" ? wegJarvis(s) : s.art === "fern" ? wegFern(s) : s.geraet === "gat" ? (kann().usb ? "kabel" : istAndroid() ? "ble" : null) : s.art === "serial" ? "kabel" : "funk");
 const hatUpdate = (s) => !!s.geraet && s.verbunden && !laufend(s.key) && !istReserviert(s.key) && !!wegFuer(s) && neuer(versionen[s.geraet], s.version);
 const liestVersion = (s) => !!s.geraet && s.verbunden && !s.version && !laufend(s.key) && !istReserviert(s.key);
 // Knopf „Aktualisieren“ in der Zeile und Zahl bei „Alle aktualisieren“: immer dieselben Geräte
@@ -627,9 +630,9 @@ function mehrPunkte(s) {
   const los = (weg) => () => sicher([s]) && starten(s.key, weg);
   return [
     esp && s.verbunden && s.art === "serial" ? ["fa-wifi", "pOhneKabel", "pOhneKabelText", los("funk")] : null,
-    esp && s.verbunden && kannBereitstellen() ? ["fa-house-signal", "uOhneInternet", "pOhneInternetText", los("lan")] : null,
-    s.art === "bruecke" && s.verbunden && wegFuer(s) === "bruecke" ? ["fa-rotate", "pNeuAuf", "bNeuAufText", los("bruecke")] : null,
-    !esp && s.verbunden && s.art !== "bruecke" && istAndroid() ? ["fa-rotate", "pNeuAuf", "pNeuAufText", los("ble")] : null,
+    esp && s.verbunden && s.art !== "fern" && kannBereitstellen() ? ["fa-house-signal", "uOhneInternet", "pOhneInternetText", los("lan")] : null,
+    /^(bruecke|fern)$/.test(s.art) && s.verbunden && wegFuer(s) === "bruecke" ? ["fa-rotate", "pNeuAuf", s.art === "fern" ? "h_bNeuAufText" : "bNeuAufText", los("bruecke")] : null,
+    !esp && s.verbunden && !/^(bruecke|fern)$/.test(s.art) && istAndroid() ? ["fa-rotate", "pNeuAuf", "pNeuAufText", los("ble")] : null,
     kann().usb ? "kabel" : null,
   ].filter(Boolean);
 }

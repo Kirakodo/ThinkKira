@@ -3,6 +3,7 @@
 const { app, BrowserWindow, ipcMain, net, session, shell } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+require("./haus.cjs"); // Unterwegs über Home Assistant
 
 const ERLAUBT = /^https:\/\/(api\.github\.com|github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)\//;
 
