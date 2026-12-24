@@ -405,6 +405,8 @@ let teileDerSeite = null;
 const wegFuer = (s) => (s.geraet === "gat" ? (kann().usb ? "kabel" : istAndroid() ? "ble" : null) : s.art === "serial" ? "kabel" : "funk");
 const hatUpdate = (s) => !!s.geraet && s.verbunden && !laufend(s.key) && !istReserviert(s.key) && !!wegFuer(s) && neuer(versionen[s.geraet], s.version);
 const liestVersion = (s) => !!s.geraet && s.verbunden && !s.version && !laufend(s.key) && !istReserviert(s.key);
+// Knopf „Aktualisieren“ in der Zeile und Zahl bei „Alle aktualisieren“: immer dieselben Geräte
+const aktualisierbar = (s) => hatUpdate(s) || (liestVersion(s) && !!wegFuer(s));
 const sicher = (l) => {
   const u = l.filter((s) => ungespeichert(s.key)).map((s) => s.name);
   return confirm((l.length > 1 ? t("pSicherAlle").replace("{n}", l.length) : t("uSicher")) + (u.length ? `\n\n${t("pSicherUngespeichert").replace("{namen}", u.join(", "))}` : ""));
@@ -486,7 +488,7 @@ function zeichnen() {
     z.zeigen(s);
   });
   teileDerSeite.leer.hidden = !!stand.length;
-  const alle = stand.filter(hatUpdate);
+  const alle = stand.filter(aktualisierbar);
   const n = stand.filter((s) => s.verbunden).length;
   const sig = [n, alle.length, stand.length, laufende().length].join();
   if (teileDerSeite.kopf.dataset.sig !== sig) {
@@ -507,7 +509,7 @@ function zeichnen() {
 }
 
 function alleAktualisieren() {
-  const alle = geraeteStand().filter(hatUpdate);
+  const alle = geraeteStand().filter(aktualisierbar);
   if (alle.length && sicher(alle)) alle.forEach((s) => starten(s.key, wegFuer(s)));
 }
 
@@ -525,7 +527,7 @@ function neueZeile(key) {
     const an = aktiv(v);
     const g = geraet(s.geraet);
     const neu = versionen[s.geraet];
-    const update = hatUpdate(s);
+    const update = aktualisierbar(s);
     const auf = offen.key === key;
     const jetzt = [s.name, s.art, s.version, s.verbunden, neu, update, an, v?.zustand, !an && v?.schritt, auf, s.reserviert, v?.hand].join("|");
     if (sig !== jetzt) {
@@ -548,7 +550,7 @@ function neueZeile(key) {
         ...(an || !g
           ? []
           : [
-              nochmal || update || (liestVersion(s) && wegFuer(s)) ? el("button", { type: "button", class: "btn btn-primary", onclick: () => sicher([s]) && starten(key, nochmal ? v.weg : wegFuer(s)) }, t(nochmal ? "pNochmal" : "pAktualisieren")) : null,
+              nochmal || update ? el("button", { type: "button", class: "btn btn-primary", onclick: () => sicher([s]) && starten(key, nochmal ? v.weg : wegFuer(s)) }, t(nochmal ? "pNochmal" : "pAktualisieren")) : null,
               mehrPunkte(s).length ? el("button", { type: "button", class: "btn btn-outline-secondary", "aria-expanded": String(auf), onclick: () => (offen.key === key ? klappeZu() : klappeAuf(key)) }, `${t("pMehr")} `, icon(auf ? "fa-chevron-up" : "fa-chevron-down")) : null,
             ].filter(Boolean)),
       );
