@@ -130,9 +130,9 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 
 <a id="pi-brücke"></a>**GAT an der Pi-Brücke (Home Assistant oder Jarvis-Knoten):** GAT per USB an den Raspberry Pi stecken. PC oder Handy müssen im selben WLAN sein.
 
-1. Unter **Start** steht in der Liste **Geräte** der Pi mit „Pi-Brücke von Jarvis, antippen zum Koppeln“. Antippen.
+1. Unter **Start** steht in der Liste **Geräte** der Pi mit „Pi-Brücke, antippen zum Koppeln“. Antippen.
 2. Code holen:
-   - **Pi mit Home Assistant** (Jarvis-Integration 1.5.0 oder neuer): Einstellungen → Geräte & Dienste → **Jarvis** → Zahnrad → **ThinkKira-Programm oder App koppeln**.
+   - **Pi mit Home Assistant:** Einstellungen → Geräte & Dienste → **ThinkKira** (Integration ab 0.3.0, sonst **Jarvis** ab 1.5.0) → Zahnrad → **ThinkKira-Programm oder App koppeln**.
    - **Jarvis-Knoten:** in Jarvis **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
 3. Code eintippen → **Koppeln**. Das GAT verbindet sich, ab jetzt immer von selbst.
 

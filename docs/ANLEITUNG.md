@@ -38,9 +38,9 @@ Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Rel
 Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration ab 1.5.0, oder Jarvis-Knoten) und erscheint im PC-Programm und in der App im selben WLAN.
 
 1. GAT per USB an den Pi stecken, etwa eine halbe Minute warten.
-2. Programm oder App → **Start** → **Nochmal suchen**. Den Pi („Pi-Brücke von Jarvis“) antippen.
+2. Programm oder App → **Start** → **Nochmal suchen**. Den Pi („Pi-Brücke“) antippen.
 3. Code holen (oder zu Jarvis sagen: „Zeig mir den ThinkKira-Code“):
-   - Home Assistant: Einstellungen → Geräte & Dienste → **Jarvis** → Zahnrad → **ThinkKira-Programm oder App koppeln**.
+   - Home Assistant: Einstellungen → Geräte & Dienste → **ThinkKira** (ab 0.3.0, sonst **Jarvis**) → Zahnrad → **ThinkKira-Programm oder App koppeln**.
    - Jarvis-Knoten: in Jarvis **Funktionen** → **Werkzeuge** → **Knoten** → Reiter **ThinkKira** → **Code zeigen**.
 4. Code eintippen → **Koppeln**.
 
