@@ -245,6 +245,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **GAT an der Pi-Brücke von Jarvis:** erscheint im PC-Programm und in der Android-App, auf beiden gleichzeitig. Einmal koppeln mit dem Code aus Jarvis, Firmware-Update inklusive. Braucht Jarvis und den Jarvis-Knoten mit dem Stand vom 24.12.2026 oder neuer.
 - **ThinkKira-Programm in Jarvis:** gleiche Oberfläche im Fenster Geräte, mit Einstellungen, Designer, Karte und Firmware-Update für alle Geräte über Jarvis. Braucht Jarvis mit dem Stand vom 24.12.2026 oder neuer.
 - Fix: **Alle aktualisieren** zählt und aktualisiert jetzt auch Geräte, deren Version noch gelesen wird. Vorher stand dort eins zu wenig.
+- **Firmware sucht von selbst nach neuen Versionen:** alle 2 Minuten, solange die Seite offen ist, sonst alle 15 Minuten und immer, wenn das Programm oder die App wieder nach vorne kommt. Trennen und neu verbinden ist nicht mehr nötig. Oben steht, wann zuletzt gesucht wurde.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 
 ## Für Entwickler

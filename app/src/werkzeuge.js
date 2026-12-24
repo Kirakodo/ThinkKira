@@ -227,11 +227,11 @@ export function leise(e, an) {
 }
 
 // Hängendes Werkzeug aufgeben: Es verliert seinen Anschluss, das Gerät startet neu. Beim nächsten Mal wird es frisch geladen.
-export async function verwerfen(e) {
+export async function verwerfen(e, wecken = true) {
   for (const [k, x] of offen) if (x === e) offen.delete(k);
   e.box.remove();
   e.meldung?.remove();
-  await e.serial?.aufraeumen({ aufgeben: true, wecken: true });
+  await e.serial?.aufraeumen({ aufgeben: true, wecken });
 }
 
 export const loaderListe = () => [...offen.values()].filter((e) => e.art === "loader");

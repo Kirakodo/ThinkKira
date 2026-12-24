@@ -178,6 +178,11 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - `versionNachholen()` hört weiter zu und fragt nach, bis die Version da ist. Solange steht „Version wird gelesen …“, **Aktualisieren** geht schon.
 - Getestet mit nachgebauten M5, SX und GAT (WLAN, USB, PC- und Android-Oberfläche). **Offen:** echte SX, Bluetooth.
 
+## Automatisch nach Firmware suchen (Sven 24.12.: „sollte automatisch nach updates suchen“)
+
+- `versionenBeobachten()` in `firmware.js`: Seite offen alle 2 Minuten, sonst alle 15, dazu beim Zurückkommen, im Hintergrund nicht. Geholt wird `manifest.json` als normaler Release-Download (kein API-Limit).
+- `loaderFuer()`: Der Loader merkt sich die neueste Version seines Starts. Gibt es eine neuere, wird er vor dem Aufspielen frisch geladen, sonst käme die alte Firmware aufs Gerät.
+
 ## Live-Standort für das GAT (Sven 23.12.: „sendet es über die bestehende Verbindung, also BT oder USB“)
 
 - `app/src/weiterleiten.js`: holt je GAT die Position (`pos`) und schickt sie wie M5/SX als JSON an die eingetragene Adresse. PC über `thinkkira.live()` (Hauptprogramm), Android über das Capacitor-Plugin `CapacitorHttp`, damit die Zielseite keine CORS-Freigabe braucht.

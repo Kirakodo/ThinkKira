@@ -14,7 +14,7 @@ import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog, liveKasten } from "./livedialog.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
-import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenHolen } from "./firmware.js";
+import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenBeobachten } from "./firmware.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
 import { appUpdateEinrichten, appUpdateSuchen, appUpdateMoeglich } from "./appupdate.js";
 import { animEinrichten, animStufe, animSetzen, einblenden, takt, seit } from "./animation.js";
@@ -744,7 +744,7 @@ async function start() {
   menue();
   startSeite();
   appUpdateEinrichten();
-  versionenHolen(() => seite === "start" && startSeite());
+  versionenBeobachten(() => seite === "start" && startSeite());
 }
 
 start();
