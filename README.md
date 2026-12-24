@@ -68,6 +68,7 @@ Das geht erst nach Schritt 1 und 2.
 - **MQTT für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, reicht das Programm seine MQTT-Meldungen an den Server weiter und holt von dort. Server, Inhalte und Kanäle stehen unter Gerät → **MQTT** (ab Firmware M5 0.9.14, SX 0.8.12, GAT 0.9.16). M5 und SX verbinden sich selbst per WLAN.
 - **Firmware:** alle Geräte untereinander, jedes mit eigenem Knopf und Fortschritt, dazu **Alle aktualisieren**. Mehrere Geräte gleichzeitig, die Firmware kommt aus dem GitHub-Release des Geräts. „Gerät komplett löschen“ nur auf Wunsch.
 - **GAT an der Pi-Brücke von Jarvis:** Steckt das GAT per USB am Jarvis-Knoten (Raspberry Pi), erscheint es im Programm und in der App im selben WLAN wie jedes andere Gerät, mit Einstellungen, Designer, Karte und Firmware-Update. Einmal mit einem Code koppeln ([so geht es](#pi-brücke)).
+- **Auch direkt in Jarvis:** Dieselbe Oberfläche läuft im Fenster Geräte von Jarvis, auch von unterwegs, mit allen ThinkKira-Geräten, die Jarvis erreicht ([so geht es](#in-jarvis)).
 - **Update ohne Kabel:** M5 und SX per WLAN, Bluetooth oder USB anstoßen (Gerät lädt selbst), GAT per Bluetooth in der Android-App.
 - **Einstellungen (Konfigurator):** Funk, Kanäle, WLAN, Energie, SOS und alles andere als Liste mit Suche. Unter jedem Namen steht der aktuelle Wert, Töne und LED schaltest du direkt in der Liste.
 - **Ohne GPS:** Unter GPS (M5, GAT) oder Standort (SX) trägst du einen festen Standort ein. Das GAT bekommt sein Wetter auch für einen eingetragenen Ort.
@@ -131,6 +132,10 @@ Oder alles über **https://devsven.de/Key/ThinkKira**.
 Der Code ist je Programm nur einmal nötig (PC und Handy jeweils einmal). M5 und SX laufen weiter über ihr WLAN. Von unterwegs geht der Weg über Jarvis.
 
 <p align="center"><img src="docs/bilder/handy-bruecke-koppeln.png" alt="Pi-Brücke mit Code koppeln" width="26%"> <img src="docs/bilder/handy-bruecke-start.png" alt="GAT über die Pi-Brücke verbunden" width="26%"></p>
+
+<a id="in-jarvis"></a>**In Jarvis:** Jarvis → **Funktionen** → **Werkzeuge** → **Geräte (ESP)** → **ThinkKira-Programm**, oder sagen: „Öffne ThinkKira“. Kein Koppeln nötig. Ein GAT am Jarvis-Knoten erscheint von selbst, M5 und SX aus der Geräteliste von Jarvis auch. **Nochmal suchen** durchsucht das Heimnetz. Nur dort nicht dabei: MQTT für das GAT, „Ohne Internet“ und neue Geräte ohne ThinkKira aufspielen.
+
+<p align="center"><img src="docs/bilder/jarvis-start.png" alt="ThinkKira-Programm in Jarvis, GAT am Pi und SX verbunden" width="26%"></p>
 
 **Mehrere Geräte:** Weitere Geräte einfach dazu verbinden, alle bleiben verbunden (oben rechts steht die Anzahl). Unter Start → **Bearbeiten** oder oben im Werkzeug über die Geräte-Chips wählst du, welches Gerät du bearbeitest. Neben **Speichern** steht **Für alle übernehmen**: Geräte ankreuzen → **An N Geräte senden**. WLAN und Sicherheit bleiben je Gerät, ein Design geht nur an Geräte desselben Typs.
 
@@ -238,6 +243,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 - **Firmware zeigt je Gerät den Schritt** (Laden, Verbinden, Schreiben, Neustart), Prozent und Restzeit. Antwortet ein Gerät nicht, steht dort seit wann und wann das Programm eingreift. Nach einem Fehler steht der Schritt dabei, in dem es passiert ist.
 - **Fix: Version und „Aktualisieren“ fehlten** auf der Seite Firmware, vor allem beim SX über WLAN. Das Programm fragt jetzt weiter, bis das Gerät seine Version nennt, und holt beim Verbinden die lange Knotenliste nicht mehr mit. Gilt für M5, SX und GAT, am PC und in der Android-App. Verbinden und Updates über WLAN beginnen dadurch schneller.
 - **GAT an der Pi-Brücke von Jarvis:** erscheint im PC-Programm und in der Android-App, auf beiden gleichzeitig. Einmal koppeln mit dem Code aus Jarvis, Firmware-Update inklusive. Braucht Jarvis und den Jarvis-Knoten mit dem Stand vom 24.12.2026 oder neuer.
+- **ThinkKira-Programm in Jarvis:** gleiche Oberfläche im Fenster Geräte, mit Einstellungen, Designer, Karte und Firmware-Update für alle Geräte über Jarvis. Braucht Jarvis mit dem Stand vom 24.12.2026 oder neuer.
 - Fix: **Alle aktualisieren** zählt und aktualisiert jetzt auch Geräte, deren Version noch gelesen wird. Vorher stand dort eins zu wenig.
 - PC: Ablauf jedes USB-Updates steht zur Fehlersuche in `%APPDATA%\ThinkKira\firmware.log`.
 
@@ -248,7 +254,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 | `app/` | gemeinsame Oberfläche (Vite, JavaScript). Geräte und Werkzeuge: `app/src/geraete.js` |
 | `app/src/quelle.js` | lädt Firmware und Werkzeuge aus den GitHub-Releases (ersetzt `firmware.php`) |
 | `app/src/firmware.js` | Seite Firmware: ein Vorgang je Gerät (Kabel, ohne Kabel, Bluetooth) |
-| `app/src/bruecke.js` | Geräte an der Pi-Brücke von Jarvis: koppeln, Verbindung, Update |
+| `app/src/bruecke.js` | Geräte an der Pi-Brücke von Jarvis: koppeln, Verbindung, Update. In Jarvis selbst: alle Geräte über `/j/tk/app/api/` |
 | `app/src/schritte.js` | Schritte und Restzeit der Firmware-Updates |
 | `app/src/geraet/anschluss.js` | USB-Anschluss sicher öffnen, schließen, Gerät neu starten |
 | `app/src/werkzeuge.js` | baut die Werkzeuge ein, eine Ausgabe je Gerät |

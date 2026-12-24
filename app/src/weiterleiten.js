@@ -4,7 +4,8 @@
 // Gerät gibt jede fällige Meldung nur einmal aus, auch wenn beide verbunden sind. Es bleibt an, bis man es ausschaltet (ab 0.9.18 auch nach einem Neustart des GAT).
 // Ältere GAT: Die Angaben stehen nur in diesem Programm, geholt wird mit „pos“.
 import { t } from "./sprache.js";
-import { istAndroid } from "./plattform.js";
+import { istAndroid, istJarvis } from "./plattform.js";
+import { jarvisLive } from "./bruecke.js";
 import { alle, beiAenderung, beiErkennen, istReserviert } from "./verbindung.js";
 
 const KEY = "tk-live-weiter";
@@ -68,6 +69,7 @@ export async function speichern(key, { url, name, every, an: ein }) {
 // Über das Hauptprogramm (PC) bzw. nativ (Android): Die Oberfläche selbst dürfte nur an Seiten mit CORS-Freigabe senden
 async function post(url, daten) {
   if (window.thinkkira?.live) return window.thinkkira.live(url, daten);
+  if (istJarvis()) return jarvisLive(url, daten);
   const http = istAndroid() && window.Capacitor?.Plugins?.CapacitorHttp;
   if (http) {
     const r = await http.request({ method: "POST", url, headers: { "Content-Type": "application/json" }, data: daten, connectTimeout: 15000, readTimeout: 15000 });

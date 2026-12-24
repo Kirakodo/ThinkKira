@@ -48,6 +48,16 @@ Das GAT steckt per USB am Jarvis-Knoten (Raspberry Pi) und erscheint im PC-Progr
 - Programm wieder entfernen: in Jarvis im selben Reiter **Entfernen**.
 - Die Verbindung zum Pi ist im Heimnetz nicht verschlüsselt. Von unterwegs geht der Weg über Jarvis.
 
+## ThinkKira-Programm in Jarvis
+
+1. Jarvis öffnen (PC, Browser oder App) → **Funktionen** → **Werkzeuge** → **Geräte (ESP)** → **ThinkKira-Programm**. Oder sagen: „Öffne ThinkKira“.
+2. Die Geräte aus Jarvis verbinden sich beim ersten Mal von selbst. Fehlt eins: **Nochmal suchen**.
+3. Weiter wie gewohnt: **Karte**, **Gerät**, **Designer**, **Firmware**.
+
+- Geht auch von unterwegs. Zu Hause müssen dafür der PC mit Jarvis, ein Jarvis-Knoten oder Home Assistant laufen.
+- Firmware: M5 und SX laden über WLAN selbst. Was per USB am Knoten oder PC steckt, spielt Jarvis auf. Ein GAT, das nur per Bluetooth erreichbar ist, geht dort nicht.
+- Nicht dabei: MQTT für das GAT, „Ohne Internet“, neue Geräte ohne ThinkKira.
+
 ## Einstellungen ändern
 
 1. Gerät verbinden (Start), dann unten im Menü **Gerät** tippen.

@@ -1,12 +1,12 @@
 // WLAN: ThinkKira-Geräte im eigenen Netz finden (mDNS „_meshtastic._tcp“, TXT tk_model + thinkkira) und die Pi-Brücke
 // von Jarvis („_thinkkira._tcp“, siehe bruecke.js).
 // PC: Hauptprogramm (multicast-dns). Android: eigenes Plugin „TkNetz“ (NsdManager). Browser: keine Suche.
-import { istAndroid } from "./plattform.js";
+import { istAndroid, istJarvis } from "./plattform.js";
 
 const KEY = "tk-wlan-host";
 export const ERLAUBNIS_FEHLT = "Erlaubnis „Geräte in der Nähe“ fehlt (Einstellungen → Apps → ThinkKira → Berechtigungen).";
 export const wlanHost = () => localStorage.getItem(KEY) ?? "";
-export const sucheMoeglich = () => !!window.thinkkira?.sucheGeraete || (istAndroid() && !!window.Capacitor?.Plugins?.TkNetz);
+export const sucheMoeglich = () => istJarvis() || !!window.thinkkira?.sucheGeraete || (istAndroid() && !!window.Capacitor?.Plugins?.TkNetz);
 
 // Die Geräte melden in der Suche Port 4403 (Meshtastic-TCP). Das Programm spricht HTTP, das läuft immer auf Port 80:
 // mit „:4403“ schlug jedes Verbinden aus der Suche fehl (Sven 23.12.2026)
@@ -24,6 +24,7 @@ export function wlanHostSetzen(host) {
 
 export const geraeteSuchen = async (dauer) => (await netzSuchen(dauer)).geraete;
 export async function netzSuchen(dauer = 4000) {
+  if (istJarvis()) return { geraete: [], bruecken: ["jarvis"] };
   let liste = [];
   if (window.thinkkira?.sucheGeraete) liste = await window.thinkkira.sucheGeraete(dauer);
   else if (istAndroid() && window.Capacitor?.Plugins?.TkNetz) {
