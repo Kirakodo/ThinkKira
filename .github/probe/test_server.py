@@ -9,6 +9,10 @@ from custom_components.thinkkira.const import DOMAIN
 from .helfer_wlan import hinzu
 from .helfer_usb import hinzu as hinzu_usb, ota
 
+@pytest.fixture(autouse=True)
+def disable_http_server():  # neues Home Assistant: Webserver im Test sonst abgeschaltet
+    yield
+
 async def test_server(hass, m5, sx, gat, socket_enabled):
     hass.auth = await auth.auth_manager_from_config(hass, [{"type": "homeassistant"}], [])
     prov = hass.auth.auth_providers[0]
@@ -25,7 +29,8 @@ async def test_server(hass, m5, sx, gat, socket_enabled):
     hass.data.pop(OB, None)
     if not os.environ.get("OHNE"):
         await hinzu(hass, m5); await hinzu(hass, sx); await hinzu_usb(hass, gat)
-    await hass.http.start()
+    await hass.async_block_till_done()
+    if getattr(hass.http, 'runner', None) is None: await hass.http.start()
     ende = asyncio.Event()
     async def h(r):
         w = r.path[1:]
