@@ -448,6 +448,7 @@ public class HausPlugin extends Plugin {
             WindowCompat.setDecorFitsSystemWindows(w, false);
         }
         d.show();
+        web.requestFocus(); // sonst liegt die Tastatur auf dem ✕ und Enter bricht ab
         web.loadUrl(
             Uri.parse(a + "/auth/authorize")
                 .buildUpon()
