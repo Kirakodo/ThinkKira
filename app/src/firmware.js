@@ -180,7 +180,7 @@ async function kabelVersuch(v, g, tempo = 0) {
   let w = null;
   let gut = false;
   try {
-    w = werkzeug(g, "loader", v.key, lager);
+    w = await loaderFuer(g, v.key);
     await w.fertig;
     if (w.fehler) throw fest(w.fehler);
     w.tempo = tempo;
@@ -395,18 +395,45 @@ async function ble(v, g) {
 
 // ---------- Neueste Versionen ----------
 export const versionen = {}; // Gerätetyp -> "v1.2.3" (oder Text „nicht erreichbar“)
-let geholt = 0;
-export async function versionenHolen(fertig = () => {}) {
-  if (Date.now() - geholt < 5 * 60000) return;
+const versionHoerer = new Set();
+let geholt = 0; // letzter Versuch
+let geprueft = 0; // letztes Mal, dass GitHub für alle geantwortet hat
+export async function versionenHolen(mindestens = 30000) {
+  if (Date.now() - geholt < mindestens) return;
   geholt = Date.now();
-  await Promise.all(
+  const alle = await Promise.all(
     GERAETE.map((g) =>
       neuesteVersion(g)
-        .then((v) => (versionen[g.id] = v))
-        .catch(() => ((versionen[g.id] ||= t("offline")), (geholt = 0)))
-        .finally(() => (melden(), fertig())),
+        .catch(() => ({ version: versionen[g.id] || t("offline"), frisch: false }))
+        .then(({ version, frisch }) => {
+          if (versionen[g.id] !== version) {
+            versionen[g.id] = version;
+            versionHoerer.forEach((fn) => fn());
+            melden();
+          }
+          return frisch;
+        }),
     ),
   );
+  if (alle.every(Boolean)) geprueft = Date.now();
+  melden();
+}
+// Von selbst nach neuer Firmware suchen: Seite Firmware offen alle 2 Minuten, sonst alle 15, dazu wenn das Programm oder die
+// App wieder nach vorne kommt. Im Hintergrund nicht.
+export function versionenBeobachten(beiNeu) {
+  versionHoerer.add(beiNeu);
+  versionenHolen();
+  setInterval(() => !document.hidden && versionenHolen(seite?.isConnected ? 2 * 60000 : 15 * 60000), 30000);
+  document.addEventListener("visibilitychange", () => !document.hidden && versionenHolen());
+}
+
+// Der Loader merkt sich die neueste Version, die es bei seinem Start gab: gibt es inzwischen eine neuere, frisch laden
+async function loaderFuer(g, key) {
+  const alt = loaderListe().find((x) => x.key === key && x.g.id === g.id);
+  if (alt && alt.neueste !== versionen[g.id] && !teile(alt.box).da && !teile(alt.box).beschaeftigt) await verwerfen(alt, false);
+  const w = werkzeug(g, "loader", key, lager);
+  w.neueste ??= versionen[g.id];
+  return w;
 }
 
 // ---------- Seite ----------
@@ -506,13 +533,14 @@ function zeichnen() {
   teileDerSeite.leer.hidden = !!stand.length;
   const alle = stand.filter(aktualisierbar);
   const n = stand.filter((s) => s.verbunden).length;
-  const sig = [n, alle.length, stand.length, laufende().length].join();
+  const uhr = geprueft ? new Date(geprueft).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const sig = [n, alle.length, stand.length, laufende().length, uhr].join();
   if (teileDerSeite.kopf.dataset.sig !== sig) {
     teileDerSeite.kopf.dataset.sig = sig;
     teileDerSeite.kopf.replaceChildren(
       ...(stand.length
         ? [
-            el("span", {}, n === 1 ? t("pAnzahl1") : t("pAnzahl").replace("{n}", n)),
+            el("div", {}, el("span", {}, n === 1 ? t("pAnzahl1") : t("pAnzahl").replace("{n}", n)), uhr ? el("small", { class: "tk-fw-uhr" }, t("pGeprueft").replace("{uhr}", uhr)) : null),
             alle.length > 1
               ? el("button", { type: "button", class: "btn btn-primary", onclick: alleAktualisieren }, icon("fa-download"), ` ${t("pAlle").replace("{n}", alle.length)}`)
               : !alle.length && stand.every((s) => s.verbunden && s.version && !laufend(s.key))
@@ -631,7 +659,8 @@ async function kabelAuf(key, g, teil, zeile) {
   if (schon) return kabelZu();
   offen.teil = teil;
   stil(g.id);
-  const w = werkzeug(g, "loader", key, lager);
+  const w = await loaderFuer(g, key);
+  if (offen.key !== key || offen.teil !== teil) return; // inzwischen etwas anderes angetippt
   zeile.parentNode.querySelectorAll(".tk-zeile").forEach((x) => x.setAttribute("aria-expanded", String(x === zeile)));
   w.box.querySelector(".tk-kabel-schritt")?.remove();
   w.box.dataset.kabel = teil;

@@ -94,6 +94,8 @@ async function inCache(url, antwort) {
   }
 }
 
+const ausSpeicher = new WeakSet(); // Antworten, die mangels Internet aus dem Zwischenspeicher kommen
+
 // Beantwortet eine Anfrage an https://tkfw.invalid/<gerät>/firmware.php?… wie firmware.php
 export async function proxyAntwort(adresse) {
   const u = new URL(adresse);
@@ -109,7 +111,7 @@ export async function proxyAntwort(adresse) {
     return antwort;
   } catch (e) {
     const alt = z.merken && (await ausCache(z.url));
-    if (alt) return alt; // offline: letzter bekannter Stand
+    if (alt) return ausSpeicher.add(alt), alt; // offline: letzter bekannter Stand
     return new Response("GitHub-Release nicht erreichbar: " + e.message, { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
 }
@@ -150,12 +152,13 @@ export function proxyEinrichten() {
   };
 }
 
-// Neueste Version eines Geräts (aus manifest.json des neuesten Releases)
+// Neueste Version eines Geräts (aus manifest.json des neuesten Releases). frisch = gerade von GitHub, nicht gespeichert.
+// Das ist ein normaler Datei-Abruf, dafür gilt das Abfragelimit der GitHub-API nicht.
 export async function neuesteVersion(g) {
   const r = await proxyAntwort(firmwareAdresse(g) + "?asset=manifest.json");
   if (!r.ok) throw new Error(await r.text());
   const m = await r.json();
-  return m.version ? "v" + String(m.version).replace(/^v/, "") : "?";
+  return { version: m.version ? "v" + String(m.version).replace(/^v/, "") : "?", frisch: !ausSpeicher.has(r) };
 }
 
 // Werkzeug-Datei (JS/CSS) als Text, über denselben Weg wie die Werkzeuge selbst

@@ -121,7 +121,7 @@ M5 und SX brauchen WLAN. Beim GAT muss das Programm oder die App offen und das G
 
 ## Firmware
 
-1. Seite **Firmware** öffnen. Alle Geräte stehen untereinander, mit installierter und neuer Version.
+1. Seite **Firmware** öffnen. Alle Geräte stehen untereinander, mit installierter und neuer Version. Neue Versionen erscheinen von selbst, solange die Seite offen ist (Suche alle 2 Minuten).
 2. Beim Gerät **Aktualisieren** antippen, oder oben **Alle aktualisieren**. Mehrere Geräte laufen gleichzeitig.
 3. Warten, bis **Fertig** dasteht. Du kannst dabei die Seite wechseln und an den anderen Geräten weiterarbeiten. Programm nicht schließen, Kabel nicht abziehen.
 

@@ -176,7 +176,7 @@ ipcMain.on("tk-wahl", (_e, id) => {
 
 async function hole(url) {
   if (!ERLAUBT.test(url)) throw new Error("Adresse nicht erlaubt");
-  const r = await net.fetch(url, { headers: { "User-Agent": "ThinkKira-PC" } });
+  const r = await net.fetch(url, { cache: "no-cache", headers: { "User-Agent": "ThinkKira-PC" } });
   if (!r.ok) throw new Error(`Status ${r.status}`);
   return r;
 }

@@ -1967,6 +1967,10 @@ body[data-geraete="0"] #tk-werkzeugbereich:has(> .tk-leer) .tk-werkzeug:not([hid
   align-items: center;
   justify-content: space-between;
 }
+.tk-fw-uhr {
+  display: block;
+  opacity: 0.7;
+}
 .tk-fw-kopf:empty,
 .tk-fw-liste:empty,
 .tk-fw-unten:empty {
