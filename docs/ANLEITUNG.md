@@ -33,6 +33,21 @@ Hinweis: Die Werkzeuge nutzen die zentrale Verbindung ab Firmware M5 0.9.5, SX 0
 
 Braucht Firmware M5 0.9.7, SX 0.8.5 oder GAT 0.9.9 (Werkzeuge kommen mit dem Release).
 
+## Alle Geräte zusammen einstellen
+
+Beispiel: Die Live-Adresse hat sich geändert.
+
+1. Unten **Gerät** tippen, dann oben **Alle Geräte** (ganz vorne, erscheint ab zwei Geräten).
+2. **Live-Standort** antippen und die neue Adresse eintragen. Bei **Unterschiedlich** steht darunter, was jedes Gerät bisher hat.
+3. Weiter unten **An N Geräte senden** tippen. Ein Gerät, das nichts bekommen soll, vorher abwählen.
+4. Jedes Gerät meldet **Übernommen**. Startet es dabei neu, prüft das Programm danach, ob alles angekommen ist.
+
+- Übertragen wird nur das Geänderte und nur an Geräte, die diese Einstellung haben. Unter **Ohne:** steht, was ein Gerät nicht kann.
+- Ist ein Gerät nicht da, steht dort **Vorgemerkt**: Es bekommt die Änderung beim nächsten Verbinden. Passwörter und Schlüssel bleiben nur vorgemerkt, bis du das Programm schließt.
+- Name, eigene Schlüssel und fester Standort bleiben bei jedem Gerät, wie sie sind.
+- **Funk** und **Kanäle** am besten nur senden, wenn alle Geräte da sind. Sonst hören sie sich nicht, bis das letzte die Änderung hat.
+- Ab Firmware M5 0.9.19: Licht aus nach. Ab GAT 0.9.22: SOS-Countdown, Wiederholen, Kanal und LED-Auswahl.
+
 ## GAT an der Pi-Brücke von Jarvis
 
 Das GAT steckt per USB am Raspberry Pi (Home Assistant mit der Jarvis-Integration ab 1.5.0, oder Jarvis-Knoten) und erscheint im PC-Programm und in der App im selben WLAN.
@@ -190,6 +205,7 @@ Sprache: oben rechts **DE / EN**.
 | Von unterwegs (Home Assistant) | ja | ja |
 | Neu aufspielen, Sicherung | ja (Kabel) | nein |
 | Konfigurator, Designer | ja | ja |
+| Alle Geräte zusammen einstellen | ja | ja |
 | Karten, Wegpunkte, Routen | ja | ja |
 
 ## Updates

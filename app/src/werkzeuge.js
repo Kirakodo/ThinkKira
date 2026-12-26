@@ -234,6 +234,11 @@ export async function verwerfen(e, wecken = true) {
   await e.serial?.aufraeumen({ aufgeben: true, wecken });
 }
 
+// Einstellungen eines Geräts wurden woanders geändert („Alle Geräte“): beim nächsten Öffnen neu lesen
+export function einstellungenVeraltet(key) {
+  for (const e of offen.values()) if (e.art === "config" && e.key === key && !dirty.has(key)) e.veraltet = true;
+}
+
 export const loaderListe = () => [...offen.values()].filter((e) => e.art === "loader");
 
 // ---------- Nicht gespeicherte Eingaben in den Einstellungen ----------

@@ -63,6 +63,7 @@ Das geht erst nach Schritt 1 und 2.
 <p align="center"><img src="docs/bilder/pc-start.png" alt="ThinkKira am PC: Gerät wählen" width="80%"></p>
 
 - **Mehrere Geräte gleichzeitig:** Alle gemerkten Geräte bleiben verbunden. Oben in den Werkzeugen schaltest du mit einem Tipp zwischen ihnen um, jedes behält seine offene Seite. Während eines Firmware bekommt, arbeitest du an den anderen weiter. **Für alle übernehmen** schickt Einstellungen, Kanäle oder ein Design an mehrere Geräte.
+- **Alle Geräte zusammen einstellen:** Der Knopf **Alle Geräte** ganz vorne im Umschalter zeigt jede Einstellung, die es auf mehreren Geräten gibt: Live-Standort, Funk, Kanäle, SOS, MQTT, WLAN, LEDs, Wecker und mehr. Einmal eintragen, an alle senden ([so geht es](#alle-geraete)).
 - **Ortung:** Wo sind meine Geräte? Karte mit allen Geräten und eigenem Standort, Entfernung und Richtung, **Piepen** (Gerät piept und blinkt, das SX hat keinen Ton und blinkt nur), **Hinführen** (Karten-App) und **Teilen**. Ohne GPS-Fix: letzte bekannte Position.
 - **Konsole:** Unter **Gerät** → **Konsole** Befehle ans Gerät schicken, am PC, am Handy und in Jarvis. `help` zeigt alle Befehle des Geräts, `info`, `status`, `version`, `update`, `neustart`, `nodes`, `funk`, `suchen` und mehr gibt es bei M5, SX und GAT (ab Firmware M5 0.9.16, SX 0.8.15, GAT 0.9.19).
 - **Live-Standort für das GAT:** Es hat kein WLAN. Solange es per Bluetooth oder USB (PC) verbunden ist, schickt das Programm seine Position an deine Webhook-Adresse (**Gerät** → **GPS** → **Live-Standort**). Ab GAT 0.9.16 stehen die Angaben im GAT und gelten für PC und Handy; sind beide verbunden, wird nicht doppelt gesendet. M5 und SX senden selbst per WLAN. SOS meldet das GAT nicht an die Live-Seite. Beim Verbinden bekommt das GAT auch die Uhrzeit vom PC oder Handy.
@@ -173,6 +174,17 @@ ThinkKira speichert dein Passwort nicht, nur einen Schlüssel, verschlüsselt au
 
 <p align="center"><img src="docs/bilder/handy-karte-orten.png" alt="Karte: Orten" width="26%"> <img src="docs/bilder/handy-karte-routen.png" alt="Karte: Karten und Routen" width="26%"></p>
 
+<a id="alle-geraete"></a>
+**Alle Geräte zusammen einstellen** (zum Beispiel eine neue Live-Adresse): Menü → **Gerät** → oben **Alle Geräte**.
+
+1. Bereich antippen, zum Beispiel **Live-Standort**. Steht dort **Unterschiedlich**, siehst du darunter, welches Gerät was eingestellt hat.
+2. Neuen Wert eintragen. Du kannst auch in mehreren Bereichen etwas ändern.
+3. Unten **An N Geräte senden**. Geräte ohne Haken bekommen nichts.
+
+Gesendet wird nur, was du geändert hast, und nur an Geräte, die diese Einstellung haben. Ein Gerät, das gerade nicht da ist, bekommt die Änderung beim nächsten Verbinden (Passwörter und Schlüssel nur, solange das Programm offen bleibt). Name, eigene Schlüssel und fester Standort bleiben je Gerät. Das GAT hat kein WLAN, das SX kein GPS, keinen Ton und keine Karte; diese Einstellungen gehen nur an die anderen. Manches braucht neuere Firmware: „Licht aus nach“ am M5 ab 0.9.19, SOS-Countdown, Wiederholen, Kanal und LED-Auswahl am GAT ab 0.9.22.
+
+<p align="center"><img src="docs/bilder/pc-alle-geraete.png" alt="Alle Geräte am PC: Live-Adresse einmal eintragen" width="62%"> <img src="docs/bilder/handy-alle-geraete.png" alt="Alle Geräte am Handy" width="26%"></p>
+
 **Ortung:** Menü → **Karte** → oben **Orten** (der Umschalter merkt sich, was zuletzt offen war; **Karten & Routen** ist das Karten-Werkzeug fürs Gerät). Oben die Karte mit allen Geräten, unten Entfernung und Richtung zum gewählten Gerät und die Liste aller Geräte (antippen = wählen, Lautsprecher = Piepen). **Piepen** lässt das Gerät 30 Sekunden piepen und blinken (Taste am Gerät = aus). Beim SX heißt der Knopf **Blinken**, es hat keinen Ton. **Hinführen** öffnet die Karten-App, **Teilen** schickt die Position. **Neu holen** fragt die Position sofort neu ab.
 
 **Firmware:** Menü → **Firmware** → beim Gerät **Aktualisieren**, oder oben **Alle aktualisieren**. Per WLAN oder Bluetooth lädt das Gerät (M5, SX) die Firmware selbst, am USB-Kabel spielt das PC-Programm sie auf. Jedes Gerät zeigt den laufenden Schritt, Prozent und wie lange es noch dauert. GAT: am PC mit Kabel, in der Android-App per Bluetooth, an der Pi-Brücke von beiden aus. Unterwegs läuft das Update über [Home Assistant](#unterwegs). Solange ein Gerät Firmware bekommt, sind nur seine eigenen Seiten gesperrt.
@@ -210,6 +222,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 ## Changelog
 
 ### 0.1 (in Arbeit)
+- **Alle Geräte zusammen einstellen:** neuer Knopf **Alle Geräte** unter Gerät. Eine Einstellung einmal ändern und an alle Geräte senden, die sie haben. Nicht verbundene Geräte bekommen sie beim nächsten Verbinden. PC, Android, Jarvis und Home Assistant.
 - Fix: Auf der Seite **Karte** erscheint beim SX nicht mehr „Gerät meldet: unbekannter Befehl“. Das Programm fragte im Hintergrund alle 10 Sekunden etwas ab, das nur M5 und GAT kennen. **Neu holen** liest beim SX jetzt wirklich die aktuelle Position, **Piepen**/**Blinken** steht nur da, wenn die Firmware es kann.
 - **ThinkKira in Home Assistant:** dieselbe Oberfläche im Menü von Home Assistant, über die Integration ThinkKira ab Version 0.2.0.
 - Fix: Oben steht „4 verbunden“ statt „Verbinde …“, wenn nur das zuletzt gewählte Gerät fehlt.

@@ -18,6 +18,7 @@ import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinri
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenBeobachten } from "./firmware.js";
 import { konsoleZeigen, konsoleVerstecken, konsoleEinrichten } from "./konsole.js";
+import { alleEinrichten, alleGeraete, alleMoeglich, alleSeiteVerstecken, alleZeigen } from "./alle.js";
 import { ortungSeite, ortungVerstecken } from "./ortung.js";
 import { appUpdateEinrichten, appUpdateSuchen, appUpdateMoeglich } from "./appupdate.js";
 import { animEinrichten, animStufe, animSetzen, einblenden, takt, seit } from "./animation.js";
@@ -33,6 +34,7 @@ const MENUE = [
 ];
 let gewaehlt = geraet(localStorage.getItem("tk-geraet")) || GERAETE[0];
 let seite = "start";
+let alleAn = false; // Einstellungen: „Alle Geräte“ statt eines einzelnen
 
 function el(tag, attr = {}, ...kinder) {
   const e = document.createElement(tag);
@@ -525,20 +527,29 @@ function kopfStatus() {
   );
 }
 
+const alleOffen = () => alleAn && seite === "config" && alleMoeglich();
 // Umschalter oben in den Werkzeugen: alle Geräte, eines wird gezeigt. Läuft auf einem ein Update: mit Fortschritt
+// In den Einstellungen zuerst „Alle Geräte“ (Sven 26.12.2026)
 function umschalter() {
   const liste = geraeteStand();
-  if (liste.length < 2) return null;
-  const key = ziel().key;
+  const mitAlle = seite === "config" && liste.length > 0 && alleMoeglich();
+  if (liste.length < 2 && !mitAlle) return null;
+  const key = alleOffen() ? "" : ziel().key;
   return el(
     "div",
     { class: "tk-umschalter", role: "tablist", "aria-label": t("gGeraete") },
+    mitAlle ? el("button", { type: "button", role: "tab", class: `tk-u-chip${alleOffen() ? " aktiv" : ""}`, "data-key": "alle", "aria-selected": String(alleOffen()), onclick: () => !alleAn && ((alleAn = true), auffrischen()) }, icon("fa-layer-group"), el("span", {}, t("xAlle")), el("small", {}, String(alleGeraete().length))) : null,
     liste.map((x) => {
       const v = laufend(x.key);
       const an = x.key === key;
       return el(
         "button",
-        { type: "button", role: "tab", class: `tk-u-chip${an ? " aktiv" : ""}${x.verbunden || v ? "" : " weg"}`, "data-key": x.key, "aria-selected": String(an), onclick: () => !an && aktivSetzen(x.key) },
+        { type: "button", role: "tab", class: `tk-u-chip${an ? " aktiv" : ""}${x.verbunden || v ? "" : " weg"}`, "data-key": x.key, "aria-selected": String(an), onclick: () => {
+          if (an) return;
+          alleAn = false;
+          aktivSetzen(x.key);
+          auffrischen();
+        } },
         el("span", { class: "tk-punkt" }),
         el("span", {}, x.name || geraet(x.geraet)?.name || x.id),
         v ? el("em", {}, kurzStand(v)) : seite === "config" && ungespeichert(x.key) ? el("em", { class: "offen" }, t("pUngespeichert")) : el("small", {}, kurzName(x.geraet)),
@@ -551,7 +562,7 @@ function umschalter() {
 function werkzeugKopf() {
   const kopf = document.querySelector("#tk-werkzeugbereich .tk-wkopf");
   if (!kopf) return;
-  kopf.replaceChildren(...[WERKZEUGE.includes(seite) ? el("span", { class: "tk-chip" }, gewaehlt.name) : null, el("span", {}, t({ loader: "firmware", config: "einstellungen", ortung: "karte" }[seite] || seite))].filter(Boolean));
+  kopf.replaceChildren(...[WERKZEUGE.includes(seite) ? el("span", { class: "tk-chip" }, alleOffen() ? t("xAlle") : gewaehlt.name) : null, el("span", {}, t({ loader: "firmware", config: "einstellungen", ortung: "karte" }[seite] || seite))].filter(Boolean));
   const alt = kopf.parentNode.querySelector(".tk-umschalter");
   const u = WERKZEUGE.includes(seite) ? umschalter() : null;
   if (alt && u) {
@@ -664,13 +675,20 @@ function werkzeugZeigen() {
   const bereich = $("#tk-werkzeugbereich");
   const z = ziel();
   const v = laufend(z.key);
-  const gesperrt = !!v || !!z.reserviert;
+  const alle = alleOffen();
+  const gesperrt = !alle && (!!v || !!z.reserviert);
   let sperre = bereich.querySelector(".tk-fw-sperre");
-  const jetzt = [seite, gewaehlt.id, z.key, gesperrt, !!v].join("|");
+  const jetzt = alle ? "alle" : [seite, gewaehlt.id, z.key, gesperrt, !!v].join("|");
   if (gezeigt === jetzt) return void (v && sperre?.lauf?.zeigen(v));
   gezeigt = jetzt;
   sperre?.remove();
   bereich.querySelector(".tk-fehlt")?.remove();
+  if (alle) {
+    alleVerstecken();
+    konsoleVerstecken();
+    return alleZeigen(bereich);
+  }
+  alleSeiteVerstecken();
   if (gesperrt) {
     alleVerstecken();
     konsoleVerstecken();
@@ -699,6 +717,7 @@ function oeffne(art) {
   menue();
   ortungVerstecken();
   konsoleVerstecken();
+  alleSeiteVerstecken();
   document.querySelectorAll(".tk-ortung").forEach((o) => (o.hidden = true));
   const start = $("#tk-start"),
     bereich = $("#tk-werkzeugbereich");
@@ -775,6 +794,7 @@ async function start() {
   hostEinrichten(verbindenZeigen, appZeilen, mqttStand);
   $("#tk-kopfstatus").addEventListener("click", () => (laufende().length ? oeffne("loader") : verbindenZeigen()));
   weiterleitenEinrichten();
+  alleEinrichten();
   let aktivWar = "";
   setInterval(usbNachsehen, 2000);
   beiAenderung(() => {
