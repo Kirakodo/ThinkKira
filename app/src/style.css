@@ -2409,3 +2409,151 @@ body.tk-kon-tippt .tk-kopf {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Einstellungen → „Alle Geräte“ (alle.js) */
+.tk-u-chip > i.fa-layer-group {
+  color: var(--tk-teal);
+}
+.tk-x-neu,
+.tk-e-text small.tk-x-neu {
+  color: #60a5fa;
+}
+.tk-e-text small.tk-x-ungleich {
+  color: #ffc107;
+}
+.tk-x-hinweis {
+  margin: -0.4rem 0 1rem;
+  color: var(--tk-leise);
+  font-size: 0.9rem;
+}
+.tk-x-feld + .tk-x-feld {
+  margin-top: 0.9rem;
+}
+.tk-x-feld:has(> .form-switch) + .tk-x-feld:has(> .form-switch) {
+  margin-top: 0;
+}
+.tk-x-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+}
+.tk-x-stand {
+  flex: none;
+  color: var(--tk-leise);
+  font-size: 0.85rem;
+}
+.tk-x-feld .form-switch > .tk-x-stand {
+  order: -1;
+}
+.tk-x-stand.neu {
+  color: #60a5fa;
+}
+.tk-x-stand.ungleich {
+  color: #ffc107;
+}
+.tk-x-feld:has(.tk-x-stand.neu) > :is(.form-control, .form-select):not(.is-invalid) {
+  border-color: var(--tk-blau);
+}
+.tk-x-bisher {
+  margin-top: 0.35rem;
+  color: var(--tk-leise);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tk-x-bisher:empty {
+  display: none;
+}
+.tk-x-feld:has(> .form-switch) > .tk-x-bisher {
+  margin: -0.1rem 0 0.4rem;
+}
+.tk-alle .form-check-input[type="checkbox"]:indeterminate {
+  border-color: #ffc107;
+  background-color: #5c4a12;
+}
+.tk-x-senden {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border: 1px solid var(--tk-blau);
+  border-radius: 12px;
+  background: var(--tk-panel);
+}
+.tk-x-senden p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tk-x-senden h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--tk-teal);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.tk-x-liste {
+  overflow: hidden;
+  border: 1px solid var(--tk-rand);
+  border-radius: 9px;
+}
+.tk-x-zeile {
+  display: flex;
+  align-items: center;
+  background: var(--tk-tief);
+}
+.tk-x-zeile + .tk-x-zeile {
+  border-top: 1px solid var(--tk-rand);
+}
+.tk-x-zeile > label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+  min-height: 48px;
+  padding: 0.4rem 0.75rem;
+}
+.tk-x-zeile .form-check-input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.tk-x-name {
+  flex: 1 1 8rem;
+}
+.tk-x-name small {
+  color: var(--tk-leise);
+}
+.tk-x-text {
+  color: var(--tk-leise);
+  font-size: 0.85rem;
+}
+.tk-x-zeile.gut .tk-x-text {
+  color: var(--tk-teal);
+}
+.tk-x-zeile.wartet .tk-x-text {
+  color: #ffc107;
+}
+.tk-x-zeile.schlecht .tk-x-text {
+  color: #fca5a5;
+}
+.tk-x-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.tk-x-knoepfe .btn {
+  white-space: nowrap;
+}
+.tk-x-liest {
+  padding-bottom: 0.6rem;
+  font-size: 0.9rem;
+}

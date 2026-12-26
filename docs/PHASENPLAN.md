@@ -233,3 +233,11 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - `app/src/unterwegs.js` + `unterwegsdialog.js`, Umschalten in `verbindung.js` (`fernRunde`): direkte Verbindung hat Vorrang. `art: "fern"`, Kennung `fern:<Chip>`, wird nicht gemerkt.
 - Schnittstelle `/api/thinkkira/app/` der Integration ThinkKira (Repo ThinkKiraHA), ab 0.2.0, nur Administratoren.
 - Getestet mit echtem Home Assistant und nachgebauten M5, SX und GAT. **Offen:** echte Geräte über Home Assistant Cloud.
+
+## Alle Geräte zusammen einstellen (Sven 26.12.: „Mach das mit allen einstellungen die identisch auf den Geräten sind“, Entwurf B)
+
+- Chip **Alle Geräte** im Umschalter (`main.js`), ab zwei Geräten. `alle.js`: Seite, Senden, Vormerken (`tk-alle-offen`, Geheimes nur im Arbeitsspeicher), Kontrolle nach dem Neustart. `alle-geraet.js`: kurze Sitzung je Gerät über die bestehende Verbindung. `alle-felder.js`: Katalog der Felder mit Lesen, Prüfen und Befehl je Modell. `alle-namen.js`: Texte aus `labels.js` der Firmware.
+- Neue gemeinsame Einstellung = Eintrag in `alle-felder.js`. Ein Feld erscheint nur, wenn mindestens zwei Geräte es melden; gesendet wird nur das Geänderte.
+- Absichtlich je Gerät: Name, eigene Schlüssel, fester Standort, feste IP-Adresse, Anschlüsse.
+- Firmware dafür: M5 0.9.19 (`lightoff`), GAT 0.9.22 (SOS-Countdown, Wiederholen, Kanal, LED-Auswahl). Ältere Firmware: diese Felder fehlen.
+- Getestet mit nachgebauten M5, SX und GAT, PC und Android-Oberfläche: lesen, senden, Neustart, Ablehnung, Abbruch, Vormerken, alte Firmware, Englisch. **Offen:** echte Geräte.
