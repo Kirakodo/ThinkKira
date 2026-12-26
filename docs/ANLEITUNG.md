@@ -152,12 +152,12 @@ Braucht Firmware GAT 0.9.15.
 
 ## Live-Standort
 
-1. Adresse für alle Geräte: `https://devsven.de/ThinkKira/Live`. Adressen mit `?k=…` gehen weiter.
+1. Adresse für alle Geräte: in Home Assistant **KiraPortal** → **Live-Seiten** → Seite anlegen und den Link kopieren. Für unterwegs den Link über Home Assistant Cloud nehmen.
 2. **M5, SX** (senden selbst per WLAN): **Gerät** → **GPS** (M5) oder **Standort** (SX) → **Live-Standort** → Adresse einfügen, einschalten, speichern.
 3. **GAT** (sendet über das Programm): GAT verbinden → **Gerät** → **GPS** → **Live-Standort** → Adresse einfügen, einschalten, **Speichern**. Ab Firmware 0.9.16 merkt sich das GAT die Angaben: Sie gelten dann auch am Handy bzw. PC. Das Senden bleibt auch nach einem Neustart an, bis du es ausschaltest (ab M5 0.9.15, SX 0.8.13, GAT 0.9.18).
-4. Neues Gerät einmal erlauben: auf devsven.de anmelden → **Zugänge & Einstellungen** → **ThinkKira Live** → **Freigeben**. Ab der nächsten Meldung steht es auf der Karte.
+4. Karte ansehen: im Portal anmelden. Wer die Seite sehen darf, stellst du in **KiraPortal** → **Benutzer** ein. Der Link ist geheim: Wer ihn kennt, kann Positionen senden und abrufen.
 
-M5 und SX zeigen die anderen Geräte und deren SOS über WLAN nur mit einer Adresse mit `?k=…`, denn ohne sie kann niemand Positionen abrufen.
+M5 und SX zeigen über WLAN auch die anderen Geräte derselben Live-Seite und deren SOS.
 
 Nach dem Einschalten meldet sich jedes Gerät einmal, auch wenn es noch keine Position hat (ab M5 0.9.15, SX 0.8.13, GAT 0.9.18). Auf der Live-Seite steht dann „Eingeschaltet, noch keine Position“. Eine frühere Position bleibt dort stehen. M5 und SX brauchen dafür WLAN, das GAT das verbundene Programm.
 
