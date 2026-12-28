@@ -241,3 +241,8 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Absichtlich je Gerät: Name, eigene Schlüssel, fester Standort, feste IP-Adresse, Anschlüsse.
 - Firmware dafür: M5 0.9.19 (`lightoff`), GAT 0.9.22 (SOS-Countdown, Wiederholen, Kanal, LED-Auswahl). Ältere Firmware: diese Felder fehlen.
 - Getestet mit nachgebauten M5, SX und GAT, PC und Android-Oberfläche: lesen, senden, Neustart, Ablehnung, Abbruch, Vormerken, alte Firmware, Englisch. **Offen:** echte Geräte.
+
+## Rechtstexte im Programm (Sven 28.12.: „direkt in die app … nicht als Weiterleitung“)
+
+- Impressum, Datenschutz, Nutzungsbedingungen (DE + EN) als Dateien in `app/src/recht/`, Fenster `app/src/rechtdialog.js`. Geht offline. Zu finden unter Start (Links unter dem Status) und unter Gerät, Gruppe „App“, „Rechtliches“.
+- Neue Verbindung nach außen oder neue Berechtigung = `datenschutz.de.md` und `.en.md` anpassen, Stand-Datum mitziehen.
