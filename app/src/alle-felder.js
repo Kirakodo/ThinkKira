@@ -113,7 +113,7 @@ function licht(S) {
   }
   return S.k.licht === undefined ? undefined : LICHT[S.typ]?.[S.k.licht];
 }
-const ab = (S, soll) => {
+export const ab = (S, soll) => {
   const v = String(S.version || "").replace(/^v/, "").split(".").map(Number);
   const s = soll.split(".").map(Number);
   const i = [0, 1, 2].find((n) => v[n] !== s[n]);
@@ -241,6 +241,8 @@ export function seiten(P) {
     { id: "energie", titel: L("Energie", "Power"), ic: "fa-battery-three-quarters", hinweis: L("„Maximal sparen“ und „Tour“ schalten Bluetooth und WLAN aus, danach geht es nur noch per USB. Ein Profil ändert auch GPS und Bluetooth, das Gerät startet eventuell neu.", "“Maximum saving” and “Tour” turn off Bluetooth and Wi-Fi, after that only USB works. A profile also changes GPS and Bluetooth, the device may restart."), gruppen: [{ felder: [
       wahl("profil", L("Energiesparprofil", "Power profile"), (S) => (PROFIL[S.typ] && S.k.profil !== undefined ? PROFIL[S.typ][S.k.profil] ?? "eigen" : undefined), [["auto", L("Automatik", "Automatic")], ["wandern", L("Wandern", "Hiking")], ["tour", "Tour"], ["basis", L("Basis", "Basic")], ["nachrichten", L("Nur Nachrichten", "Messages only")], ["sparen", L("Maximal sparen", "Maximum saving")], ["eigen", L("Eigene Einstellungen", "Own settings"), true]], { kann: (S, v) => zurueck(PROFIL[S.typ], v) !== undefined && (v !== "tour" || ab(S, "0.8.16")), grund: L("kennt dieses Profil nicht", "does not know this profile") }),
       wahl("gpsRuhe", L("Automatik: GPS in Ruhe", "Automatic: GPS at rest"), (S) => (S.typ === "m5" ? S.k.gpsRuhe : undefined), [[0, L("alle 2 min", "every 2 min")], [1, L("alle 5 min", "every 5 min")], [2, L("alle 15 min", "every 15 min")], [3, L("immer an", "always on")]]),
+      wahl("akkuHinweis", L("Beim Laden „bitte abstecken“ zeigen", "Show “please unplug” while charging"), (S) => (S.typ === "gat" ? undefined : S.k.akkuHinweis), [[1, L("bei 80 %", "at 80 %")], [2, L("bei 90 %", "at 90 %")], [3, L("wenn der Akku voll ist", "when the battery is full")], [0, L("aus", "off")]]),
+      schalter("akkuHinweisZeit", L("GAT: nach 4 Stunden am Strom „bitte abstecken“ zeigen", "GAT: show “please unplug” after 4 hours on power"), (S) => (S.typ === "gat" && S.k.akkuHinweis !== undefined ? !!S.k.akkuHinweis : undefined)),
       ...cfg("power"),
     ] }] },
     { id: "wetter", titel: L("Wetter (WeatherNow)", "Weather (WeatherNow)"), ic: "fa-cloud-sun", hinweis: L("Beim GAT holt dieses Programm das Wetter, deshalb gelten Server und Token dort nur in diesem Programm.", "For the GAT this program fetches the weather, so server and token only apply in this program there."), gruppen: [{ felder: [
@@ -295,9 +297,9 @@ export function wertText(f, v) {
 
 // Gerät, das gerade nicht da ist: Kann sein Modell das überhaupt? Entscheiden tut das Gerät selbst, sobald es verbunden ist
 const OHNE = {
-  sx: /^(toene|wecker|profil|gpsRuhe|karteFolgt|ankunft|wx|ledBit\.(2|8|16)$)/,
-  gat: /^(wlan|sosArt|sosMesh|sosUrl|ledPuls|gpsRuhe|wxAn)/,
-  m5: /^$/,
+  sx: /^(akkuHinweisZeit|toene|wecker|profil|gpsRuhe|karteFolgt|ankunft|wx|ledBit\.(2|8|16)$)/,
+  gat: /^(wlan|sosArt|sosMesh|sosUrl|ledPuls|gpsRuhe|wxAn|akkuHinweis$)/,
+  m5: /^akkuHinweisZeit$/,
 };
 export function kannModell(P, f, typ) {
   if (OHNE[typ]?.test(f.id)) return false;
@@ -352,6 +354,7 @@ export function plan(P, S, w) {
     if (hat("licht")) kset("lightoff", +zurueck(LICHT.gat, w.licht), "licht");
     const lm = maske(x.ledMaske, w, "ledBit", LED_BITS);
     if (lm !== x.ledMaske) kset("ledmask", lm, "ledMaske");
+    if (hat("akkuHinweisZeit")) kset("battnote", eins(w.akkuHinweisZeit), "akkuHinweis");
     if (hat("weckerAn", "weckerZeit", "weckerTage")) {
       const [z, tage, an] = weckerNeu(S, w);
       bef(`kset|alarm=${an},${+z},${tage}`, /^k\|ok\|alarm$/, vorher, { alarme: `${z},${tage},${an}` });
@@ -365,6 +368,7 @@ export function plan(P, S, w) {
     for (const i of [1, 2, 3]) if (hat(`sosUrl${i}`)) bef(`sosu|${i}|${w[`sosUrl${i}`]}`, /^Ou\|3/);
     const lm = maske(x.ledMaske, w, "ledBit", LED_BITS);
     if (hat("ledAn", "ledPuls") || lm !== x.ledMaske) bef(`led|${eins(neu("ledAn", x.ledAn))}|${lm}|${eins(neu("ledPuls", x.ledPuls))}`, /^LD\|/);
+    if (hat("akkuHinweis")) bef(`battnote|${w.akkuHinweis}`, /^bn\|/);
     if (hat("wlanOrt")) bef(`wifiloc|${eins(w.wlanOrt)}`, /^WL\|/);
     if (w.wlanNeu) bef(`wifie|-1|0|${w.wlanNeu}|${w.wlanNeuPw ?? ""}`, /^Wm\|end/);
     if (S.typ === "m5") {
@@ -455,6 +459,7 @@ export function antwort(S, zeile) {
   else if (art === "lg") x.sprache = f[0];
   else if (art === "wx") Object.assign(x, { wxAn: f[0] === "1", wxUrl: f[1] ?? "" });
   else if (art === "lo") x.licht = +f[0];
+  else if (art === "bn") x.akkuHinweis = +f[0];
   else if (art === "u" && /^\d+$/.test(f[1]) && f.length >= 6) (x.start = f[2]), (x.antworten = f[3]);
   else if (art === "p" && f[0] === "end") (x.ankunft = +f[2]), f[4] !== undefined && (x.karteFolgt = +f[4]);
   else if (art === "k" && zeile.includes("=")) kWert(S, zeile.slice(2, zeile.indexOf("=")), zeile.slice(zeile.indexOf("=") + 1));
@@ -468,7 +473,7 @@ function kWert(S, key, v) {
     return;
   }
   const name = { radio: "modus", lang: "sprache", sostext: "sosText", replies: "antworten" }[key];
-  const nr = { lightoff: "licht", profile: "profil", mapfollow: "karteFolgt", arrive: "ankunft", sosdelay: "sosWarte", sosrepeat: "sosWieder", soschan: "sosKanal", ledmask: "ledMaske" }[key];
+  const nr = { lightoff: "licht", profile: "profil", mapfollow: "karteFolgt", arrive: "ankunft", sosdelay: "sosWarte", sosrepeat: "sosWieder", soschan: "sosKanal", ledmask: "ledMaske", battnote: "akkuHinweis" }[key];
   if (name) x[name] = v;
   else if (nr) x[nr] = +v;
   else if (key === "beep") x.toene = v === "1";
@@ -480,7 +485,7 @@ function kWert(S, key, v) {
 }
 // Fragen je Modell: [Befehl, letzte Zeile der Antwort]
 export const FRAGEN = {
-  m5: [["get", /^E\|/], ["ui", /^u\|[^|]*\|\d+\|/], ["live", /^lv\|/], ["mqtt", /^mq\|/], ["led", /^LD\|/], ["wifiloc", /^WL\|/], ["lang", /^lg\|/], ["wx", /^wx\|/], ["wpl", /^p\|end/], ["wifil", /^Wm\|end/], ["lightoff", /^lo\|/]],
-  sx: [["get", /^E\|/], ["kget", /^k\|end/], ["live", /^lv\|/], ["mqtt", /^mq\|/], ["led", /^LD\|/], ["wifiloc", /^WL\|/], ["lang", /^lg\|/], ["wifil", /^Wm\|end/]],
+  m5: [["get", /^E\|/], ["ui", /^u\|[^|]*\|\d+\|/], ["live", /^lv\|/], ["mqtt", /^mq\|/], ["led", /^LD\|/], ["wifiloc", /^WL\|/], ["lang", /^lg\|/], ["wx", /^wx\|/], ["wpl", /^p\|end/], ["wifil", /^Wm\|end/], ["lightoff", /^lo\|/], ["battnote", /^bn\|/, "0.9.21"]],
+  sx: [["get", /^E\|/], ["kget", /^k\|end/], ["live", /^lv\|/], ["mqtt", /^mq\|/], ["led", /^LD\|/], ["wifiloc", /^WL\|/], ["lang", /^lg\|/], ["wifil", /^Wm\|end/], ["battnote", /^bn\|/, "0.8.19"]],
   gat: [["get", /^m\|/], ["kget", /^k\|end/], ["live", /^lv\|/], ["mqtt", /^mq\|/]],
 };

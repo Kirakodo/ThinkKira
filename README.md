@@ -222,6 +222,7 @@ Mehr: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
 ## Changelog
 
 ### 0.1 (in Arbeit)
+- **Akku-Hinweis:** Die Geräte melden beim Laden „bitte abstecken“, bei 80 %, 90 % oder vollem Akku. Einstellbar im Konfigurator und unter **Alle Geräte** → Energie für alle zusammen. Braucht M5 0.9.21, SX 0.8.19 oder GAT 0.9.23 (dort nach 4 Stunden am Strom). Soll das Laden von selbst enden: [Ladestation in Home Assistant](https://github.com/Kirakodo/ThinkKiraHA#ladestation).
 - **Alle Geräte zusammen einstellen:** neuer Knopf **Alle Geräte** unter Gerät. Eine Einstellung einmal ändern und an alle Geräte senden, die sie haben. Nicht verbundene Geräte bekommen sie beim nächsten Verbinden. PC, Android, Jarvis und Home Assistant.
 - Fix: Auf der Seite **Karte** erscheint beim SX nicht mehr „Gerät meldet: unbekannter Befehl“. Das Programm fragte im Hintergrund alle 10 Sekunden etwas ab, das nur M5 und GAT kennen. **Neu holen** liest beim SX jetzt wirklich die aktuelle Position, **Piepen**/**Blinken** steht nur da, wenn die Firmware es kann.
 - **ThinkKira in Home Assistant:** dieselbe Oberfläche im Menü von Home Assistant, über die Integration ThinkKira ab Version 0.2.0.
