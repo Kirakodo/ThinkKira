@@ -83,7 +83,7 @@ function fenster() {
 
   // Fremde Links im normalen Browser öffnen, nie im Programm
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https://")) shell.openExternal(url);
+    if (url.startsWith("https://") || url === "mailto:contact@devsven.de") shell.openExternal(url);
     return { action: "deny" };
   });
 

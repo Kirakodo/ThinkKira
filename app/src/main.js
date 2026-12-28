@@ -14,6 +14,7 @@ import { mqttEinrichten, mqttStand } from "./mqtt.js";
 import { liveDialog, liveKasten } from "./livedialog.js";
 import { fernMoeglich, fernAn, fernGrund, fernLaden } from "./unterwegs.js";
 import { unterwegsDialog } from "./unterwegsdialog.js";
+import { rechtDialog, RECHT } from "./rechtdialog.js";
 import { verbinden, trennen, status, gemerkt, vergessen, beiAenderung, hostEinrichten, aktivSetzen, usbVerbinden, usbNeue, altEintrag, geraeteStand, keyVon, anBruecke, fernStand, wechselPruefer, bleName } from "./verbindung.js";
 import { bleBrueckeEinrichten } from "./ble-bruecke.js";
 import { firmwareSeite, firmwareVerlassen, fortschritt, laufend, laufende, beiVorgang, kurzStand, versionen, versionenBeobachten } from "./firmware.js";
@@ -609,6 +610,7 @@ const appZeilen = (v) =>
     { id: "app:sprache", titel: t("sprache"), ic: "fa-globe", an: sprache(), optionen: [["de", "Deutsch"], ["en", "English"]], setzen: spracheWechseln },
     { id: "app:anim", titel: t("animationen"), ic: "fa-wand-magic-sparkles", an: animStufe(), optionen: [["voll", t("animVoll")], ["dezent", t("animDezent")], ["aus", t("animAus")]], setzen: animSetzen },
     appUpdateMoeglich() ? { id: "app:update", titel: t("auProgramm"), ic: "fa-circle-arrow-up", wert: t(auStand === "aktuell" ? "auAktuell" : "auNachsehen"), suche: ["Version"], aktion: programmUpdateSuchen } : null,
+    { id: "app:recht", titel: t("rTitel"), ic: "fa-scale-balanced", wert: "", suche: RECHT.map(([, n]) => t(n)), aktion: () => rechtDialog() },
   ].filter(Boolean);
 
 function startSeite() {
@@ -639,6 +641,7 @@ function startSeite() {
         { class: "tk-status" },
         el("div", { class: "tk-panel" }, el("div", { class: "tk-label" }, t("status").toUpperCase()), el("div", {}, `${t("gewaehlt")}: `, el("b", {}, gewaehlt.name)), el("div", {}, `${t("neueste")}: `, versionen[gewaehlt.id] ?? t("laedt")), el("div", {}, `${t("plattform")}: ${plattformName()} · v${__TK_VERSION__}`), programmUpdateKnopf()),
         verbindungPanel(),
+        el("div", { class: "tk-r-links" }, RECHT.map(([id, n]) => el("button", { type: "button", class: "tk-r-link", onclick: () => rechtDialog(id) }, t(n)))),
       ),
     ),
   );
