@@ -239,6 +239,7 @@ Stand: 20.12.2026. Status: **Alle 8 Phasen fertig.** Offen bleibt nur der Test a
 - Chip **Alle Geräte** im Umschalter (`main.js`), ab zwei Geräten. `alle.js`: Seite, Senden, Vormerken (`tk-alle-offen`, Geheimes nur im Arbeitsspeicher), Kontrolle nach dem Neustart. `alle-geraet.js`: kurze Sitzung je Gerät über die bestehende Verbindung. `alle-felder.js`: Katalog der Felder mit Lesen, Prüfen und Befehl je Modell. `alle-namen.js`: Texte aus `labels.js` der Firmware.
 - Neue gemeinsame Einstellung = Eintrag in `alle-felder.js`. Ein Feld erscheint nur, wenn mindestens zwei Geräte es melden; gesendet wird nur das Geänderte.
 - Absichtlich je Gerät: Name, eigene Schlüssel, fester Standort, feste IP-Adresse, Anschlüsse.
+- Akku-Hinweis (`battnote`, Sven 28.12.: Akkuschutz am Dauerstrom): M5 ab 0.9.21, SX ab 0.8.19, GAT ab 0.9.23. Das GAT kennt nur an/aus (nach 4 h am Strom), darum dort ein eigenes Feld. Das Laden selbst schaltet nur die „Ladestation“ in ThinkKiraHA ab 1.1.0.
 - Firmware dafür: M5 0.9.19 (`lightoff`), GAT 0.9.22 (SOS-Countdown, Wiederholen, Kanal, LED-Auswahl). Ältere Firmware: diese Felder fehlen.
 - Getestet mit nachgebauten M5, SX und GAT, PC und Android-Oberfläche: lesen, senden, Neustart, Ablehnung, Abbruch, Vormerken, alte Firmware, Englisch. **Offen:** echte Geräte.
 

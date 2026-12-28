@@ -2,7 +2,7 @@
 // Jede Sitzung ist kurz: anmelden, Einstellungen holen, ThinkKira-Werte fragen, eventuell schreiben, wieder lösen.
 import { create } from "@bufbuild/protobuf";
 import { leitungFuer, NUR_EINSTELLUNGEN } from "./verbindung.js";
-import { antwort, FRAGEN, passend, plan } from "./alle-felder.js";
+import { ab, antwort, FRAGEN, passend, plan } from "./alle-felder.js";
 import { t } from "./sprache.js";
 
 const PORT = 287;
@@ -74,7 +74,8 @@ class Sitzung {
   }
   async lesen() {
     await this.einstellungen();
-    for (const [cmd, bis] of FRAGEN[this.S.typ] ?? []) {
+    for (const [cmd, bis, seit] of FRAGEN[this.S.typ] ?? []) {
+      if (seit && !ab(this.S, seit)) continue; // ältere Firmware kennt den Befehl nicht
       await this.frage(cmd, bis);
       if (this.weg) throw fehler("xWeg");
     }
